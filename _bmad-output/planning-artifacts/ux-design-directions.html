@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pagamepobre — UX design directions</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --page: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header.doc {
+      padding: 1.25rem 1rem 0.5rem;
+      max-width: 72rem;
+      margin: 0 auto;
+    }
+    header.doc h1 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+    header.doc p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(241, 245, 249, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #cbd5e1;
+      padding: 0.5rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      max-width: 72rem;
+      margin: 0 auto;
+    }
+    nav.toc a {
+      font-size: 0.8rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      text-decoration: none;
+    }
+    nav.toc a:hover { border-color: #0d9488; color: #0f766e; }
+    main { max-width: 72rem; margin: 0 auto; padding: 1rem 1rem 3rem; display: flex; flex-direction: column; gap: 2rem; }
+    section.dir { scroll-margin-top: 3rem; }
+    section.dir h2 {
+      font-size: 1rem;
+      margin: 0 0 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    section.dir .tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .mock-wrap {
+      border-radius: 12px;
+      border: 1px solid var(--mock-border, #cbd5e1);
+      overflow: hidden;
+      max-width: 28rem;
+      box-shadow: var(--mock-shadow, 0 8px 24px rgba(15, 23, 42, 0.06));
+      background: var(--mock-bg, #fff);
+    }
+    .mock-top {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--mock-divider, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--mock-header, #fff);
+    }
+    .mock-top strong { font-size: 0.95rem; }
+    .mock-body { padding: 0.75rem 1rem 1rem; }
+    .pill {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 999px;
+      background: var(--pill-bg, #fef3c7);
+      color: var(--pill-fg, #92400e);
+      font-weight: 600;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--mock-divider, #f1f5f9);
+      font-size: 0.85rem;
+    }
+    .row:last-child { border-bottom: none; }
+    .row span.muted { color: var(--muted); font-size: 0.8rem; }
+    .balance {
+      margin-top: 0.5rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--card-radius, 8px);
+      background: var(--balance-bg, #f8fafc);
+      border: 1px solid var(--balance-border, #e2e8f0);
+    }
+    .balance .line { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 0.2rem 0; }
+    .balance .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    button.primary {
+      flex: 1;
+      border: none;
+      border-radius: var(--btn-radius, 10px);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent, #0d9488);
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.05); }
+    button.ghost {
+      border: 1px solid var(--mock-border, #cbd5e1);
+      border-radius: var(--btn-radius, 10px);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.85rem;
+      background: transparent;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .crit {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Direction 1 — Calm slate + teal (recommended) */
+    #d1 {
+      --mock-bg: #ffffff;
+      --mock-border: #e2e8f0;
+      --mock-divider: #f1f5f9;
+      --mock-header: #f8fafc;
+      --accent: #0d9488;
+      --balance-bg: #f0fdfa;
+      --balance-border: #ccfbf1;
+      --pill-bg: #fef9c3;
+      --pill-fg: #854d0e;
+      --btn-radius: 10px;
+      --card-radius: 8px;
+    }
+    /* Direction 2 — Warm paper + forest */
+    #d2 {
+      --mock-bg: #fffdf8;
+      --mock-border: #e7e2d8;
+      --mock-divider: #f0ebe3;
+      --mock-header: #faf6ef;
+      --accent: #166534;
+      --balance-bg: #f0fdf4;
+      --balance-border: #bbf7d0;
+      --pill-bg: #ffedd5;
+      --pill-fg: #9a3412;
+      --btn-radius: 10px;
+      --card-radius: 8px;
+    }
+    /* Direction 3 — High-contrast mono */
+    #d3 {
+      --mock-bg: #ffffff;
+      --mock-border: #000000;
+      --mock-divider: #e5e5e5;
+      --mock-header: #fafafa;
+      --accent: #2563eb;
+      --balance-bg: #fafafa;
+      --balance-border: #000000;
+      --pill-bg: #fef08a;
+      --pill-fg: #422006;
+      --btn-radius: 6px;
+      --card-radius: 4px;
+      --mock-shadow: none;
+    }
+    /* Direction 4 — Soft violet product */
+    #d4 {
+      --mock-bg: #faf5ff;
+      --mock-border: #e9d5ff;
+      --mock-divider: #f3e8ff;
+      --mock-header: #f5f3ff;
+      --accent: #6d28d9;
+      --balance-bg: #f5f3ff;
+      --balance-border: #ddd6fe;
+      --pill-bg: #fce7f3;
+      --pill-fg: #9d174d;
+      --btn-radius: 12px;
+      --card-radius: 12px;
+    }
+    /* Direction 5 — Compact / dense */
+    #d5 {
+      --mock-bg: #ffffff;
+      --mock-border: #cbd5e1;
+      --mock-divider: #e2e8f0;
+      --mock-header: #f8fafc;
+      --accent: #0f766e;
+      --balance-bg: #f1f5f9;
+      --balance-border: #cbd5e1;
+      --pill-bg: #fef3c7;
+      --pill-fg: #92400e;
+      --btn-radius: 6px;
+      --card-radius: 6px;
+    }
+    #d5 .mock-top, #d5 .mock-body { padding: 0.45rem 0.65rem; }
+    #d5 .row { padding: 0.35rem 0; font-size: 0.8rem; }
+    #d5 button.primary { padding: 0.45rem 0.5rem; font-size: 0.8rem; }
+
+    /* Direction 6 — Rounded / soft shadow */
+    #d6 {
+      --mock-bg: #ffffff;
+      --mock-border: #e2e8f0;
+      --mock-divider: #f1f5f9;
+      --mock-header: #ffffff;
+      --accent: #0e7490;
+      --balance-bg: #ecfeff;
+      --balance-border: #a5f3fc;
+      --pill-bg: #fef3c7;
+      --pill-fg: #92400e;
+      --btn-radius: 14px;
+      --card-radius: 16px;
+      --mock-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (min-width: 900px) {
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="doc">
+    <h1>pagamepobre — design direction mockups</h1>
+    <p>Static HTML exploration. Same IA skeleton; different color, radius, and density. Open locally in a browser. Spanish sample copy.</p>
+  </header>
+  <nav class="toc" aria-label="Directions">
+    <a href="#d1">1 Calm slate</a>
+    <a href="#d2">2 Warm paper</a>
+    <a href="#d3">3 High contrast</a>
+    <a href="#d4">4 Soft violet</a>
+    <a href="#d5">5 Compact</a>
+    <a href="#d6">6 Soft round</a>
+  </nav>
+  <main>
+    <p class="crit" style="margin:0;"><strong>How to choose:</strong> layout intuition · interaction weight · calm vs. personality · pending visibility (pill) · balance legibility · primary button prominence.</p>
+
+    <div class="grid-2">
+      <section class="dir" id="d1">
+        <h2><span class="tag">Direction 1</span> Calm slate + teal <em style="font-weight:400;color:#64748b;font-size:0.85rem">(recommended)</em></h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir resumen</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">Aligns with Visual Foundation: cool neutrals, muted teal accent, comfortable density.</p>
+      </section>
+
+      <section class="dir" id="d2">
+        <h2><span class="tag">Direction 2</span> Warm paper + forest</h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir resumen</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">Warmer canvas; more “paper ledger” personality. Still calm if contrast tuned in Tailwind.</p>
+      </section>
+
+      <section class="dir" id="d3">
+        <h2><span class="tag">Direction 3</span> High-contrast mono</h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir resumen</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">Maximum clarity; sharp edges. Good if WCAG contrast is the top risk to mitigate early.</p>
+      </section>
+
+      <section class="dir" id="d4">
+        <h2><span class="tag">Direction 4</span> Soft violet “product”</h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir resumen</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">More branded “app” energy; watch chroma so money screens stay calm (Step 4 emotional goals).</p>
+      </section>
+
+      <section class="dir" id="d5">
+        <h2><span class="tag">Direction 5</span> Compact density</h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">More rows per viewport; verify 44px targets and ~130% font scaling before adopting.</p>
+      </section>
+
+      <section class="dir" id="d6">
+        <h2><span class="tag">Direction 6</span> Soft round + depth</h2>
+        <div class="mock-wrap">
+          <div class="mock-top">
+            <strong>Fin de semana</strong>
+            <span class="pill">1 pendiente</span>
+          </div>
+          <div class="mock-body">
+            <div class="row"><span>Cena · Ana</span><span class="amt">€86,00</span></div>
+            <div class="row"><span>Gasolina · Bruno</span><span class="amt">€42,50</span></div>
+            <div class="balance">
+              <div class="line"><span class="muted">Bruno → Ana</span><span class="amt">€12,25</span></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary">Compartir resumen</button>
+              <button type="button" class="ghost">Añadir</button>
+            </div>
+          </div>
+        </div>
+        <p class="crit">Friendlier silhouette; keep motion and shadow restrained on balance totals.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
