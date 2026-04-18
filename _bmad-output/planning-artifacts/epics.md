@@ -18,7 +18,7 @@ finalValidation:
   incrementalSchema: pass
   storyDependencies: pass
   epicIndependence: pass
-  notes: "Story 1.1 aligned with architecture: Java 25 LTS, Spring Initializr + Vite PWA starters, Actuator `/actuator/health` for liveness, container-only scaffold."
+  notes: "Story 1.1 aligned with architecture: Java 25 LTS, Spring Initializr + Vite PWA starters, Actuator `/actuator/health` for liveness, container-only scaffold, Temurin/Node/nginx/postgres base images, multi-stage dev vs runtime Dockerfiles, non-root containers in dev and prod."
 ---
 
 # pagamepobre - Epic Breakdown
@@ -83,7 +83,7 @@ NFR-D2: Observability uses aggregate and operational signals; it does not build 
 ### Additional Requirements
 
 ```
-- **Epic 1 / first implementation story:** Repository layout per architecture tree — Docker Compose (db, api, web), multi-stage Dockerfiles, **no JDK/Node on host** (container-only toolchain).
+- **Epic 1 / first implementation story:** Repository layout per architecture tree — Docker Compose (db, api, web), **multi-stage** Dockerfiles (**dev** vs **runtime** targets / Compose profiles), **no JDK/Node on host** (container-only toolchain); default bases per `architecture.md`: **Eclipse Temurin 25** (API), **Node 22 LTS** + **nginx** (web build/runtime), official **postgres** (DB); **`api` and `web` run as non-root in both dev and prod** (see architecture *Non-root execution*).
 - **Backend starter:** Spring Boot via Spring Initializr — Web, Security, JDBC, PostgreSQL, Validation, Actuator; **no JPA/Hibernate**; **Java 25** (LTS baseline); Maven; groupId `com.pagamepobre`, artifact `api` (or equivalent).
 - **Frontend starter:** Vite PWA via `npm create @vite-pwa/pwa@latest` with **react-ts** template; vite-plugin-pwa / Workbox patterns for offline/installability.
 - **Persistence:** PostgreSQL; **Flyway** as sole schema authority; **JDBC** via `NamedParameterJdbcTemplate` in `repository` package only — hand-written SQL, `RowMapper` → immutable `model` types; **no ORM**.
@@ -213,6 +213,10 @@ So that all later identity work runs in the same reproducible environment withou
 **Then** PostgreSQL starts, the API exposes **Spring Boot Actuator** `GET /actuator/health` (JSON) for liveness, and the web dev server or container serves the Vite shell.
 
 **And** the `api` artifact matches the **Spring Initializr** baseline from `architecture.md` (Web, Security, JDBC, PostgreSQL, Validation, Actuator; **no** JPA; **Java 25**), and the `web` artifact matches **`npm create @vite-pwa/pwa@latest` … `react-ts`**, with **scaffold/generation commands documented to run only inside Docker** (no JDK/Node on the host).
+
+**And** `api` and `web` ship **multi-stage** Dockerfiles and Compose wiring per `architecture.md` (**Eclipse Temurin 25** JDK→JRE for API; **Node 22** build + **nginx** static runtime for web by default), with a documented **development** path (profiles or build targets) distinct from the **slim runtime** image.
+
+**And** every **`api`** and **`web`** container used in **development** and **production-shaped** flows runs its **application process as a non-root user** (no UID 0), per `architecture.md`.
 
 **And** Flyway `V1__…` creates only `users` and `refresh_tokens` (plus Flyway history) with columns sufficient for the next stories per `docs/user-identification.md` (no extra unrelated tables).
 

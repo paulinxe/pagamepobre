@@ -14,7 +14,7 @@ So that all later identity work runs in the same reproducible environment withou
 
 1. **Given** a clean checkout and only Docker on the machine, **when** the documented Compose command is run, **then** PostgreSQL starts, the API exposes **Spring Boot Actuator** `GET /actuator/health` (JSON) for liveness checks, and the web dev server or container serves the Vite shell.
 
-2. **And** the `api` artifact matches the **Spring Initializr** baseline from `architecture.md` (Web, Security, JDBC, PostgreSQL, Validation, Actuator; **no** JPA; **Java 25** in container images and Initializr settings). The `web` artifact matches **`npm create @vite-pwa/pwa@latest` … `react-ts`**, with **scaffold/generation commands documented to run only inside Docker** (no JDK/Node on the host).
+2. **And** the `api` artifact matches the **Spring Initializr** baseline from `architecture.md` (Web, Security, JDBC, PostgreSQL, Validation, Actuator; **no** JPA; **Java 25** in container images and Initializr settings). **Dockerfiles** use the **base image families** and **multi-stage dev vs runtime** approach defined in `architecture.md` (*Base container images & multi-stage builds* — Temurin 25 JDK/JRE for API, Node LTS for web build + nginx for static runtime by default). **All `api` and `web` containers used in dev and prod run the application as a non-root user** (per architecture *Non-root execution*). The `web` artifact matches **`npm create @vite-pwa/pwa@latest` … `react-ts`**, with **scaffold/generation commands documented to run only inside Docker** (no JDK/Node on the host).
 
 3. **And** Flyway `V1__…` creates only `users` and `refresh_tokens` (plus Flyway history) with columns sufficient for the next stories per `docs/user-identification.md` (no extra unrelated tables).
 
@@ -23,9 +23,11 @@ So that all later identity work runs in the same reproducible environment withou
 ## Tasks / Subtasks
 
 - [ ] **Monorepo skeleton** (AC: #1, #2)
-  - [ ] Add `docker-compose.yml` with services `db` (PostgreSQL), `api`, `web`; documented ports and service dependencies (`api`/`web` depend on healthy `db` where applicable).
-  - [ ] Add multi-stage `api/Dockerfile` and `web/Dockerfile` so **Maven and npm run only in containers**; README documents one-command bring-up.
-  - [ ] Add `README.md` (or extend if present): prerequisites = Docker only; exact commands for first-time scaffold inside containers vs daily `compose up`.
+  - [ ] Add `docker-compose.yml` with services `db` (PostgreSQL), `api`, `web`; documented ports and service dependencies (`api`/`web` depend on healthy `db` where applicable). Pin **`postgres`** to a documented major tag (per architecture).
+  - [ ] Add **multi-stage** `api/Dockerfile` and `web/Dockerfile` per [Source: `architecture.md` — Base container images & multi-stage builds]: **API** — builder on **`eclipse-temurin:25-jdk`** (or `maven:…-temurin-25` → copy JAR) and final runtime on **`eclipse-temurin:25-jre`**; **Web** — build on **`node:22-bookworm`** (or `node:22-alpine` with musl caveats) and production stage on **`nginx:stable-alpine`** serving `vite build` output unless README documents an approved alternative.
+  - [ ] **Dev vs prod in Compose:** use **build targets** and/or **Compose profiles** (e.g. `dev` profile with source mounts + dev entrypoints, default/prod target = slim runtime) so day-to-day development and production-shaped images share one Dockerfile per app without requiring JDK/Node on the host. Document both flows in README.
+  - [ ] **Non-root (dev + prod):** per [Source: `architecture.md` — Non-root execution], runtime and dev **api** stages end with a dedicated **`USER`** (numeric UID/GID) and writable dirs `chown`’d; **web** dev and static serving run **without UID 0** (unprivileged nginx or documented equivalent); **db** uses official `postgres` defaults (already non-root). Document chosen UID/port choices in README (e.g. nginx on **8080** if unprivileged).
+  - [ ] Add `README.md` (or extend if present): prerequisites = Docker only; exact commands for first-time scaffold inside containers vs daily `compose up` (dev profile) vs `docker build` for runtime image.
 
 - [ ] **Spring Boot API baseline** (AC: #1, #2)
   - [ ] Generate Spring Boot via Initializr **inside** a container using parameters from [Source: `_bmad-output/planning-artifacts/architecture.md` — Starter Template Evaluation] (**Java 25**, Maven, `groupId=com.pagamepobre`, `artifactId=api`, dependencies **web, security, jdbc, postgresql, validation, actuator**) — **do not** add JPA/Hibernate/Data JPA.
@@ -58,6 +60,8 @@ Epic 1 delivers trusted identity and the Spanish PWA shell. Later stories add `P
 ### Architecture compliance (must follow)
 
 - **Host constraint:** No JDK/Node on developer host — only Docker (+ git/editor). All Maven/npm **inside** containers. [Source: `architecture.md` — Host and container constraint]
+- **Container images:** Follow **`architecture.md` — Base container images & multi-stage builds** (Eclipse Temurin **25** JDK/JRE for API; **Node 22** LTS for web build; **nginx** for static delivery; official **postgres** for DB). **Digest pinning** is out of scope for 1.1 unless you already have a registry policy — use moving tags as documented.
+- **Non-root:** **`api`** and **`web`** must not run app processes as **root** in **either** dev or prod Compose paths; see architecture *Non-root execution* for nginx and port implications.
 - **Persistence:** Flyway is the **sole** schema authority; **JDBC** via `NamedParameterJdbcTemplate` in `repository` only — **no JPA/Hibernate**. This story may add **empty** `repository`/`model` packages or stubs only if needed for compilation; **no business logic** required for liveness — use **Actuator** `health` plus manual verification.
 - **Layering:** When adding controllers/services/repositories: strict `controller` → `service` → `repository` — controllers **must not** query JDBC directly. [Source: `architecture.md` — API layering]
 - **Naming:** DB `snake_case` plural tables; migration files `V{version}__description.sql` with **no duplicate versions**. [Source: `architecture.md` — Naming patterns]
@@ -70,7 +74,7 @@ Epic 1 delivers trusted identity and the Spanish PWA shell. Later stories add `P
 |------|----------------|
 | Backend | Spring Boot **4.0.x** on **Java 25** (LTS target for this repo), Maven; starters Web, Security, JDBC, PostgreSQL, Validation, Actuator — **ORM-free**. Re-check Initializr `javaVersion` / toolchain against [start.spring.io](https://start.spring.io/) when generating (Java 25 must be selectable for the chosen Boot line). |
 | Frontend | Vite + **vite-plugin-pwa** + React + TypeScript from `npm create @vite-pwa/pwa@latest` with `--template react-ts`. |
-| DB | PostgreSQL version pinned in Compose with a note in README (exact major acceptable per team choice; prefer LTS-aligned image tags). |
+| DB | Official **`postgres`** image; pin major in Compose (e.g. `17`) per architecture table; README states upgrade policy. |
 
 **Spring Boot 4 note:** Boot 4 introduces migration surface (e.g. Jackson 3, renamed starters in some setups). If Initializr output or build fails, consult the official [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide) and adjust dependencies **without** introducing JPA.
 

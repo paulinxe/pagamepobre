@@ -86,7 +86,34 @@ NFRs that will **directly shape** architecture include:
 
 - **No Java or Node/npm on the host** for day-to-day development or CI parity: the **JDK**, **Maven/Gradle**, and **Node** toolchains run **only inside Docker** (build and run images, or one-off `docker run` for scaffolding).
 - **Backend and frontend** each have a **container build/run path** (typically **Docker Compose** with a **DB** service plus **api** and **web** services).
-- **Concrete base image names, tags, and digests** are **deferred** to the first Docker/implementation story, as long as builds remain **fully containerized** and reproducible enough for a small team.
+- **Base image families and Dockerfile shape** are defined in **Base container images & multi-stage builds** below; **pinning by digest** for reproducible prod deploys remains a follow-up when a hosting target is chosen.
+
+### Base container images & multi-stage builds
+
+**Goals:** reproducible builds on the **Docker-only host**, small **production** images, and a **development** path that still never requires JDK/Node on the laptop (only inside containers).
+
+| Role | Default image family | Notes |
+|------|----------------------|--------|
+| **PostgreSQL** | Official **`postgres`** from Docker Hub | Pin a **specific major** (and optionally minor) in Compose, e.g. `postgres:17`; document upgrades in README. Prefer image lines that receive security updates. |
+| **API — build** | **`eclipse-temurin:25-jdk`** (Eclipse Temurin / Adoptium) | Widely used, multi-arch; includes compiler + Maven if you install Maven in-image or use a wrapper stage. Alternative: separate **`maven:3-eclipse-temurin-25`** stage → copy artifact into Temurin JRE runtime. |
+| **API — runtime** | **`eclipse-temurin:25-jre`** | **No JDK** in the image that runs in production; runs the Spring Boot fat JAR only. |
+| **Web — build** | **`node:22-bookworm`** (or **`node:22-alpine`** if the team accepts musl) | Use an **Active LTS** Node line for `npm ci` / `npm run build`. Re-evaluate periodically. |
+| **Web — runtime (production-shaped)** | **`nginx:stable-alpine`** serving **`dist/`** | Preferred default: static assets after `vite build`. Document MIME/cache headers for PWA (`manifest`, service worker). |
+
+**Multi-stage Dockerfiles (required):** Both **`api/Dockerfile`** and **`web/Dockerfile`** use **at least two stages** — a **builder** (JDK + Maven / Node + npm) and a **final runtime** (JRE-only Temurin for API; nginx or equivalent for web static assets). Do not ship the full JDK or node_modules tree in the runtime stage.
+
+**Non-root execution (required, dev and prod):** Processes that serve traffic or mutate the app filesystem must **not** run as **UID 0** inside the container.
+
+- **`api`:** In **runtime** and **dev** stages that run Spring Boot, add a dedicated user/group (fixed **numeric** `UID`/`GID`, e.g. `10001`), `chown` only required directories (app workdir, tmp if needed), and end with **`USER`** before the JVM starts.
+- **`web`:** The process serving the app in **dev** (e.g. `vite`) and **prod** (nginx or static server) must also run **non-root**. Default **nginx** images often start as root; use an **unprivileged** pattern (e.g. [`nginxinc/nginx-unprivileged`](https://hub.docker.com/r/nginxinc/nginx-unprivileged) or equivalent) or document an official recipe (listen on **1024+**, `user` directive, `USER`) so the main process is not root.
+- **`db`:** Prefer the official **`postgres`** image, which already runs as the unprivileged `postgres` user; do not override entrypoint to run as root.
+
+**Development vs production:** The **same** Dockerfiles should drive both flows where possible:
+
+- **Production / CI image build:** `docker build` with default `TARGET` = final **runtime** stage (slim image).
+- **Local development:** Prefer **Docker Compose** **profiles** and/or **`target:`** on build services so a **dev** stage (or dev override) can include Maven/npm, bind-mount source for hot reload, and run Spring Boot **devtools** or `vite` dev server **inside** the container — still **no** host JDK/Node.
+
+If dev ergonomics require a third “tools” stage (e.g. one-off Initializr `curl` / `npm create`), document it as a **non-default** build target used only from README instructions.
 
 ### Starter Options Considered
 
@@ -167,7 +194,7 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 
 **Deferred / implementation detail:**
 
-- Exact Docker **image names and digests**
+- Exact Docker **image digests** per registry/environment (base **families** are defined under *Base container images & multi-stage builds*)
 - Production host choice (Fly.io, Railway, VPS, etc.)
 - Optional CAPTCHA provider after abuse thresholds (PRD / brainstorm)
 
@@ -206,9 +233,9 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 
 ### Infrastructure & deployment
 
-- **Development:** **Docker Compose** with at least `**db**`, `**api**`, `**web**`; optional reverse-proxy service for TLS/nginx limits mirroring production.
+- **Development:** **Docker Compose** with at least `**db**`, `**api**`, `**web**`; optional reverse-proxy service for TLS/nginx limits mirroring production. Use **profiles** or **build `target`** so dev containers can mount sources and run dev servers while prod images stay minimal (see **Base container images & multi-stage builds**).
 - **Host machine:** **Docker + git + editor only** — **no** JDK/Node on the host; builds and scaffolding run **inside containers** or one-off container invocations.
-- **Production:** **Container-first**; specific provider and **pinned base images** left to the first deployment story.
+- **Production:** **Container-first**; default runtime bases are **Eclipse Temurin 25 JRE** (API) and **nginx** (web static). **Image digest pinning** and cloud provider choice remain for the deployment story.
 - **Observability:** **Spring Boot Actuator** and **structured logs**; **aggregate** metrics consistent with **NFR-D2** (no behavioral profiling).
 
 ### Decision impact analysis
@@ -351,6 +378,7 @@ Strict dependency direction: `**controller` → `service` → `repository` → D
 - Respect **controller → service → repository**; **no** `**repository`** from `**controller**`.
 - Use **JDBC (`NamedParameterJdbcTemplate`)** in `**repository`** for all SQL; **no JPA/Hibernate/Spring Data JPA** unless an ADR reverses this.
 - Avoid **new npm dependencies** without story-level justification.
+- Run **`api`** and **`web`** containers (**dev and prod** targets) as **non-root** per *Base container images & multi-stage builds* — **non-root** section.
 
 **Verification:** PR review + OpenAPI diff / contract tests for breaking API changes.
 
@@ -475,9 +503,9 @@ pagamepobre/
 
 ### Development workflow integration
 
-- **Dev:** `docker compose up` for **db + api + web**; Maven/npm only **inside** containers.
-- **Build:** multi-stage **Dockerfiles** for `**api`** and `**web**`.
-- **Deploy:** same images + optional `deploy/nginx`; provider TBD.
+- **Dev:** `docker compose up` for **db + api + web** (often with a **dev** profile / build target); Maven/npm only **inside** containers.
+- **Build:** **multi-stage** **Dockerfiles** for `**api`** (Temurin JDK → Temurin JRE) and `**web**` (Node build → nginx static); **runtime and dev app processes** run **non-root** (see *Non-root execution* under base images).
+- **Deploy:** same image build pipeline + optional `deploy/nginx`; provider TBD; add **digest pins** when promoting to prod registry.
 
 ## Architecture Validation Results
 
