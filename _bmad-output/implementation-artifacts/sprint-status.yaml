@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-04-23T19:15:00+02:00"
+last_updated: "2026-04-23T21:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -54,8 +54,9 @@ development_status:
   1-6-spanish-mobile-shell-design-tokens-pwa-baseline-and-tracker-free-bundle: ready-for-dev
   epic-1-retrospective: optional
 
-  epic-2: backlog
-  2-1-create-a-named-group: backlog
+  epic-2: in-progress
+  2-1-api-create-a-named-group: ready-for-dev
+  2-1-web-create-a-named-group: ready-for-dev
   2-2-home-group-list-and-empty-state-entry-points: backlog
   2-3-invitation-artifact-shareable-invite-url: backlog
   2-4-request-membership-with-display-name-via-one-invite-entry-path: backlog
