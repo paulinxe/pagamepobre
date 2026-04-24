@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-04-23T22:00:00+02:00"
+last_updated: "2026-04-24T00:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -59,7 +59,8 @@ development_status:
   2-1-web-create-a-named-group: ready-for-dev
   2-2-api-home-group-list-and-empty-state-entry-points: ready-for-dev
   2-2-web-home-group-list-and-empty-state-entry-points: ready-for-dev
-  2-3-invitation-artifact-shareable-invite-url: backlog
+  2-3-api-invitation-artifact-shareable-invite-url: ready-for-dev
+  2-3-web-invitation-artifact-shareable-invite-url: ready-for-dev
   2-4-request-membership-with-display-name-via-one-invite-entry-path: backlog
   2-5-creator-pending-inbox-approve-and-decline: backlog
   2-6-group-member-roster: backlog
