@@ -1,0 +1,22 @@
+# Secrets — never commit
+.env
+
+# Java / Maven
+api/target/
+*.class
+*.jar
+!api/Dockerfile
+
+# Node / Vite
+web/node_modules/
+web/dist/
+web/.vite/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+.vscode/

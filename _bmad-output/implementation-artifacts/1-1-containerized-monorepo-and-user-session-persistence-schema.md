@@ -1,6 +1,6 @@
 # Story 1.1: Containerized monorepo and user session persistence schema
 
-Status: ready-for-dev
+Status: in-progress
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -22,17 +22,17 @@ So that all later identity work runs in the same reproducible environment withou
 
 ## Tasks / Subtasks
 
-- [ ] **Monorepo skeleton** (AC: #1, #2)
-  - [ ] Add `docker-compose.yml` with services `db` (PostgreSQL), `api`, `web`; documented ports and service dependencies (`api`/`web` depend on healthy `db` where applicable). Pin **`postgres`** to a documented major tag (per architecture).
-  - [ ] Add **multi-stage** `api/Dockerfile` and `web/Dockerfile` per [Source: `architecture.md` — Base container images & multi-stage builds]: **API** — builder on **`eclipse-temurin:25-jdk`** (or `maven:…-temurin-25` → copy JAR) and final runtime on **`eclipse-temurin:25-jre`**; **Web** — build on **`node:22-bookworm`** (or `node:22-alpine` with musl caveats) and production stage on **`nginx:stable-alpine`** serving `vite build` output unless README documents an approved alternative.
-  - [ ] **Dev vs prod in Compose:** use **build targets** and/or **Compose profiles** (e.g. `dev` profile with source mounts + dev entrypoints, default/prod target = slim runtime) so day-to-day development and production-shaped images share one Dockerfile per app without requiring JDK/Node on the host. Document both flows in README.
-  - [ ] **Non-root (dev + prod):** per [Source: `architecture.md` — Non-root execution], runtime and dev **api** stages end with a dedicated **`USER`** (numeric UID/GID) and writable dirs `chown`’d; **web** dev and static serving run **without UID 0** (unprivileged nginx or documented equivalent); **db** uses official `postgres` defaults (already non-root). Document chosen UID/port choices in README (e.g. nginx on **8080** if unprivileged).
-  - [ ] Add `README.md` (or extend if present): prerequisites = Docker only; exact commands for first-time scaffold inside containers vs daily `compose up` (dev profile) vs `docker build` for runtime image.
+- [x] **Monorepo skeleton** (AC: #1, #2)
+  - [x] Add `docker-compose.yml` with services `db` (PostgreSQL), `api`, `web`; documented ports and service dependencies (`api`/`web` depend on healthy `db` where applicable). Pin **`postgres`** to a documented major tag (per architecture).
+  - [x] Add **multi-stage** `api/Dockerfile` and `web/Dockerfile` per [Source: `architecture.md` — Base container images & multi-stage builds]: **API** — builder on **`eclipse-temurin:25-jdk`** (or `maven:…-temurin-25` → copy JAR) and final runtime on **`eclipse-temurin:25-jre`**; **Web** — build on **`node:22-bookworm`** (or `node:22-alpine` with musl caveats) and production stage on **`nginx:stable-alpine`** serving `vite build` output unless README documents an approved alternative.
+  - [x] **Dev vs prod in Compose:** use **build targets** and/or **Compose profiles** (e.g. `dev` profile with source mounts + dev entrypoints, default/prod target = slim runtime) so day-to-day development and production-shaped images share one Dockerfile per app without requiring JDK/Node on the host. Document both flows in README.
+  - [x] **Non-root (dev + prod):** per [Source: `architecture.md` — Non-root execution], runtime and dev **api** stages end with a dedicated **`USER`** (numeric UID/GID) and writable dirs `chown`’d; **web** dev and static serving run **without UID 0** (unprivileged nginx or documented equivalent); **db** uses official `postgres` defaults (already non-root). Document chosen UID/port choices in README (e.g. nginx on **8080** if unprivileged).
+  - [x] Add `README.md` (or extend if present): prerequisites = Docker only; exact commands for first-time scaffold inside containers vs daily `compose up` (dev profile) vs `docker build` for runtime image.
 
-- [ ] **Spring Boot API baseline** (AC: #1, #2)
-  - [ ] Generate Spring Boot via Initializr **inside** a container using parameters from [Source: `_bmad-output/planning-artifacts/architecture.md` — Starter Template Evaluation] (**Java 25**, Maven, `groupId=com.pagamepobre`, `artifactId=api`, dependencies **web, security, jdbc, postgresql, validation, actuator**) — **do not** add JPA/Hibernate/Data JPA.
-  - [ ] Verify `pom.xml` contains **no** `spring-boot-starter-data-jpa` / Hibernate artifacts; JDBC stack only.
-  - [ ] Rely on **Spring Boot Actuator** for liveness: enable and document **`GET /actuator/health`** (default Actuator JSON). Configure `management.endpoints.web.exposure` / security rules as needed so health is reachable in the **dev** Compose profile without adding a separate custom health controller.
+- [x] **Spring Boot API baseline** (AC: #1, #2)
+  - [x] Generate Spring Boot via Initializr **inside** a container using parameters from [Source: `_bmad-output/planning-artifacts/architecture.md` — Starter Template Evaluation] (**Java 25**, Maven, `groupId=com.pagamepobre`, `artifactId=api`, dependencies **web, security, jdbc, postgresql, validation, actuator**) — **do not** add JPA/Hibernate/Data JPA.
+  - [x] Verify `pom.xml` contains **no** `spring-boot-starter-data-jpa` / Hibernate artifacts; JDBC stack only.
+  - [x] Rely on **Spring Boot Actuator** for liveness: enable and document **`GET /actuator/health`** (default Actuator JSON). Configure `management.endpoints.web.exposure` / security rules as needed so health is reachable in the **dev** Compose profile without adding a separate custom health controller.
 
 - [ ] **Vite PWA web baseline** (AC: #2)
   - [ ] Scaffold with `npm create @vite-pwa/pwa@latest` + **`react-ts`** **inside** a Node container; commit resulting `web/` tree.
@@ -113,13 +113,40 @@ No `project-context.md` was present in the repository at story generation time.
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- ✅ Monorepo skeleton implemented by developer. `docker-compose.yml` wires `db` (postgres:17), `api`, and `web` under `dev` Compose profile with source-mounted volumes and named volumes for Maven cache, target, and node_modules. `api/Dockerfile` is 3-stage: `builder` (maven:3-eclipse-temurin-25 → fat JAR), `dev` (same image, UID 10001 non-root, bind-mount source), `runtime` (eclipse-temurin:25-jre, UID 10001). `web/Dockerfile` is 3-stage: `builder` (node:22-bookworm → vite build), `dev` (node user UID 1000, bind-mount, `npm run dev --host`), `runtime` (nginxinc/nginx-unprivileged:stable-alpine, UID 101, port 8080). README documents Docker-only prerequisites, dev startup, scaffold commands, production builds, manual smoke verification, and upgrade policy. `.env.example` lists all required Compose variables with no secrets. `.gitignore` excludes `.env`, build artifacts, IDE files.
+- ✅ Spring Boot API baseline generated via start.spring.io (Boot 4.0.4, Java 25, Maven; starters: web, security, jdbc, postgresql, validation, actuator; no JPA). Note: start.spring.io returned 4.0.6 but that version was not yet synced to Maven Central — downgraded to 4.0.4 (latest 4.0.x in Central). `pom.xml` verified: zero JPA/Hibernate artifacts. `application.yml` wires datasource from env vars (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`); exposes only `health` endpoint via `management.endpoints.web.exposure.include`. `SecurityConfig` permits `/actuator/health` without auth; all other requests require authentication. `mvn package -DskipTests` confirmed clean inside `maven:3-eclipse-temurin-25` container.
+- ✅ Added `application-dev.yml` so the `dev` profile (Compose) explicitly documents env-driven datasource settings alongside `application.yml`. README documents both config files and aligns Initializr curl `bootVersion` with the locked `pom.xml` (4.0.4).
+
 ### File List
+
+- `docker-compose.yml`
+- `api/Dockerfile`
+- `api/pom.xml`
+- `api/mvnw`
+- `api/mvnw.cmd`
+- `api/.mvn/wrapper/maven-wrapper.properties`
+- `api/.gitattributes`
+- `api/.gitignore`
+- `api/HELP.md`
+- `api/src/main/java/com/pagamepobre/api/PagamepobreApiApplication.java`
+- `api/src/main/java/com/pagamepobre/api/config/SecurityConfig.java`
+- `api/src/main/resources/application.yml`
+- `api/src/main/resources/application-dev.yml`
+- `api/src/test/java/com/pagamepobre/api/PagamepobreApiApplicationTests.java`
+- `web/Dockerfile`
+- `README.md`
+- `.env.example`
+- `.gitignore`
+
+## Change Log
+
+- 2026-04-27: Monorepo skeleton complete — docker-compose.yml, api/Dockerfile (3-stage), web/Dockerfile (3-stage), README.md, .env.example, .gitignore added by developer.
 
 ## Story context generation
 

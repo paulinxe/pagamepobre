@@ -1,0 +1,11 @@
+# Loaded when `dev` is in SPRING_PROFILES_ACTIVE (see docker-compose).
+# Datasource and secrets always come from the environment — never commit `.env`.
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pagamepobre}
+    username: ${SPRING_DATASOURCE_USERNAME:pagamepobre}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+
+logging:
+  level:
+    root: INFO
