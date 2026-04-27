@@ -56,14 +56,14 @@ Primary users are people in existing friend networks who want Splitwise-class cl
 ### Design Opportunities
 
 - **Chat-native settlement:** Optimize for “show the same text in the group chat” via structured clipboard export, reducing screenshot friction and aligning with where money actually moves.
-- **Bounded trust product narrative:** Pair creator-approved join with a hard retention ceiling as a coherent story: small circle, explicit gate, limited cloud footprint—differentiated from “forever ledger” competitors.
+- **Bounded trust product narrative:** Pair member-approved join with a hard retention ceiling as a coherent story: small circle, explicit gate, limited cloud footprint—differentiated from “forever ledger” competitors.
 - **Minimal-PII clarity as polish:** Fewer steps than email-account apps; if copy and visual hierarchy are strong, the unconventional auth model can feel intentional and modern rather than fragile.
 
 ## Core User Experience
 
 ### Defining Experience
 
-The core loop is maintaining a **shared, trusted ledger** for a small friend group: **log expenses** (who paid, who participates), **review computed balances** (“who owes whom”), **export a structured summary to the clipboard** for the group chat, then **mark the group settled** after real-world payments. Around that loop sit **group creation**, **invite link sharing**, **join with display name**, **creator approval** of pending members, and **session continuity** (silent refresh when possible; password re-entry when the session is dead—without creating a duplicate identity). If one interaction must be nailed for the product to feel “real,” it is **trust in balances and membership state** on a phone, in Spanish, often in messy, bursty social moments.
+The core loop is maintaining a **shared, trusted ledger** for a small friend group: **log expenses** (who paid, who participates), **review computed balances** (“who owes whom”), **export a structured summary to the clipboard** for the group chat, then **mark the group settled** after real-world payments. Around that loop sit **group creation**, **invite link sharing**, **join with display name**, **member approval** of pending members (any approved member may act), and **session continuity** (silent refresh when possible; password re-entry when the session is dead—without creating a duplicate identity). If one interaction must be nailed for the product to feel “real,” it is **trust in balances and membership state** on a phone, in Spanish, often in messy, bursty social moments.
 
 ### Platform Strategy
 
@@ -92,7 +92,7 @@ The core loop is maintaining a **shared, trusted ledger** for a small friend gro
 2. **Meet users in chat** — optimize for **clipboard handoff** to the channels where money actually moves.
 3. **Honest minimal identity** — fewer steps than email-based apps; **explicit** tradeoffs when passwords or `userId` are lost.
 4. **Mobile calm under stress** — thumb-friendly layouts, **loading** for >200 ms client work, and **actionable** handling of offline, **429**, and auth errors.
-5. **Bounded social scope** — creator-approved membership and **time-bounded groups** are a coherent story, reflected consistently in IA and messaging.
+5. **Bounded social scope** — member-approved membership and **time-bounded groups** are a coherent story, reflected consistently in IA and messaging.
 
 ## Desired Emotional Response
 
@@ -164,7 +164,7 @@ Borrow **numeric hierarchy**: **amounts that read at a glance**, **stable column
 
 - **Primary “Add expense”** always reachable from group hub (FAB or sticky bar).  
 - **Pull-to-refresh** on lists; **explicit “Share”** on balance view with **clipboard confirmation** (haptic optional on supported devices).  
-- **Pending joins** as a **creator-only** module: **badge + section** on group home, not buried in settings.  
+- **Pending joins** visible to **all approved members**: **badge + section** on group home, not buried in settings.  
 - **Offline / 429:** **queued row** pattern (subtle state on list items) + **single retry** affordance; align with **idempotent** writes from architecture.
 
 **Visual**  
@@ -265,7 +265,7 @@ Secondary defining beat: **everyone can log expenses** so the ledger feels **sha
 ### 2.4 Novel UX Patterns
 
 - **Mostly established:** **list → detail**, **FAB/sticky add**, **modal/sheet forms**, **roster + approve/decline**, **pull-to-refresh**.
-- **Differentiated combination (education-light):** **UUID + password** continuity, **creator-gated join** without push, **30-day bounded** groups, and **clipboard as first-class settlement output**—not a single novel gesture, but a **novel package**. Teach through **short copy at decision points** (first password, pending banner, expiry reminder) rather than **tutorial decks**.
+- **Differentiated combination (education-light):** **UUID + password** continuity, **member-gated join** without push, **30-day bounded** groups, and **clipboard as first-class settlement output**—not a single novel gesture, but a **novel package**. Teach through **short copy at decision points** (first password, pending banner, expiry reminder) rather than **tutorial decks**.
 
 ### 2.5 Experience Mechanics
 
@@ -577,7 +577,7 @@ flowchart TD
 
 #### `PendingJoinBanner`
 
-**Purpose:** Creator sees **pending** count on **group hub** without push; tappable to list.
+**Purpose:** Any approved member sees **pending** count on **group hub** without push; tappable to list.
 
 #### `ExpenseFormSheet`
 

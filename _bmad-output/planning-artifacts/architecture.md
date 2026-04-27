@@ -34,7 +34,7 @@ completedAt: 2026-04-16
 The PRD defines **26 functional requirements (FR1–FR26)** that imply the following architectural surfaces:
 
 - **Identity & access (FR1–FR4):** Logical users without email; protected capabilities with valid credentials; re-auth using stored `userId` + password when the session is dead; explicit UX for irrecoverable loss of password or `userId`. Implementation must align with `**docs/user-identification.md*`* (`POST /register` for first visit vs returning user, `POST /refresh`, Bearer access, HttpOnly refresh, no duplicate UUID on re-auth).
-- **Groups & membership (FR5–FR11):** Group creation, shareable invite artifact, join with display name, in-app pending list for creator, approve/decline, member roster. Implies **invite token model**, **membership states**, and **authorization** scoped to group + role (creator vs member).
+- **Groups & membership (FR5–FR11):** Group creation, shareable invite artifact, join with display name, in-app pending list visible to all approved members (approve/decline available to any approved member), member roster. Implies **invite token model**, **membership states**, and **authorization** scoped to group membership (approved status required; creator tracked separately for display only).
 - **Expenses & ledger (FR12–FR16):** CRUD-style ledger operations with **product-defined edit/delete rules** (to be fixed in architecture/stories), expense listing, and aggregate totals. Implies **transactional writes**, **audit-friendly or at least consistent read models**, and **pagination/caps** for lists (NFR-SC2).
 - **Settlement & sharing (FR17–FR19):** Computed who-owes-whom, **clipboard-friendly structured summary**, and **settled** state driven by **any** member. Implies **idempotent settlement projection**, **stable text serialization** for share, and **state machine** for group status.
 - **Group lifecycle (FR20):** **Maximum group duration** (30 days in `friendly-ready.txt`) after which the group **disappears** from product and storage. Implies **enforcement in API and persistence**, **scheduled purge or tombstone + hard delete**, and **client handling** of vanished groups.
@@ -67,7 +67,7 @@ NFRs that will **directly shape** architecture include:
 ### Cross-Cutting Concerns Identified
 
 - **End-to-end authentication and session lifecycle** (register, refresh, re-auth, token rotation, uniform errors).
-- **Authorization** (group membership, creator-only actions, who may edit/delete expenses).
+- **Authorization** (group membership, approved-member actions including pending management, who may edit/delete expenses).
 - **Rate limiting and abuse** (global per-endpoint participation, stricter sensitive routes).
 - **Offline / sync** (local capture, reconciliation, user-visible status, conflict policy — to be detailed in later architecture steps).
 - **Ledger correctness and testability** (settlement algorithm, edge cases, API contract tests).

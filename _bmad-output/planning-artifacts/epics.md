@@ -39,9 +39,9 @@ FR4: The product clearly explains when access cannot be recovered if the user lo
 FR5: An authenticated user can create a group with a human-readable name.
 FR6: A group creator can obtain an invitation artifact (e.g. link) to share so others may request to join that group.
 FR7: A person with a valid invitation can submit a membership request with a display name.
-FR8: A group creator can see pending membership requests for groups they created inside the product (no push notification required in v1).
-FR9: A group creator can approve a pending membership request.
-FR10: A group creator can decline a pending membership request.
+FR8: Any approved group member can see pending membership requests for their group inside the product (no push notification required in v1).
+FR9: Any approved group member can approve a pending membership request.
+FR10: Any approved group member can decline a pending membership request.
 FR11: A group member can see who else belongs to a group they are in.
 FR12: A group member can add an expense for the group, including amount, who paid, and who participates in the split.
 FR13: A group member can view all expenses for a group they belong to.
@@ -112,7 +112,7 @@ UX-DR4: Implement single `openInviteUrl(url)` (or equivalent) used by **deep lin
 UX-DR5: Implement `QrJoinScanner`: user-gesture-started camera decode to invite URL; on permission denied or unsupported browser, surface **Pegar enlace** immediately; lazy-load scanner bundle to limit initial JS.
 UX-DR6: Implement `PasteInviteField` with URL-shape validation before navigating to join flow.
 UX-DR7: Implement `InviteShareActions` for creator: copy invite link, optional **show QR** encoding the **same URL**, optional Web Share API where available; fallback if copy fails (second tap, show full URL in sheet).
-UX-DR8: Implement `PendingJoinBanner` on group hub: visible pending count for creator, tappable to pending list; paired Spanish labels (“pendiente”, “esperando aprobación”) and “what happens next” copy.
+UX-DR8: Implement `PendingJoinBanner` on group hub: visible pending count for all approved members, tappable to pending list; paired Spanish labels (“pendiente”, “esperando aprobación”) and “what happens next” copy.
 UX-DR9: Implement `ExpenseFormSheet` (sheet/dialog): amount, payer, participants, note; sticky primary save row; supports **queued/offline** submit state without contradicting server truth when shown as pending sync.
 UX-DR10: Implement expense list with pull-to-refresh; skeleton/spinner for blocking work **> ~200 ms**; `QueuedExpenseRow` and optional `SyncStatusBar` for queue + retry (“reintentando” style copy, not idempotency jargon).
 UX-DR11: Implement `BalancePanel` with tabular numeric alignment (`font-variant-numeric: tabular-nums`); `ShareSummaryButton` — one **Compartir resumen** control generates structured plain text for WhatsApp/Telegram + **clipboard confirmation** (toast and polite `aria-live`).
@@ -136,9 +136,9 @@ FR4: Epic 1 — Clear unrecoverable-access messaging
 FR5: Epic 2 — Create named group
 FR6: Epic 2 — Invitation artifact for sharing
 FR7: Epic 2 — Join request with display name
-FR8: Epic 2 — Creator sees pending requests in-app
-FR9: Epic 2 — Approve pending request
-FR10: Epic 2 — Decline pending request
+FR8: Epic 2 — Any approved member sees pending requests in-app
+FR9: Epic 2 — Any approved member approves a pending request
+FR10: Epic 2 — Any approved member declines a pending request
 FR11: Epic 2 — View group roster
 FR12: Epic 3 — Add expense (amount, payer, split)
 FR13: Epic 3 — List expenses
@@ -165,9 +165,9 @@ Users can create a password-based logical identity, stay signed in via refresh w
 
 **FRs covered:** FR1, FR2, FR3, FR4, FR21 (foundation), FR22 (baseline PWA/manifest/install path), FR24
 
-### Epic 2: Groups and creator-gated membership
+### Epic 2: Groups and member-managed membership
 
-Authenticated users can create groups, share invites, request to join with a display name, and have the creator approve or decline — all with in-app visibility of pending state (no push).
+Authenticated users can create groups, share invites, request to join with a display name, and have any approved member approve or decline — all with in-app visibility of pending state (no push).
 
 **FRs covered:** FR5, FR6, FR7, FR8, FR9, FR10, FR11
 
@@ -310,9 +310,9 @@ So that the shell matches product posture and later features plug into one desig
 
 ---
 
-## Epic 2: Groups and creator-gated membership
+## Epic 2: Groups and member-managed membership
 
-Authenticated users can create groups, share invites, request to join with a display name, and have the creator approve or decline — all with in-app visibility of pending state (no push).
+Authenticated users can create groups, share invites, request to join with a display name, and have any approved member approve or decline — all with in-app visibility of pending state (no push).
 
 ### Story 2.1: Create a named group
 
@@ -368,7 +368,7 @@ So that friends can request to join (FR6; UX-DR7 partial — copy path).
 
 As someone with a valid invite,
 I want to enter a display name and request to join,
-So that the creator can approve me into the group (FR7; UX-DR4, UX-DR6).
+So that a group member can approve me into the group (FR7; UX-DR4, UX-DR6).
 
 **Acceptance Criteria:**
 
@@ -380,19 +380,19 @@ So that the creator can approve me into the group (FR7; UX-DR4, UX-DR6).
 
 ---
 
-### Story 2.5: Creator pending inbox, approve, and decline
+### Story 2.5: Member pending inbox, approve, and decline
 
-As a group creator,
+As an approved group member,
 I want to see pending requests and approve or decline them in-app,
 So that membership stays friend-gated without push notifications (FR8, FR9, FR10; UX-DR8).
 
 **Acceptance Criteria:**
 
 **Given** at least one pending membership for my group,
-**When** I open the group hub,
+**When** I open the group hub as any approved member,
 **Then** `PendingJoinBanner` shows a count and is tappable to a list with Spanish pending labels.
 
-**When** I approve or decline a request,
+**When** any approved member approves or declines a request,
 **Then** the API transitions membership state accordingly and roster reads stay consistent for all members.
 
 ---

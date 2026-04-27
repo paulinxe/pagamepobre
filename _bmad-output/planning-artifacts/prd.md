@@ -45,7 +45,7 @@ projectDocsCount: 2
 
 ### What Makes This Special
 
-- **Peer trust model:** **Invite link + creator approval** before someone is a full member — oriented to **real-world friends**, not open rooms.
+- **Peer trust model:** **Invite link + member approval** (any existing approved member) before someone is a full member — oriented to **real-world friends**, not open rooms.
 - **Identity without “create an account with email”:** **Server-issued user id**, **password-based auth**, **short-lived access token in memory**, **HttpOnly refresh cookie**, **`userId` in localStorage** for continuity; **no email recovery** — users are told **loss of password / id means loss of access** to that logical user (see `docs/user-identification.md`).
 - **Privacy and posture:** **No third-party visibility stack** on the PWA; **aggregate-oriented** server observability acceptable per brainstorm.
 - **Engineering bar:** **Relational SQL**, **Docker-oriented** deployment, **free/low-cost hosting** where possible, with explicit attention to **abuse, rate limits, and secrets handling** despite small expected scale.
@@ -74,7 +74,7 @@ projectDocsCount: 2
 ### User Success
 
 - A **new visitor** can reach a **working PWA** from a URL, complete **first-time identity setup** (password path per `docs/user-identification.md`), and **create a group** without email signup.
-- A **second participant** can **join via invite link**, pick a **display name**, and see **pending state** until **creator approval**; after approval, they can **add expenses** on par with other members.
+- A **second participant** can **join via invite link**, pick a **display name**, and see **pending state** until **any approved member approves them**; after approval, they can **add expenses** on par with other members.
 - **Any member** can drive **settlement**: open **who owes whom**, use **Share** to get a **structured summary on the clipboard**, and after real-world settlement **mark the group Settled**.
 - **Spanish UI** is usable for the full flow above; **no third-party trackers** on the PWA.
 - **Offline:** users can still **capture intent** (per brainstorm: local capture when rate-limited or offline) with **clear sync / error messaging** when the server is unavailable — exact UX to be specified in functional requirements.
@@ -109,7 +109,7 @@ projectDocsCount: 2
 
 ### Friend-ready v1 (single complete release before inviting friends)
 
-Everything currently described as in-scope: **PWA + Java API**, **relational SQL**, **group + invite + creator approval**, **peer expenses**, **balances + clipboard share**, **settled state**, **30-day group expiry**, **Spanish-only**, **offline-capable usage with sync**, **in-app pending join visibility (no push in v1)**, **identity model per `docs/user-identification.md`**, **rate limits + observability aggregates + no PWA trackers**.
+Everything currently described as in-scope: **PWA + Java API**, **relational SQL**, **group + invite + member approval**, **peer expenses**, **balances + clipboard share**, **settled state**, **30-day group expiry**, **Spanish-only**, **offline-capable usage with sync**, **in-app pending join visibility (no push in v1)**, **identity model per `docs/user-identification.md`**, **rate limits + observability aggregates + no PWA trackers**.
 
 ### Growth features (optional — not required to invite friends)
 
@@ -127,7 +127,7 @@ No committed **“V2 product”**; **maintenance and small fixes** after the fri
 
 **Rising action:** She opens the PWA from the shared URL, sets a **password** on first visit, lands in the app with a **new logical user** (`userId` stored locally per `docs/user-identification.md`). She **creates a group** for the trip, copies the **invite link**, and drops it in the group chat.
 
-**Climax:** Her friends join; she **sees pending joins in-app** (no push), **approves** Bruno. During the trip, **both** add expenses as they happen. When they’re home, **any member** opens **who owes whom**, taps **Share**, and pastes the **structured summary** into WhatsApp. After they pay each other in the real world, someone marks the group **Settled**.
+**Climax:** Her friends join; she **sees pending joins in-app** (no push) and **approves** Bruno (any existing member could do this). During the trip, **both** add expenses as they happen. When they’re home, **any member** opens **who owes whom**, taps **Share**, and pastes the **structured summary** into WhatsApp. After they pay each other in the real world, someone marks the group **Settled**.
 
 **Resolution:** The thread stops being the ledger; the PWA was the **source of truth** for four days, then the group is **done** — and within the **30-day window** the data disappears from the product as designed, which Ana accepts because it was a **bounded trip**, not a forever archive.
 
@@ -137,7 +137,7 @@ No committed **“V2 product”**; **maintenance and small fixes** after the fri
 
 **Opening:** Bruno gets Ana’s link on mobile. He does not want another native app or email signup.
 
-**Rising action:** He opens the link, picks a **display name**, taps **Join**. He sees he is **pending** until Ana approves — he checks back later **in the PWA** (still no push). Once approved, he adds **his** dinner and petrol entries so he is not “the guy who never logs anything.”
+**Rising action:** He opens the link, picks a **display name**, taps **Join**. He sees he is **pending** until an existing member approves him — he checks back later **in the PWA** (still no push). Once approved, he adds **his** dinner and petrol entries so he is not “the guy who never logs anything.”
 
 **Climax:** When the group agrees it is time to close out, he opens the **balances** screen, confirms the numbers match his gut, and uses **Share** so everyone has the same text in chat before they Venmo/cash each other.
 
@@ -218,7 +218,7 @@ This product is **not** a **payment institution**: it does **not** move money, h
 ### Detected innovation areas
 
 - **Interaction model:** settlement truth is **optimized for chat apps** (structured **clipboard** export) rather than forcing screenshots or in-app payments — a deliberate **“meet users where they already settle money”** pattern.
-- **Trust + lifecycle bundle:** **creator-approved join** (social gate) paired with a **hard 30-day ceiling** on group data — uncommon vs “forever ledger” competitors; trades archive depth for **scope control and privacy posture**.
+- **Trust + lifecycle bundle:** **member-approved join** (social gate — any existing approved member may act) paired with a **hard 30-day ceiling** on group data — uncommon vs “forever ledger” competitors; trades archive depth for **scope control and privacy posture**.
 - **Identity packaging:** **UUID + password + short access + HttpOnly refresh**, **no email recovery**, explicit **loss-of-access** semantics — challenges the default “account = email” assumption while staying implementable in a **PWA**.
 
 ### Market context & competitive landscape
@@ -297,7 +297,7 @@ Quantitative targets (**first interactive use**, **read-heavy API p95**, **UI th
 **Must-have capabilities (summary):**
 
 - **Identity:** flows per **`docs/user-identification.md`** (register, refresh, returning-user re-auth).
-- **Groups:** create; **invite link**; **pending join** visible **in-app** to creator; **approve**; **30-day** expiry enforcement.
+- **Groups:** create; **invite link**; **pending join** visible **in-app** to all approved members; **approve**/**decline** by any approved member; **30-day** expiry enforcement.
 - **Ledger:** members add expenses; **correct settlement math** + tests.
 - **Settlement UX:** balances / who owes whom; **Share → clipboard**; **Settled**; **any member** may drive settlement start.
 - **Client:** **Spanish-only** PWA; **offline-tolerant** behavior per success criteria; **no third-party trackers**.
@@ -332,9 +332,9 @@ Quantitative targets (**first interactive use**, **read-heavy API p95**, **UI th
 - **FR5:** An authenticated user can **create a group** with a human-readable name.
 - **FR6:** A group creator can obtain an **invitation artifact** (e.g. link) to share so others may request to join that group.
 - **FR7:** A person with a valid invitation can **submit a membership request** with a **display name**.
-- **FR8:** A group creator can **see pending membership requests** for groups they created **inside the product** (no push notification required in v1).
-- **FR9:** A group creator can **approve** a pending membership request.
-- **FR10:** A group creator can **decline** a pending membership request.
+- **FR8:** Any approved group member can **see pending membership requests** for their group **inside the product** (no push notification required in v1).
+- **FR9:** Any approved group member can **approve** a pending membership request.
+- **FR10:** Any approved group member can **decline** a pending membership request.
 - **FR11:** A group member can **see who else belongs** to a group they are in.
 
 ### Expenses & ledger
