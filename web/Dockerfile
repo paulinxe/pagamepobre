@@ -2,7 +2,7 @@
 # Runs npm ci + vite build. Output in /build/dist consumed by the runtime stage.
 FROM node:22-bookworm AS builder
 WORKDIR /build
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci
 COPY . .
 RUN npm run build
@@ -10,11 +10,19 @@ RUN npm run build
 # ─── Stage: dev ────────────────────────────────────────────────────────────────
 # Vite dev server for source-mounted hot reload via docker compose --profile dev.
 # Source is bind-mounted at /workspace; node_modules uses a named volume so
-# the node user (UID 1000) can install packages without touching host files.
+# the app user (BUILD_UID) can install packages without touching host files.
+# Set BUILD_UID/BUILD_GID to match the host (via Compose args from HOST_UID/HOST_GID)
+# so bind-mounted files are owned correctly on the host. Defaults: 10001.
 FROM node:22-bookworm AS dev
+ARG BUILD_UID=10001
+ARG BUILD_GID=10001
+RUN groupadd -g ${BUILD_GID} app && \
+    useradd -u ${BUILD_UID} -g app -s /bin/sh -m app
 WORKDIR /workspace
-RUN chown node:node /workspace
-USER node
+RUN chown app:app /workspace && \
+    mkdir -p /workspace/node_modules && \
+    chown app:app /workspace/node_modules
+USER app
 EXPOSE 5173
 CMD ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0"]
 

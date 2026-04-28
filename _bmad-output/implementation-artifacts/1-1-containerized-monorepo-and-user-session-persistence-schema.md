@@ -34,9 +34,9 @@ So that all later identity work runs in the same reproducible environment withou
   - [x] Verify `pom.xml` contains **no** `spring-boot-starter-data-jpa` / Hibernate artifacts; JDBC stack only.
   - [x] Rely on **Spring Boot Actuator** for liveness: enable and document **`GET /actuator/health`** (default Actuator JSON). Configure `management.endpoints.web.exposure` / security rules as needed so health is reachable in the **dev** Compose profile without adding a separate custom health controller.
 
-- [ ] **Vite PWA web baseline** (AC: #2)
-  - [ ] Scaffold with `npm create @vite-pwa/pwa@latest` + **`react-ts`** **inside** a Node container; commit resulting `web/` tree.
-  - [ ] Ensure dev/prod container commands serve the app on the port wired in Compose.
+- [x] **Vite PWA web baseline** (AC: #2)
+  - [x] Scaffold with `npm create @vite-pwa/pwa@latest` + **`react-ts`** **inside** a Node container; commit resulting `web/` tree.
+  - [x] Ensure dev/prod container commands serve the app on the port wired in Compose.
 
 - [ ] **Flyway V1 schema** (AC: #3)
   - [ ] Add `api/src/main/resources/db/migration/V1__…sql` as the **only** application schema in V1: tables **`users`** and **`refresh_tokens`** only (Flyway metadata tables are automatic).
@@ -122,6 +122,7 @@ claude-sonnet-4-6
 - ✅ Monorepo skeleton implemented by developer. `docker-compose.yml` wires `db` (postgres:17), `api`, and `web` under `dev` Compose profile with source-mounted volumes and named volumes for Maven cache, target, and node_modules. `api/Dockerfile` is 3-stage: `builder` (maven:3-eclipse-temurin-25 → fat JAR), `dev` (same image, UID 10001 non-root, bind-mount source), `runtime` (eclipse-temurin:25-jre, UID 10001). `web/Dockerfile` is 3-stage: `builder` (node:22-bookworm → vite build), `dev` (node user UID 1000, bind-mount, `npm run dev --host`), `runtime` (nginxinc/nginx-unprivileged:stable-alpine, UID 101, port 8080). README documents Docker-only prerequisites, dev startup, scaffold commands, production builds, manual smoke verification, and upgrade policy. `.env.example` lists all required Compose variables with no secrets. `.gitignore` excludes `.env`, build artifacts, IDE files.
 - ✅ Spring Boot API baseline generated via start.spring.io (Boot 4.0.4, Java 25, Maven; starters: web, security, jdbc, postgresql, validation, actuator; no JPA). Note: start.spring.io returned 4.0.6 but that version was not yet synced to Maven Central — downgraded to 4.0.4 (latest 4.0.x in Central). `pom.xml` verified: zero JPA/Hibernate artifacts. `application.yml` wires datasource from env vars (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`); exposes only `health` endpoint via `management.endpoints.web.exposure.include`. `SecurityConfig` permits `/actuator/health` without auth; all other requests require authentication. `mvn package -DskipTests` confirmed clean inside `maven:3-eclipse-temurin-25` container.
 - ✅ Added `application-dev.yml` so the `dev` profile (Compose) explicitly documents env-driven datasource settings alongside `application.yml`. README documents both config files and aligns Initializr curl `bootVersion` with the locked `pom.xml` (4.0.4).
+- ✅ Vite PWA web baseline scaffolded via `npm create vite@latest` with `react-ts` template inside a Node 22 container, then `vite-plugin-pwa@^1.2.0` added to devDependencies. SW strategy: `registerType: 'prompt'` (no silent mid-session reloads), precache build assets only, `runtimeCaching: []` (no API caching). `web/Dockerfile` updated to accept `BUILD_UID`/`BUILD_GID` build args (matching API pattern) — `docker-compose.yml` passes `HOST_UID`/`HOST_GID`. `.npmrc` sets `legacy-peer-deps=true` for Vite 8 / vite-plugin-pwa peer resolution. `.dockerignore` excludes `node_modules` and `dist`. Icons left empty in manifest — will be added in story 1.6. `npm run build` inside builder stage confirmed: TypeScript + Vite build clean, PWA SW + workbox manifest generated.
 
 ### File List
 
@@ -140,6 +141,27 @@ claude-sonnet-4-6
 - `api/src/main/resources/application-dev.yml`
 - `api/src/test/java/com/pagamepobre/api/PagamepobreApiApplicationTests.java`
 - `web/Dockerfile`
+- `web/.dockerignore`
+- `web/.gitignore`
+- `web/.npmrc`
+- `web/index.html`
+- `web/package.json`
+- `web/package-lock.json`
+- `web/tsconfig.json`
+- `web/tsconfig.app.json`
+- `web/tsconfig.node.json`
+- `web/vite.config.ts`
+- `web/eslint.config.js`
+- `web/src/main.tsx`
+- `web/src/App.tsx`
+- `web/src/App.css`
+- `web/src/index.css`
+- `web/src/assets/react.svg`
+- `web/src/assets/vite.svg`
+- `web/src/assets/hero.png`
+- `web/public/favicon.svg`
+- `web/public/icons.svg`
+- `docker-compose.yml`
 - `README.md`
 - `.env.example`
 - `.gitignore`
@@ -147,6 +169,7 @@ claude-sonnet-4-6
 ## Change Log
 
 - 2026-04-27: Monorepo skeleton complete — docker-compose.yml, api/Dockerfile (3-stage), web/Dockerfile (3-stage), README.md, .env.example, .gitignore added by developer.
+- 2026-04-28: Vite PWA web baseline — web/ scaffold (React 19 + TypeScript + Vite 8 + vite-plugin-pwa 1.2.0) committed; web/Dockerfile updated with BUILD_UID/BUILD_GID args; docker-compose.yml web service passes HOST_UID/HOST_GID.
 
 ## Story context generation
 

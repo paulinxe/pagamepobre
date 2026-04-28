@@ -45,6 +45,9 @@ services:
     build:
       context: ./web
       target: dev
+      args:
+        BUILD_UID: ${HOST_UID:-10001}
+        BUILD_GID: ${HOST_GID:-10001}
     ports:
       - "3000:5173"
     volumes:
