@@ -72,11 +72,27 @@ docker run --rm -v "$(pwd)/api:/out" eclipse-temurin:25-jdk \
 
 ### Generate Vite PWA baseline (web/)
 
+**AC / architecture baseline:** greenfield scaffolds should use the official PWA
+generator (React + TypeScript), run **only inside a container**:
+
 ```bash
+docker run --rm -it -v "$(pwd):/workspace" -w /workspace node:22-bookworm \
+  npm create @vite-pwa/pwa@latest web -- --template react-ts
+```
+
+The `--` separates npm’s args from the generator’s; without it, `--template` may not reach the CLI. If the upstream tool changes, follow the current [Vite PWA getting started](https://vite-pwa-org.netlify.app/guide/) docs (or run `npm create @vite-pwa/pwa@latest` interactively and pick **React** + **TypeScript**).
+
+**This repository:** the committed `web/` tree was produced with an **equivalent**
+path — `create-vite` (React TS) plus `vite-plugin-pwa` — so the checked-in
+`package.json`, `vite.config.ts`, and PWA settings are the source of truth for
+this project. Use either route for a brand-new folder; for this repo, prefer
+cloning over re-running generators unless you intend to replace `web/`.
+
+```bash
+# Equivalent path (matches what is committed today)
 docker run --rm -it -v "$(pwd):/workspace" -w /workspace node:22-bookworm \
   npx --yes create-vite@latest web --template react-ts
 
-# Then add vite-plugin-pwa inside the container
 docker run --rm -v "$(pwd)/web:/workspace" -w /workspace node:22-bookworm \
   npm install --save-dev vite-plugin-pwa
 ```
