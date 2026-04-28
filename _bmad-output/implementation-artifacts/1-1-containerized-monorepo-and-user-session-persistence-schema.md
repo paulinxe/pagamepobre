@@ -44,10 +44,10 @@ So that all later identity work runs in the same reproducible environment withou
   - [x] **`refresh_tokens`**: supports **opaque** refresh storage, **hash-only** at rest, **rotation**, and **reuse/theft** handling per [Source: `docs/user-identification.md` — Refresh token rotation] — include `user_id` FK to `users`, `token_hash`, lifecycle timestamps, and fields your design needs for rotation/family revocation (document the chosen shape in a short comment in migration or README).
   - [x] **Indexes:** non-unique index on `refresh_tokens.user_id` for lookups (`idx_refresh_tokens_user_id` or equivalent per architecture); **`UNIQUE` constraint on `refresh_tokens.token_hash`** so a given stored hash cannot appear twice (each issued refresh maps to one row). Use a strong hash (e.g. SHA-256 or BLAKE2b of the opaque token) so accidental collision is negligible; the unique index still enforces integrity at the database boundary.
 
-- [ ] **Configuration & secrets hygiene** (AC: #4)
-  - [ ] Add `.env.example` listing Compose-relevant variables (e.g. `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, API DB URL, JWT placeholder if required by template — **no real secrets**).
-  - [ ] Wire Spring `application.yml` / `application-dev.yml` to use env vars for datasource; **never** commit `.env`.
-  - [ ] Create a Makefile with the commands `make dev` to run the dev projects (`docker compose --profile dev up web` and `docker compose --profile dev up api`)
+- [x] **Configuration & secrets hygiene** (AC: #4)
+  - [x] Add `.env.example` (if not exists already) listing Compose-relevant variables (e.g. `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, API DB URL, JWT placeholder if required by template — **no real secrets**).
+  - [x] Wire Spring `application.yml` / `application-dev.yml` to use env vars for datasource; **never** commit `.env`.
+  - [x] Create a Makefile in the root folder with the command `make dev` to run the dev projects (`docker compose --profile dev up web` and `docker compose --profile dev up api`)
 
 - [ ] **Smoke verification** (AC: #1)
   - [ ] Document in README how to confirm manually: DB up, **`GET /actuator/health`** returns `UP` (or documented status), web shell loads in browser. **No automated tests** are required for this story (see Testing requirements).
@@ -125,6 +125,7 @@ claude-sonnet-4-6
 - ✅ Added `application-dev.yml` so the `dev` profile (Compose) explicitly documents env-driven datasource settings alongside `application.yml`. README documents both config files and aligns Initializr curl `bootVersion` with the locked `pom.xml` (4.0.4).
 - ✅ Flyway V1 schema added at `api/src/main/resources/db/migration/V1__create_users_and_refresh_tokens.sql`. Tables: `users` (id UUID PK, password_hash TEXT, created_at TIMESTAMPTZ) and `refresh_tokens` (id UUID PK, user_id FK→users, family_id UUID for family revocation on theft detection, token_hash TEXT UNIQUE, issued_at, expires_at, revoked_at). Indexes: `idx_refresh_tokens_user_id` (non-unique) and `idx_refresh_tokens_family_id` (non-unique). `flyway-core` and `flyway-database-postgresql` 11.14.1 added to `pom.xml` (Spring Boot 4.0.4 BOM-managed). `mvn package -DskipTests` confirmed clean build.
 - ✅ Vite PWA web baseline scaffolded via `npm create vite@latest` with `react-ts` template inside a Node 22 container, then `vite-plugin-pwa@^1.2.0` added to devDependencies. SW strategy: `registerType: 'prompt'` (no silent mid-session reloads), precache build assets only, `runtimeCaching: []` (no API caching). `web/Dockerfile` updated to accept `BUILD_UID`/`BUILD_GID` build args (matching API pattern) — `docker-compose.yml` passes `HOST_UID`/`HOST_GID`. `.npmrc` sets `legacy-peer-deps=true` for Vite 8 / vite-plugin-pwa peer resolution. `.dockerignore` excludes `node_modules` and `dist`. Icons left empty in manifest — will be added in story 1.6. `npm run build` inside builder stage confirmed: TypeScript + Vite build clean, PWA SW + workbox manifest generated.
+- ✅ Configuration & secrets hygiene complete. `.env.example` was already present with all required Compose variables and no committed secrets. `application.yml` and `application-dev.yml` already wire datasource from env vars (`SPRING_DATASOURCE_URL/USERNAME/PASSWORD`). `Makefile` created at repo root with `make dev` target that runs `docker compose --profile dev up` (starts db + api + web dev profile services).
 
 ### File List
 
@@ -169,12 +170,14 @@ claude-sonnet-4-6
 - `.gitignore`
 - `api/pom.xml`
 - `api/src/main/resources/db/migration/V1__create_users_and_refresh_tokens.sql`
+- `Makefile`
 
 ## Change Log
 
 - 2026-04-27: Monorepo skeleton complete — docker-compose.yml, api/Dockerfile (3-stage), web/Dockerfile (3-stage), README.md, .env.example, .gitignore added by developer.
 - 2026-04-28: Flyway V1 schema — V1__create_users_and_refresh_tokens.sql added; flyway-core + flyway-database-postgresql added to pom.xml; build verified clean.
 - 2026-04-28: Vite PWA web baseline — web/ scaffold (React 19 + TypeScript + Vite 8 + vite-plugin-pwa 1.2.0) committed; web/Dockerfile updated with BUILD_UID/BUILD_GID args; docker-compose.yml web service passes HOST_UID/HOST_GID.
+- 2026-04-28: Configuration & secrets hygiene — .env.example already present (from monorepo skeleton); application.yml/application-dev.yml already use env vars; Makefile added at repo root with `make dev` target running `docker compose --profile dev up`.
 
 ## Story context generation
 
