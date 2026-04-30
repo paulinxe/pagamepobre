@@ -167,7 +167,7 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 
 **Build tooling:** Maven + Spring Boot plugin (**JDBC**, not JPA); Vite + **vite-plugin-pwa** (exact plugin version from scaffold).
 
-**Testing:** JUnit 5 / Spring Boot Test server-side; **Vitest** typical client-side (confirm in generated project). Add **Testcontainers** or embedded DB for integration tests when persistence stories land.
+**Testing:** JUnit 5 / Spring Boot Test server-side; **Vitest** typical client-side (confirm in generated project). For the **API**, prefer **functional tests** — full HTTP request/response against real endpoints (with a real PostgreSQL instance in dev/Compose) so status codes, JSON shapes, stable `code` values, cookies, and DB side-effects stay asserted in one place. Reserve **narrow unit or integration tests** only when exercising the whole endpoint is impractical (e.g. isolated crypto or JDBC edge cases).
 
 **Code organization:** Layered packages on server; feature-oriented `src/` on client; align with **Spanish i18n** and router in stories.
 
@@ -188,7 +188,7 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 
 **Important:**
 
-- REST error model + OpenAPI + idempotency keys for offline/sync
+- REST error model + idempotency keys for offline/sync
 - Minimal client dependency surface: **no React Query**; **Context** for shared UI/auth bootstrap state
 - Docker-only toolchain on host; Compose for local integrated stack
 
@@ -218,7 +218,7 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 ### API & communication patterns
 
 - **Style:** **REST** over **JSON** for v1.
-- **Documentation:** **OpenAPI 3** as the contract reference for humans and agents.
+- **Documentation:** **README** and **`docs/`** as the human-readable contract reference; **functional (endpoint) tests** assert stable shapes and `code` values.
 - **Errors:** JSON body with **stable `code**`, human-readable `**message**`, optional structured `**details**`; consistent mapping to HTTP status.
 - **Idempotency:** Clients send `**Idempotency-Key**` (or equivalent) on **retriable writes** (e.g. expense creation) to support offline retries without duplicate ledger rows.
 - **No GraphQL** for v1.
@@ -271,8 +271,8 @@ npm create @vite-pwa/pwa@latest pagamepobre-web -- --template react-ts
 **REST API**
 
 - **Base path:** `/api/v1` for all versioned JSON (adjust only if gateway strips prefix — document in deployment).
-- **Resources:** **plural** nouns: `/groups`, `/groups/{groupId}/expenses`, `/groups/{groupId}/members`; auth paths **must match** the single canonical list in OpenAPI (align with `docs/user-identification.md` for `/register`, `/refresh` naming).
-- **Path params:** use `**{groupId}**` style **lowerCamelCase** in OpenAPI path templates.
+- **Resources:** **plural** nouns: `/groups`, `/groups/{groupId}/expenses`, `/groups/{groupId}/members`; auth paths **must match** the single canonical list in `docs/user-identification.md` and README (for `/register`, `/refresh` naming).
+- **Path params:** use `**{groupId}**` style **lowerCamelCase** in path templates.
 - **Query params:** **camelCase** (`pageSize`, `cursor`).
 - **Headers:** standard names per RFC (`Authorization`, `Idempotency-Key`); avoid ad-hoc `X-` headers unless necessary.
 
@@ -311,7 +311,7 @@ Strict dependency direction: `**controller` → `service` → `repository` → D
 | `**model`**      | **Immutable domain types** (Java `record` or plain classes) representing persisted concepts; **no** ORM annotations — persistence shape is defined only by **Flyway SQL** + **repository** queries.                                                                                                                                                                              |
 
 
-**Cross-cutting:** `config` (security, rate limiting, Jackson, OpenAPI, exception handlers) — not a business layer.
+**Cross-cutting:** `config` (security, rate limiting, Jackson, exception handlers) — not a business layer.
 
 **Web feature folders**
 
@@ -321,7 +321,7 @@ Strict dependency direction: `**controller` → `service` → `repository` → D
 
 **Tests**
 
-- **API:** `api/src/test/java` mirroring packages; **Testcontainers** PostgreSQL for integration tests that need real SQL behavior.
+- **API:** `api/src/test/java` (e.g. under `functional/` by feature) — **default:** **functional tests** that hit **HTTP endpoints** end-to-end against a **real PostgreSQL** (dev/Compose DB), including committed writes where needed to verify DB outcomes. Keeps acceptance-style cases centralized instead of scattered. **Exception:** small **unit** or **layer integration** tests only when a full endpoint run does not make sense.
 - **Web:** **co-located** `*.test.ts(x)` next to the unit under test (default for this project).
 
 ### Format patterns
@@ -332,7 +332,7 @@ Strict dependency direction: `**controller` → `service` → `repository` → D
 
 **Booleans:** JSON `true` / `false` only.
 
-**Nulls:** omit optional fields when absent if meaning is “unknown”; use `**null`** only when explicitly “known empty” — document per resource in OpenAPI.
+**Nulls:** omit optional fields when absent if meaning is “unknown”; use `**null`** only when explicitly “known empty” — document per resource in README where it matters.
 
 **Success body:** resource DTOs directly for simple GETs; paginated lists `**{ items: [...], nextCursor?: string }`** — no generic `{ data: ... }` wrapper unless deliberately adopted everywhere.
 
@@ -373,14 +373,14 @@ Strict dependency direction: `**controller` → `service` → `repository` → D
 
 - Use **Flyway** for schema changes; **no** ORM DDL automation in shared/prod.
 - Recompute **balance snapshots** in the **same transaction** as expense writes.
-- Use the **canonical error JSON** and **stable `code`** values documented in OpenAPI.
+- Use the **canonical error JSON** and **stable `code`** values documented in README and tests.
 - Keep **JSON camelCase** and **DB snake_case** with explicit mapping.
 - Respect **controller → service → repository**; **no** `**repository`** from `**controller**`.
 - Use **JDBC (`NamedParameterJdbcTemplate`)** in `**repository`** for all SQL; **no JPA/Hibernate/Spring Data JPA** unless an ADR reverses this.
 - Avoid **new npm dependencies** without story-level justification.
 - Run **`api`** and **`web`** containers (**dev and prod** targets) as **non-root** per *Base container images & multi-stage builds* — **non-root** section.
 
-**Verification:** PR review + OpenAPI diff / contract tests for breaking API changes.
+**Verification:** PR review + **API functional (endpoint) tests** for breaking changes.
 
 ### Pattern examples
 
@@ -406,7 +406,7 @@ pagamepobre/
 │   ├── Dockerfile
 │   └── src/main/java/com/pagamepobre/
 │   │   ├── PagamepobreApplication.java
-│   │   ├── config/                 # Security, OpenAPI, Jackson, rate limit, exception handlers, optional JdbcTemplate beans
+│   │   ├── config/                 # Security, Jackson, rate limit, exception handlers, optional JdbcTemplate beans
 │   │   ├── controller/             # REST: auth, groups, expenses, balances, ops
 │   │   ├── dto/                    # Request/response JSON types + Jakarta Validation
 │   │   ├── service/                # @Transactional use cases; balance recompute; no raw SQL here
@@ -417,7 +417,7 @@ pagamepobre/
 │       ├── application-dev.yml
 │       └── db/migration/           # Flyway: V1__....sql, V2__....sql
 │   └── src/test/java/com/pagamepobre/
-│       └── …                       # mirrors main packages; Testcontainers + PostgreSQL for integration tests
+│       └── …                       # mirrors main packages; functional endpoint tests + real PostgreSQL (dev/Compose)
 ├── web/
 │   ├── package.json
 │   ├── Dockerfile
@@ -449,7 +449,7 @@ pagamepobre/
 **API boundaries**
 
 - **External HTTP:** only the `**api*`* service exposes application JSON and cookie rules from `docs/user-identification.md`.
-- **Versioning:** `/api/v1/`** is the public contract; document in **OpenAPI**.
+- **Versioning:** `/api/v1/`** is the public contract; document in **README** / `docs/`.
 - **Auth boundary:** JWT validation + security filters in `**config`**; refresh cookie handling in `**service**` + `**repository**` (SQL against refresh-token tables).
 - **Data boundary:** **Only `repository`** executes SQL via `**NamedParameterJdbcTemplate**`; `**controller**` never touches `**model**` persistence directly (mapping via `**dto**` at the edge).
 
@@ -511,7 +511,7 @@ pagamepobre/
 
 ### Coherence validation
 
-**Decision compatibility:** Stack is consistent: **Spring Boot + JDBC + Flyway + PostgreSQL**, **JWT + DB refresh**, **materialized balances in same TX**, **Spring + nginx rate limits**, **Vite PWA + minimal React deps**, **Docker-only host**. **No JPA** avoids contradicting the JDBC/ORM-free choice. OpenAPI + idempotency keys align with offline retries.
+**Decision compatibility:** Stack is consistent: **Spring Boot + JDBC + Flyway + PostgreSQL**, **JWT + DB refresh**, **materialized balances in same TX**, **Spring + nginx rate limits**, **Vite PWA + minimal React deps**, **Docker-only host**. **No JPA** avoids contradicting the JDBC/ORM-free choice. Documented REST errors + idempotency keys align with offline retries.
 
 **Pattern consistency:** **snake_case** DB / **camelCase** JSON, **controller → service → repository**, `**dto`/`model` split**, and **JDBC-only SQL in `repository`** match the documented layering. Naming and error-shape rules support NFR-S6-style uniform failures when paired with service implementation.
 
@@ -527,7 +527,7 @@ pagamepobre/
 
 **Strengths:** Clear **ORM-free** persistence rule, **transactional snapshot** rule, **Docker-only** dev, **explicit layering**, **minimal client deps**, **dual rate-limit** story.
 
-**Gaps / follow-ups (non-blocking):** Pin **Spring Boot / Java (25) / Node** versions at codegen time; define **exact snapshot table shape** and **locking strategy** in first persistence story; add **OpenAPI generator** choice (springdoc vs manual); document **nginx + Spring limit** tuning in deploy story.
+**Gaps / follow-ups (non-blocking):** Pin **Spring Boot / Java (25) / Node** versions at codegen time; define **exact snapshot table shape** and **locking strategy** in first persistence story; document **nginx + Spring limit** tuning in deploy story.
 
 ### Validation issues addressed
 

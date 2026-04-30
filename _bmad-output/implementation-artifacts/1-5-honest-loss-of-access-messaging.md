@@ -4,7 +4,7 @@ Status: ready-for-dev
 
 ## Split note
 
-- **No `1-5-api-*` ticket:** Epic acceptance criteria are **entirely client-side** (Spanish copy, routing, progressive disclosure). The API already exposes **stable `code` values** and semantics from **1.3-api** / **1.4-api**; this story **does not** add endpoints, migrations, or OpenAPI changes unless a future story introduces CMS-backed copy (explicitly **out of scope**).
+- **No `1-5-api-*` ticket:** Epic acceptance criteria are **entirely client-side** (Spanish copy, routing, progressive disclosure). The API already exposes **stable `code` values** and semantics from **1.3-api** / **1.4-api**; this story **does not** add endpoints, migrations, or API contract doc changes unless a future story introduces CMS-backed copy (explicitly **out of scope**).
 
 ## Story
 

@@ -22,23 +22,23 @@ So that the PWA can restore sessions on reload without re-entering a password wh
   **When** the refresh token hashes to an active, non-revoked row in `refresh_tokens` for a known `user_id`,
    **Then** the API responds `**200 OK`** with JSON `**{ "accessToken": "<jwt>" }**` where the JWT matches 1.2-api rules (**TTL 15 minutes**, `sub` = that user’s UUID string, same signing approach as register).
 2. **And** the `**200`** response includes `**Set-Cookie**` with a **new** HttpOnly refresh cookie; the **previous** refresh row for that rotation chain is **invalidated** (revoked or superseded) per [Source: `docs/user-identification.md` — Refresh token rotation].
-3. **And** when the cookie is **missing, unknown, expired, or already revoked**, the API responds `**401 Unauthorized`** with JSON `**{ "code": "<STABLE>", "message": "…", "details"? }**`; document all refresh-specific `code` values in OpenAPI (e.g. one umbrella `REFRESH_TOKEN_INVALID` is acceptable if messages stay generic — **no** leakage whether row existed vs wrong hash).
-4. **And** **reuse / theft:** if a **superseded or revoked** refresh token is presented again, **revoke the token family** (or equivalent using `refresh_tokens` columns from Story 1.1) and return **401** with a stable `code`; document the policy in README and OpenAPI.
-5. **And** **OpenAPI** documents `**POST /api/v1/refresh`** only for this story’s **new** surface (register remains documented from 1.2-api): request body, `200` schema, `401` schema, `**Set-Cookie`** on success, cookie flags (**HttpOnly**, **Secure** in prod, **SameSite** per current product default from 1.2-api), and CORS note for credentialed calls.
+3. **And** when the cookie is **missing, unknown, expired, or already revoked**, the API responds `**401 Unauthorized`** with JSON `**{ "code": "<STABLE>", "message": "…", "details"? }**`; document all refresh-specific `code` values in README (e.g. one umbrella `REFRESH_TOKEN_INVALID` is acceptable if messages stay generic — **no** leakage whether row existed vs wrong hash).
+4. **And** **reuse / theft:** if a **superseded or revoked** refresh token is presented again, **revoke the token family** (or equivalent using `refresh_tokens` columns from Story 1.1) and return **401** with a stable `code`; document the policy in README.
+5. **And** **README** documents `**POST /api/v1/refresh`** only for this story’s **new** surface (register remains documented from 1.2-api): request body, `200` schema, `401` schema, `**Set-Cookie`** on success, cookie flags (**HttpOnly**, **Secure** in prod, **SameSite** per current product default from 1.2-api), and CORS note for credentialed calls.
 6. **And** **Spring Security** exposes `**POST /api/v1/refresh`** as `**permitAll**` at the filter-chain level; **authentication** is performed **inside** application code from the cookie (this path **must not** require `Authorization: Bearer`). Other `/api/v1/`** routes keep existing JWT expectations from 1.2-api.
 7. **And** **structured logs** never include refresh plaintext, JWT strings, or raw `Set-Cookie` values — [Source: `architecture.md` — Logging].
-8. **And** **integration tests** (Testcontainers PostgreSQL, same pattern as 1.2-api): (a) happy path via register (or SQL fixture) → `POST /refresh` with cookie jar → `200`, non-empty `accessToken`, new `Set-Cookie`, DB shows rotation; (b) **second** request with the **first** (stale) refresh cookie → `401` and documented family-revocation side effect; (c) no cookie → `401`.
+8. **And** **functional (endpoint) tests** (real PostgreSQL + full HTTP cycle, same pattern as 1.2-api — dev/Compose DB, not Testcontainers): (a) happy path via register (or SQL fixture) → `POST /refresh` with cookie jar → `200`, non-empty `accessToken`, new `Set-Cookie`, DB shows rotation; (b) **second** request with the **first** (stale) refresh cookie → `401` and documented family-revocation side effect; (c) no cookie → `401`.
 
 ## Tasks / Subtasks
 
-- **OpenAPI** (AC: #5): operation, schemas, error codes, cookie behavior.
+- **README** (AC: #5): operation, schemas, error codes, cookie behavior.
 - **DTOs**: `RefreshResponse` (`accessToken`); reuse `ApiErrorResponse`.
 - **Controller**: `RefreshController` — `ResponseEntity` + `ResponseCookie` like 1.2-api register [Source: `1-2-api-first-visit-password-registration.md`].
 - **Service** `@Transactional`: parse cookie → hash lookup → validate → revoke old / insert new refresh → `JwtService` for new access → return body + cookie.
 - **Repository**: extend `RefreshTokenRepository` (`findActiveByTokenHash`, `revokeById`, `revokeFamilyBy…`, `insert`) — `**NamedParameterJdbcTemplate` only**.
 - **SecurityConfig**: `permitAll` for `/api/v1/refresh`; CORS still allows credentials from configured origins.
 - **Flyway**: add **V2__…sql** only if Story 1.1 schema lacks fields needed for rotation/family; otherwise use existing columns and document mapping in README.
-- **Integration tests** (AC: #8).
+- **Functional (endpoint) tests** (AC: #8).
 - **README**: refresh semantics, rotation policy, `curl` cookie-jar example for local dev.
 
 ## Dev Notes

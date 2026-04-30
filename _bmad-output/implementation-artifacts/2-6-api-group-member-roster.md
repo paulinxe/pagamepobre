@@ -10,7 +10,7 @@ So that the PWA can render a trustworthy member roster for the social boundary o
 
 ## Split note
 
-- **This file** owns `GET /api/v1/groups/{groupId}/members`, the conditional `creator_id` schema addition, model/DTO/service/controller additions, and all API integration tests.
+- **This file** owns `GET /api/v1/groups/{groupId}/members`, the conditional `creator_id` schema addition, model/DTO/service/controller additions, and all **API functional (endpoint) tests**.
 - **PWA** (`MemberRosterPage`, group hub entry point, locales) lives in **`2-6-web-group-member-roster.md`**.
 - **Order:** Ship **2.6-api** first (stable contract required by web).
 - **Depends on:** 2.1-api (groups + group_members schema), 2.5-api (MemberController established, MembershipService established).
@@ -31,7 +31,7 @@ So that the PWA can render a trustworthy member roster for the social boundary o
 
 6. **And** pending members (`status = 'pending'`) are **not** included in the response — only `status = 'approved'` rows appear.
 
-7. **And** the endpoint is documented in OpenAPI: path, response schema (`MemberRosterResponse`), `200`, `401`, `403`, `404`.
+7. **And** the endpoint is documented in README: path, response schema (`MemberRosterResponse`), `200`, `401`, `403`, `404`.
 
 8. **And** `GET .../members` participates in rate limiting (read policy). Add `// TODO(story-6.2): rate limit` comment if infrastructure is not yet in place.
 
@@ -118,11 +118,11 @@ So that the PWA can render a trustworthy member roster for the social boundary o
   - `@GetMapping` with no path maps to the class-level `@RequestMapping("/api/v1/groups/{groupId}/members")` root.
   - Returns `200 OK` implicitly (Spring default for non-void return).
 
-### OpenAPI (AC: #7)
+### README contract (AC: #7)
 
 - `GET /api/v1/groups/{groupId}/members`: `200 MemberRosterResponse`, `401`, `403`, `404`
 
-### API integration tests (AC: #1–#8)
+### API functional (endpoint) tests (AC: #1–#8)
 
 Setup: create User A (approved member), User B (approved member), User C (pending member), User D (non-member).
 

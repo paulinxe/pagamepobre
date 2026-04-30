@@ -11,7 +11,7 @@ So that I never land on a confusing blank home screen (UX-DR2, UX-DR3; supports 
 ## Split note
 
 - **This file** owns the **home route `/`**, `EmptyHome`, `GroupList`, `GroupListItem`, `getGroups()` API function, locales, and README web verification.
-- **Backend** (`GET /api/v1/groups`, repository, service, OpenAPI, integration tests) lives in `**2-2-api-home-group-list-and-empty-state-entry-points.md`**.
+- **Backend** (`GET /api/v1/groups`, repository, service, README API notes, **functional endpoint tests**) lives in `**2-2-api-home-group-list-and-empty-state-entry-points.md`**.
 - **Order:** Implement against **2.2-api** `done` (or stable contract) so response shapes match.
 
 ## Acceptance Criteria

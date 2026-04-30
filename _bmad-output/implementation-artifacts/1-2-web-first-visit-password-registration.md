@@ -56,9 +56,9 @@ So that I can access the product immediately after (FR1, FR2; **consumer of 1.2-
     - Error message display region.
     - All labels/buttons/messages from `locales/` (including client-side length validation strings).
   - [ ] Form state management: `useState({ password: "" })` or a reducer.
-  - [ ] **On submit:** if `password.length < 8` or `password.length > 64`, show the appropriate Spanish string from the manual translation object and **do not** call the API; otherwise call `register(password)` (see API integration below). Server remains authoritative for any additional rules on accepted requests.
+  - [ ] **On submit:** if `password.length < 8` or `password.length > 64`, show the appropriate Spanish string from the manual translation object and **do not** call the API; otherwise call `register(password)` (see Register API section below). Server remains authoritative for any additional rules on accepted requests.
 
-- [ ] **API integration** (AC: #2, #3, #4)
+- [ ] **Register API (HTTP contract)** (AC: #2, #3, #4)
   - [ ] Create `web/src/features/auth/api.ts` (or feature-local):
     - Export function `register(password: string): Promise<{ userId: string, accessToken: string }>`.
     - Make `POST ${API_BASE}/api/v1/register` request with `Content-Type: application/json`, body `{ "password": password }`.
@@ -194,7 +194,7 @@ web/
 
 - **Compose running:** 1.2-web assumes `docker compose up` has `api` service on `http://localhost:8080` (or as configured in `.env`).
 - **API response:** 1.2-api guarantees `201 Created`, `{ userId, accessToken }`, and `Set-Cookie` header for refresh.
-- **No Testcontainers needed on web side:** API is tested separately in 1.2-api integration tests.
+- **No Testcontainers needed on web side:** API is tested separately in **1.2-api functional (endpoint) tests**.
 
 ### Git intelligence
 

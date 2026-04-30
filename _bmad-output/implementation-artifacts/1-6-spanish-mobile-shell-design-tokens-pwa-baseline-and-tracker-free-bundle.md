@@ -6,7 +6,7 @@ Status: ready-for-dev
 
 ## Split note
 
-- **No `1-6-api-*` ticket:** Acceptance criteria are **web + build config** (Tailwind/Radix shell, `manifest`, `vite-plugin-pwa`, dependency hygiene). **Do not** add API endpoints, Flyway, or OpenAPI changes here. **nginx MIME/cache** notes for PWA assets may live in **README** or `deploy/nginx` examples if already present from 1.1 — only touch them when wiring matches reality.
+- **No `1-6-api-*` ticket:** Acceptance criteria are **web + build config** (Tailwind/Radix shell, `manifest`, `vite-plugin-pwa`, dependency hygiene). **Do not** add API endpoints, Flyway, or API contract documentation changes here. **nginx MIME/cache** notes for PWA assets may live in **README** or `deploy/nginx` examples if already present from 1.1 — only touch them when wiring matches reality.
 
 ## Story
 

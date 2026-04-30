@@ -10,7 +10,7 @@ So that the PWA can show any member a pending inbox and let the group collective
 
 ## Split note
 
-- **This file** owns the three new endpoints: `GET /api/v1/groups/{groupId}/members/pending`, `POST /api/v1/groups/{groupId}/members/{memberId}/approve`, `DELETE /api/v1/groups/{groupId}/members/{memberId}`. All API integration tests for these operations live here.
+- **This file** owns the three new endpoints: `GET /api/v1/groups/{groupId}/members/pending`, `POST /api/v1/groups/{groupId}/members/{memberId}/approve`, `DELETE /api/v1/groups/{groupId}/members/{memberId}`. All **API functional (endpoint) tests** for these operations live here.
 - **PWA** (`PendingJoinBanner`, `PendingListPage`, approve/decline UX, locales) lives in `**2-5-web-creator-pending-inbox-approve-and-decline.md`**.
 - **Order:** Ship **2.5-api** first (stable contract required by web).
 - **Depends on:** 2.1-api (groups + group_members schema), 2.4-api (`group_members.status` includes `'pending'`).
@@ -37,7 +37,7 @@ So that the PWA can show any member a pending inbox and let the group collective
 12. **And** `DELETE .../members/{memberId}` returns `403 FORBIDDEN` if the authenticated user is not a group member.
 13. **And** `DELETE .../members/{memberId}` returns `404 NOT_FOUND` if `{memberId}` does not exist in the group **or** has a status other than `'pending'` (cannot decline an already-approved member).
 14. **And** `DELETE .../members/{memberId}` returns `401 UNAUTHORIZED` if Bearer is missing or invalid.
-15. **And** all new endpoints are documented in OpenAPI (paths, request bodies, response schemas, error codes).
+15. **And** all new endpoints are documented in README (paths, request bodies, response schemas, error codes).
 16. **And** `GET .../pending` participates in rate limiting (read policy); `POST .../approve` and `DELETE` use write-operation policy. Add `// TODO(story-6.2): rate limit` comments if infrastructure not yet in place.
 
 ## Tasks / Subtasks
@@ -99,11 +99,11 @@ So that the PWA can show any member a pending inbox and let the group collective
 - **Exception handling** (AC: #8, #12)
   - `ForbiddenException` → `403 FORBIDDEN` (already exists from 2.3-api or earlier stories; verify it is mapped in `GlobalExceptionHandler`)
   - `NotFoundException` → `404 NOT_FOUND` (already exists; verify)
-- **OpenAPI** (AC: #15)
+- **README** (AC: #15)
   - `GET /api/v1/groups/{groupId}/members/pending`: `200 PendingMembersResponse`, `401`, `403`, `404`
   - `POST /api/v1/groups/{groupId}/members/{memberId}/approve`: no request body, `200 MemberStatusResponse`, `401`, `403`, `404`
   - `DELETE /api/v1/groups/{groupId}/members/{memberId}`: `204`, `401`, `403`, `404`
-- **API integration tests** (AC: #1–#14)
+- **API functional (endpoint) tests** (AC: #1–#14)
 Setup: create User A (creator), User B (first pending member), User C (approved non-creator member), User D (non-member), User E (second pending member).
   GET pending:
   1. Creator (A): `GET /groups/{groupId}/members/pending` → `200 [{ id, displayName: "User B display", requestedAt }, { id, displayName: "User E display", requestedAt }]`

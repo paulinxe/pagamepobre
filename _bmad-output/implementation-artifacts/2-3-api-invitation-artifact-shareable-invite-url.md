@@ -10,7 +10,7 @@ So that the PWA can construct shareable invite URLs and the join flow in Story 2
 
 ## Split note
 
-- **This file** owns the **V3 Flyway migration** (`invite_tokens` table only — **no** `role` on `group_members`; permissions match 2.1-api: all approved members are equal), **`POST /api/v1/groups/{groupId}/invites`** endpoint, and all API integration tests for this story.
+- **This file** owns the **V3 Flyway migration** (`invite_tokens` table only — **no** `role` on `group_members`; permissions match 2.1-api: all approved members are equal), **`POST /api/v1/groups/{groupId}/invites`** endpoint, and all **API functional (endpoint) tests** for this story.
 - **PWA** (`InviteShareActions`, Toast, fallback sheet, locales) lives in `**2-3-web-invitation-artifact-shareable-invite-url.md`** (you may adjust that artifact separately; no `creatorId` from this API).
 - **Order:** Ship **2.3-api** first (stable invite endpoint contract required by web).
 - **No new tables in V4+** from this story — V3 adds `invite_tokens` only.
@@ -31,9 +31,9 @@ So that the PWA can construct shareable invite URLs and the join flow in Story 2
 
 6. **And** a **Flyway V3 migration** (`V3__add_invite_tokens.sql`) creates the `invite_tokens` table (see schema in Dev Notes). **Do not** add a `role` column to `group_members` — there is no creator/member role distinction in the schema (see 2.1-api).
 
-7. **And** the endpoint is documented in OpenAPI: `200` response with `InviteResponse` (`token: string`), `401 UNAUTHORIZED`, `403 FORBIDDEN`.
+7. **And** the endpoint is documented in README: `200` response with `InviteResponse` (`token: string`), `401 UNAUTHORIZED`, `403 FORBIDDEN`.
 
-8. **And** `GET /api/v1/groups/{groupId}` response shape and OpenAPI are **unchanged** from 2.1-api (`GroupResponse`: `id`, `name`, `createdAt` only).
+8. **And** `GET /api/v1/groups/{groupId}` response shape is **unchanged** from 2.1-api (`GroupResponse`: `id`, `name`, `createdAt` only).
 
 ## Tasks / Subtasks
 
@@ -72,12 +72,12 @@ So that the PWA can construct shareable invite URLs and the join flow in Story 2
   - If `ForbiddenException` is not already mapped in `GlobalExceptionHandler` → add `403 FORBIDDEN` case with `{ "code": "FORBIDDEN", "message": "..." }`
   - Do **not** create a duplicate exception handler class
 
-- **OpenAPI** (AC: #7, #8)
+- **README** (AC: #7, #8)
   - Document `POST /api/v1/groups/{groupId}/invites`: `200 InviteResponse`, `401`, `403`
-  - Document invite URL construction in OpenAPI notes: `{appBaseUrl}/join/{token}` (the client constructs the full URL using its own origin)
+  - Document invite URL construction in README: `{appBaseUrl}/join/{token}` (the client constructs the full URL using its own origin)
   - Confirm `GET /api/v1/groups/{groupId}` still documents `GroupResponse` only (no `creatorId`)
 
-- **API integration tests** (AC: #1–#6)
+- **API functional (endpoint) tests** (AC: #1–#6)
   - Testcontainers PostgreSQL (follow 2.2-api test pattern):
     1. Approved member A calls `POST /api/v1/groups/{groupId}/invites` → `200` with non-empty token (≥22 chars)
     2. Member A calls it again → `200` with **same token** (idempotent)
@@ -125,7 +125,7 @@ private String generateToken() {
 
 Use a static `SecureRandom` instance — it is thread-safe and expensive to initialize. Do **not** create a new instance per call.
 
-### Invite URL format (documented in OpenAPI, constructed by client)
+### Invite URL format (documented in README, constructed by client)
 
 The API returns only the **raw token** in `{ "token": "..." }`. The PWA constructs the full URL as:
 ```
@@ -133,7 +133,7 @@ window.location.origin + '/join/' + token
 ```
 e.g. `http://localhost:5173/join/Abc123...` in dev, or `https://app.pagamepobre.com/join/Abc123...` in prod.
 
-This avoids configuring `app.base-url` in the API — the client always knows its own origin. Document this construction formula in the OpenAPI description for `POST /api/v1/groups/{groupId}/invites`.
+This avoids configuring `app.base-url` in the API — the client always knows its own origin. Document this construction formula in README for `POST /api/v1/groups/{groupId}/invites`.
 
 ### Authorization pattern for invite endpoint
 

@@ -10,7 +10,7 @@ So that the PWA can render `EmptyHome` or `GroupList` depending on membership st
 
 ## Split note
 
-- **This file** owns the **`GET /api/v1/groups`** endpoint, repository method, service, controller, OpenAPI documentation, and API integration tests.
+- **This file** owns the **`GET /api/v1/groups`** endpoint, repository method, service, controller, README documentation, and **API functional (endpoint) tests**.
 - **PWA** (`EmptyHome`, `GroupList`, home route, locales) lives in `**2-2-web-home-group-list-and-empty-state-entry-points.md`**.
 - **Order:** Ship **2.2-api** first, then **2.2-web** (web depends on stable contract and behavior).
 - **No Flyway migration needed** — `groups` and `group_members` tables were created in Story 2.1-api (`V2__create_groups_and_members.sql`).
@@ -31,7 +31,7 @@ So that the PWA can render `EmptyHome` or `GroupList` depending on membership st
 
 6. **And** `GET /api/v1/groups` participates in rate limiting (read policy; if rate-limit infrastructure is not yet implemented, add a `// TODO(story-6.2): rate limit` comment at the endpoint).
 
-7. **And** the endpoint is documented in OpenAPI: `200` response (array of `GroupResponse`), `401` UNAUTHORIZED, and an explicit note that an empty array `[]` is a valid `200` response.
+7. **And** the endpoint is documented in README: `200` response (array of `GroupResponse`), `401` UNAUTHORIZED, and an explicit note that an empty array `[]` is a valid `200` response.
 
 ## Tasks / Subtasks
 
@@ -50,10 +50,10 @@ So that the PWA can render `EmptyHome` or `GroupList` depending on membership st
   - Resolve `userId` from JWT subject — `UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName())` — **same pattern** as `POST /api/v1/groups` from 2.1-api, never from request body
   - Return `ResponseEntity.ok(list)` — a `List<GroupResponse>` serializes to a JSON array
 
-- **API OpenAPI** (AC: #7)
+- **API README** (AC: #7)
   - Document `GET /api/v1/groups`: `200` (array of `GroupResponse`), `401` UNAUTHORIZED, explicit note that empty array is a valid success response
 
-- **API integration tests** (AC: #1, #2, #3, #4, #5)
+- **API functional (endpoint) tests** (AC: #1, #2, #3, #4, #5)
   - Testcontainers PostgreSQL (follow 2.1-api test pattern):
     1. Authenticated user with no groups → `200 []`
     2. Authenticated user with one approved group → `200 [{ id, name, createdAt }]`

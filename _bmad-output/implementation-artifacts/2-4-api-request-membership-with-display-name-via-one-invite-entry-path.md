@@ -10,7 +10,7 @@ So that the PWA can show a group preview from an invite link and submit a pendin
 
 ## Split note
 
-- **This file** owns `GET /api/v1/invites/{token}` (authenticated group preview), `POST /api/v1/invites/{token}/join` (authenticated join request), and all API integration tests for this story.
+- **This file** owns `GET /api/v1/invites/{token}` (authenticated group preview), `POST /api/v1/invites/{token}/join` (authenticated join request), and all **API functional (endpoint) tests** for this story.
 - **No new Flyway migration** — `group_members` already has `status VARCHAR(10) CHECK (status IN ('approved', 'pending'))` and `display_name VARCHAR(50) NOT NULL` from V2 (2.1-api). `invite_tokens` is from V3 (2.3-api).
 - **PWA** (join flow, `PasteInviteField`, `openInviteUrl`, locales) lives in `**2-4-web-request-membership-with-display-name-via-one-invite-entry-path.md**`.
 - **Order:** Ship **2.4-api** first (stable contract required by web).
@@ -47,7 +47,7 @@ So that the PWA can show a group preview from an invite link and submit a pendin
 
 10. **And** both endpoints participate in rate limiting (write-operation policy for `POST`; read policy for `GET`; add `// TODO(story-6.2): rate limit` comments if infrastructure is not yet implemented).
 
-11. **And** both endpoints are documented in OpenAPI: path, response schemas, error codes.
+11. **And** both endpoints are documented in README: path, response schemas, error codes.
 
 ## Tasks / Subtasks
 
@@ -96,11 +96,11 @@ So that the PWA can show a group preview from an invite link and submit a pendin
   - Add handler in `GlobalExceptionHandler` → `409 Conflict` with `{ "code": "ALREADY_MEMBER", "message": "..." }`
   - Also ensure `DuplicateKeyException` for the `group_members` UNIQUE constraint maps to `ALREADY_MEMBER` (handles race condition)
 
-- **OpenAPI** (AC: #11)
+- **README** (AC: #11)
   - `GET /api/v1/invites/{token}`: `200 InvitePreviewResponse`, `401 UNAUTHORIZED`, `404 NOT_FOUND`
   - `POST /api/v1/invites/{token}/join`: request body `JoinRequest` (`displayName`), `201 JoinResponse` (new pending), `200 JoinResponse` (idempotent already-pending), `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 ALREADY_MEMBER`
 
-- **API integration tests** (AC: #1–#10)
+- **API functional (endpoint) tests** (AC: #1–#10)
   - Testcontainers PostgreSQL (follow 2.3-api test pattern — create users, groups, invite tokens before assertions):
     1. User B: `GET /invites/{validToken}` with valid Bearer → `200` with correct `groupId` and `groupName`
     2. `GET /invites/{validToken}` without Bearer → `401`

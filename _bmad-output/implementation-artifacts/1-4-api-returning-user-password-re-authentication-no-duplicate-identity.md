@@ -24,10 +24,10 @@ So that a returning visitor never gets a second UUID when their refresh session 
 4. **And** **uniform failure (NFR-S6 / [Source: `docs/user-identification.md` — Information leakage and semantics]):** if the UUID is unknown **or** the password does not match **or** the stored user row is unusable for auth, respond with `**400 Bad Request`** and JSON `**{ "code": "<STABLE>", "message": "…", "details"? }**` using **one** stable `code` (e.g. `LOGIN_FAILED`) and a **generic** `message` that does not distinguish unknown user vs wrong password. **No `401`** for this branch unless you reuse a shared wrapper incorrectly — prefer `**400**` as the product doc states for bad pairs.
 5. **And** **timing discipline:** implement verification so that invalid UUID format, unknown user, and wrong password all follow a **constant-time** password check pattern (e.g. always run `matches` against a dummy hash when the user row is missing — document the approach in `AuthService` javadoc). Do not branch on different exception messages that leak state.
 6. **And** **disambiguation from first visit:** request body `**{ "password" }`** only remains **first visit** → `**201 Created`** as in 1.2-api. Request body with **non-blank** `**userId`** string triggers **returning-user** branch (this story). If the client sends `**userId`** together with a missing/blank password, return `**400**` with validation-stable codes per existing global validation handling.
-7. **And** **OpenAPI** documents both branches on `**POST /api/v1/register`**: first-visit (`201`, password-only schema) and returning-user (`200`, `userId` + `password` schema); lists the new stable error `code` for re-auth failure; notes **no new user** on `200`.
+7. **And** **README** documents both branches on `**POST /api/v1/register`**: first-visit (`201`, password-only schema) and returning-user (`200`, `userId` + `password` schema); lists the new stable error `code` for re-auth failure; notes **no new user** on `200`.
 8. **And** **Spring Security** keeps `**POST /api/v1/register`** as `**permitAll**` (unchanged from 1.2-api).
 9. **And** **structured logs** never include plaintext password, refresh material, or JWTs — [Source: `architecture.md` — Logging].
-10. **And** **integration tests** (Testcontainers PostgreSQL, same stack as 1.2-api / 1.3-api): (a) register new user via password-only path → then `POST /register` with `{ userId, password }` → `200`, same `userId`, new JWT, `Set-Cookie`, DB shows prior refresh rows revoked/superseded and a new active refresh row; (b) wrong password for real `userId` → `400`, stable `code`; (c) random UUID + arbitrary password meeting length rules → **same** `400` `code` as (b); (d) malformed `userId` (not UUID) → `400` (validation or same umbrella code — **must not** `201` or `200`).
+10. **And** **functional (endpoint) tests** (real PostgreSQL + full HTTP cycle, same stack as 1.2-api / 1.3-api — dev/Compose DB): (a) register new user via password-only path → then `POST /register` with `{ userId, password }` → `200`, same `userId`, new JWT, `Set-Cookie`, DB shows prior refresh rows revoked/superseded and a new active refresh row; (b) wrong password for real `userId` → `400`, stable `code`; (c) random UUID + arbitrary password meeting length rules → **same** `400` `code` as (b); (d) malformed `userId` (not UUID) → `400` (validation or same umbrella code — **must not** `201` or `200`).
 
 ## Tasks / Subtasks
 
@@ -35,8 +35,8 @@ So that a returning visitor never gets a second UUID when their refresh session 
 - **Controller**: `RegistrationController` — dispatch to `AuthService.registerNewUser` vs `AuthService.reauthenticateReturningUser` (names illustrative).
 - **Service** `@Transactional` for returning path: load user by id → verify password (constant-time pattern) → revoke refresh family for user → insert new refresh hash row → build JWT + `ResponseCookie` → return `ResponseEntity.ok(...)`.
 - **Repository**: `UserRepository.findByIdForAuth`; `RefreshTokenRepository` methods for “revoke all active for user” + insert (reuse 1.3 patterns).
-- **OpenAPI** (AC #7) + exception handler entries for new codes only if needed.
-- **Tests** (AC #10) + README subsection “Returning-user re-auth — API”.
+- **README** (AC #7) + exception handler entries for new codes only if needed.
+- **Functional (endpoint) tests** (AC #10) + README subsection “Returning-user re-auth — API”.
 
 ## Dev Notes
 
@@ -57,7 +57,7 @@ Extend existing `com.pagamepobre.auth` slice from 1.2-api / 1.3-api (`Registrati
 ### Previous story intelligence
 
 - 1.2-api **intentionally rejected** `userId` in body with `REGISTER_USER_ID_NOT_ALLOWED` — replace that behavior for the **valid returning** case only; keep rejecting ambiguous payloads if product requires (e.g. empty UUID string) with validation errors, not auth success.
-- Reuse **JwtService**, **ResponseCookie** builder, refresh hashing, and **OpenAPI** structure from prior auth stories.
+- Reuse **JwtService**, **ResponseCookie** builder, refresh hashing, and **README** documentation patterns from prior auth stories.
 
 ### Latest technical information
 

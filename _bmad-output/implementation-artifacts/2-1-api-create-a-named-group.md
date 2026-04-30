@@ -10,7 +10,7 @@ So that clients can create a shared ledger space and fetch group metadata with c
 
 ## Split note
 
-- **This file** owns **Flyway, models, repository, service, controller, OpenAPI, and API integration tests** for `**POST /api/v1/groups`** and `**GET /api/v1/groups/{groupId}`**.
+- **This file** owns **Flyway, models, repository, service, controller, README API notes, and API functional (endpoint) tests** for `**POST /api/v1/groups`** and `**GET /api/v1/groups/{groupId}`**.
 - **PWA** (create form, group hub shell, routes, Spanish locales, README web verification) lives in `**2-1-web-create-a-named-group.md`**.
 - **Order:** Ship **2.1-api** first, then **2.1-web** (web depends on stable contract and behavior).
 
@@ -24,10 +24,10 @@ So that clients can create a shared ledger space and fetch group metadata with c
   - Trimmed length: **2–50 characters**
   - Allowed characters: any printable Unicode (letters, digits, spaces, punctuation — this covers Spanish ñ/accents naturally)
   - Invalid name returns `400` with `{ "code": "VALIDATION_ERROR", "message": "...", "details": [{...}] }`
-  - These limits are documented in **OpenAPI** and in **README** (product decision, do not deviate)
+  - These limits are documented in **README** (product decision, do not deviate)
 3. **And** missing or expired Bearer token returns `401` with `{ "code": "UNAUTHORIZED", "message": "..." }`.
 4. **And** `POST /api/v1/groups` participates in rate limiting (write-operation policy; if rate-limit infrastructure is not yet implemented, add a `// TODO(story-6.2): rate limit` comment at the endpoint).
-5. **And** the endpoint is documented in OpenAPI: request schema (name, constraints), `201` response with group DTO, `400` VALIDATION_ERROR, `401` UNAUTHORIZED.
+5. **And** the endpoint is documented in README: request schema (name, constraints), `201` response with group DTO, `400` VALIDATION_ERROR, `401` UNAUTHORIZED.
 6. **And** `GET /api/v1/groups/:id` exists and returns:
   - `200` + `{ "id", "name", "createdAt" }` when the requester is an approved member
   - `404` (not `403`) when the requester is authenticated but not a member — prevents group-id enumeration
@@ -69,11 +69,11 @@ So that clients can create a shared ledger space and fetch group metadata with c
     - If `AccessDeniedException` not yet mapped → add `403 FORBIDDEN` case
     - If `NotFoundException` (custom) not yet mapped → add `404 NOT_FOUND` case
   - **Do not** create a duplicate exception handler class
-- **API OpenAPI** (AC: #5)
-  - Document `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}` (via springdoc or manual — follow Epic 1's pattern)
+- **API README** (AC: #5)
+  - Document `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}`
 - **README** (AC: #2)
-  - Document name constraints and example `curl` / manual API checks alongside OpenAPI (coordinate wording with **2.1-web** README checklist)
-- **API integration tests** (AC: #1, #2, #3, #6)
+  - Document name constraints and example `curl` / manual API checks (coordinate wording with **2.1-web** README checklist)
+- **API functional (endpoint) tests** (AC: #1, #2, #3, #6)
   - Testcontainers PostgreSQL (follow Epic 1 test pattern):
     1. POST valid name → 201, `groups` + `group_members` rows exist
     2. POST blank name → 400 VALIDATION_ERROR

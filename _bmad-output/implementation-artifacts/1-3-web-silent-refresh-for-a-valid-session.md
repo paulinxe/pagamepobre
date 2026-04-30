@@ -14,7 +14,7 @@ So that reopening the app feels continuous (FR2).
 
 - **This file** owns **`web/src/lib/http.ts`**, **`AuthProvider`** silent bootstrap, **`register()` refactor** onto the shared client, and router/locales for **session-dead** vs **first-visit**.
 - **Backend** for **`POST /api/v1/refresh`** lives in **`1-3-api-silent-refresh-for-a-valid-session.md`**.
-- **Order:** Implement against **1.3-api** `ready-for-dev` or `done` (preferred). If integrating early, pin to OpenAPI from the API branch and accept one integration pass after API merges.
+- **Order:** Implement against **1.3-api** `ready-for-dev` or `done` (preferred). If integrating early, pin to the API branch’s README or controller contracts and accept one integration pass after API merges.
 
 ## Acceptance Criteria
 

@@ -11,7 +11,7 @@ So that my friends and I have a shared ledger space in the Spanish mobile UI (FR
 ## Split note
 
 - **This file** owns **routes, feature folder UI, `api.ts` / `http.ts`, locales, and README web manual verification** for `/groups/new` and `/groups/:id`.
-- **Backend** (Flyway, `POST` / `GET` groups, OpenAPI, integration tests) lives in `**2-1-api-create-a-named-group.md`**.
+- **Backend** (Flyway, `POST` / `GET` groups, README API notes, **functional endpoint tests**) lives in `**2-1-api-create-a-named-group.md`**.
 - **Order:** Implement against **2.1-api** `done` (or stable contract) so response shapes and status codes match.
 
 ## Acceptance Criteria

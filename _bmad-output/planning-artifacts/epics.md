@@ -89,7 +89,7 @@ NFR-D2: Observability uses aggregate and operational signals; it does not build 
 - **Persistence:** PostgreSQL; **Flyway** as sole schema authority; **JDBC** via `NamedParameterJdbcTemplate` in `repository` package only — hand-written SQL, `RowMapper` → immutable `model` types; **no ORM**.
 - **Balances:** **Materialized snapshot** updated inside the **same database transaction** as every expense create/update/delete; read paths use snapshot; one internal recompute routine invoked from all mutation paths.
 - **Auth:** Signed JWT access (short TTL); **opaque refresh** stored hashed in PostgreSQL with **rotation** and reuse/theft detection per `docs/user-identification.md`; Argon2id (preferred) or bcrypt for passwords; **Bearer** on API; `credentials: 'include'` only for `POST /refresh`; uniform auth failure semantics (NFR-S6).
-- **API:** REST + JSON under `/api/v1`; **OpenAPI 3** contract; errors as `{ code, message, details? }` with stable `code` values; **Idempotency-Key** on retriable writes (at minimum expense create) with server-side deduplication/TTL.
+- **API:** REST + JSON under `/api/v1`; errors as `{ code, message, details? }` with stable `code` values; **Idempotency-Key** on retriable writes (at minimum expense create) with server-side deduplication/TTL.
 - **Layering:** `controller` → `service` → `repository` only; DTOs at HTTP boundary; `@Transactional` on service methods that write expenses or snapshots; controllers must not call repositories.
 - **Naming:** DB snake_case, plural tables; JSON **camelCase**; dates ISO-8601 UTC in API.
 - **Rate limiting:** Spring per-endpoint limits + optional nginx coarse limits; **every** endpoint participates (FR25 / NFR-S5).
@@ -98,7 +98,7 @@ NFR-D2: Observability uses aggregate and operational signals; it does not build 
 - **Observability:** Spring Boot Actuator + structured JSON logs (correlationId, userId when known, path, status — never passwords/tokens); aggregate metrics per NFR-D2.
 - **Security transport:** HTTPS; Secure cookies; strict CORS for credentialed calls.
 - **Testing:** JUnit 5 / Spring Boot Test; Vitest on web; Testcontainers PostgreSQL for integration tests touching SQL.
-- **Deferred / story-level:** Exact Docker image digests; production host; optional CAPTCHA after abuse thresholds; invite token wire format and revocation details; expense edit/delete rules; member removal rules; exact snapshot table DDL and locking strategy; springdoc vs manual OpenAPI.
+- **Deferred / story-level:** Exact Docker image digests; production host; optional CAPTCHA after abuse thresholds; invite token wire format and revocation details; expense edit/delete rules; member removal rules; exact snapshot table DDL and locking strategy.
 - **Starter template note (Epic 1 Story 1):** Scaffold Spring Initializr zip and Vite PWA **inside containers** per architecture host constraint.
 ```
 
@@ -236,7 +236,7 @@ So that I can use the product without email signup (FR1, FR2).
 **When** I submit a valid password on the first-visit screen and the client calls the first-time `POST /register` path,
 **Then** the API creates exactly one user row, returns `userId`, sets the HttpOnly refresh cookie per architecture, and returns a short-lived access token the client keeps in memory only.
 
-**And** OpenAPI lists this operation; non-2xx responses use `{ code, message, details? }` with stable `code` values; returning-user and wrong-input cases do not reveal whether a `userId` exists (NFR-S6 discipline at the boundary this story owns).
+**And** non-2xx responses use `{ code, message, details? }` with stable `code` values; returning-user and wrong-input cases do not reveal whether a `userId` exists (NFR-S6 discipline at the boundary this story owns).
 
 **And** the UI stores `userId` in `localStorage` and shows Spanish copy from `locales/` (FR21 seed).
 
@@ -326,7 +326,7 @@ So that my friends and I have a shared ledger space (FR5).
 **When** I submit a create-group request with a validated name,
 **Then** the API persists a `groups` row (Flyway migration in this story only for group-related tables needed here), marks me as creator in `group_members`, and returns the group id.
 
-**And** the Spanish UI validates name length/characters per product rules decided in this story (PRD brainstorm: document chosen limits in OpenAPI or README).
+**And** the Spanish UI validates name length/characters per product rules decided in this story (PRD brainstorm: document chosen limits in README).
 
 ---
 
@@ -358,7 +358,7 @@ So that friends can request to join (FR6; UX-DR7 partial — copy path).
 
 **Given** I am the creator of a group,
 **When** I open the invite action on the group hub,
-**Then** I can copy a single URL that encodes the invite token (exact format documented in OpenAPI) to the clipboard, with Spanish confirmation or fallback sheet if copy fails (UX-DR7).
+**Then** I can copy a single URL that encodes the invite token (exact format documented in README) to the clipboard, with Spanish confirmation or fallback sheet if copy fails (UX-DR7).
 
 **And** the token is unguessable (cryptographically random with sufficient entropy); storage uses new Flyway columns/tables introduced only if needed for invites.
 
@@ -374,7 +374,7 @@ So that a group member can approve me into the group (FR7; UX-DR4, UX-DR6).
 
 **Given** an invite URL opened in the PWA (deep link route),
 **When** I enter a display name and confirm join,
-**Then** the API creates a **pending** membership row linked to my authenticated `userId` (or establishes the auth gate order explicitly in OpenAPI if pre-auth join is deferred).
+**Then** the API creates a **pending** membership row linked to my authenticated `userId` (or establishes the auth gate order explicitly in README if pre-auth join is deferred).
 
 **And** `openInviteUrl(url)` (or equivalent) is the single navigation handler used by the deep link route; `PasteInviteField` validates shape before navigation when used from **Unirse** (UX-DR4, UX-DR6).
 
@@ -667,7 +667,7 @@ So that I know what to do next under stress (FR23 UX; UX-DR14).
 
 **Acceptance Criteria:**
 
-**Given** documented stable `code` values from OpenAPI,
+**Given** documented stable `code` values from the API contract (README / tests),
 **When** `ApiError` is thrown in the client,
 **Then** `lib/errors.ts` maps to one short Spanish sentence + optional recovery CTA for 429, auth, and validation failures used in Epics 1–4 flows.
 
