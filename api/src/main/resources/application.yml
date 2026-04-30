@@ -3,7 +3,27 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pagamepobre}
     username: ${SPRING_DATASOURCE_USERNAME:pagamepobre}
     password: ${SPRING_DATASOURCE_PASSWORD:}
+  jackson:
+    default-property-inclusion: non_null
 
+app:
+  jwt:
+    secret: ${JWT_SECRET}           # Must be ≥ 32 bytes (256-bit HS256 minimum). Set via env only.
+    access-token-ttl: PT15M         # 15-minute access token TTL (product decision — update README if changed)
+  refresh-token:
+    ttl: PT720H                     # 30-day refresh token TTL
+  bcrypt:
+    strength: 10                    # BCrypt cost factor. Tune so encode() ≈ 100–250 ms on prod CPU.
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  cookie:
+    secure: ${COOKIE_SECURE:true}   # Set to false in dev profile; true in prod
+    # SameSite policy: always Strict (hardcoded in RegistrationController).
+    # Lax is intentionally NOT the default — it is a future product/config migration,
+    # not an implementation default. See README for the policy rationale.
+
+# Configures Spring Boot Actuator
+# it enables a minimal /actuator/health endpoint that returns a simple up/down status, without leaking any internal system information
 management:
   endpoints:
     web:

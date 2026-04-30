@@ -1,0 +1,167 @@
+# pagamepobre API
+
+Spring Boot 4 JSON API for the pagamepobre expense-splitting app.
+
+## Running locally
+
+Start the full stack with Docker Compose:
+
+```bash
+cp .env.example .env     # fill in real values
+docker compose --profile dev up
+```
+
+The API starts on `http://localhost:8080`.
+The dev profile sets `COOKIE_SECURE=false` so the refresh cookie works over plain HTTP.
+
+## Environment variables
+
+| Variable               | Required | Default                  | Description                                                  |
+|------------------------|----------|--------------------------|--------------------------------------------------------------|
+| `JWT_SECRET`           | **Yes**  | —                        | HS256 signing secret, ≥ 32 random bytes. `openssl rand -hex 32` |
+| `CORS_ALLOWED_ORIGINS` | No       | `http://localhost:3000`  | Comma-separated list of allowed browser origins (no trailing slash) |
+| `COOKIE_SECURE`        | No       | `true`                   | Set to `false` in dev (no HTTPS). Always `true` in production |
+| `POSTGRES_*`           | **Yes**  | —                        | DB credentials — see `.env.example`                          |
+
+Values that belong in `application.yml` (not env): access-token TTL (`PT15M`), BCrypt strength (`10`).
+
+## First-visit registration — `POST /api/v1/register`
+
+Creates a new anonymous identity from a password only. No email, no username.
+
+### Request
+
+```
+POST /api/v1/register
+Content-Type: application/json
+
+{ "password": "<plaintext, 8–64 characters>" }
+```
+
+**Password rules:** 8–64 characters inclusive (enforced by Jakarta Validation on the DTO).  
+`userId` must **not** be present — this is the first-visit branch only. The returning-user branch
+`{ "userId": "…", "password": "…" }` is implemented in Story 1.4 on the same path.
+
+### Success response — `201 Created`
+
+```json
+{
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "accessToken": "<signed JWT>"
+}
+```
+
+Plus a `Set-Cookie` header establishing the refresh session:
+
+```
+Set-Cookie: refresh_token=<opaque value>; Path=/api/v1; Max-Age=2592000; HttpOnly; SameSite=Strict
+```
+
+In production (`COOKIE_SECURE=true`) the `Secure` flag is added.
+
+### Error responses
+
+All non-2xx responses follow the stable error shape:
+
+```json
+{ "code": "<STABLE_CODE>", "message": "<human text>" }
+```
+
+For validation errors, a `details` array is included:
+
+```json
+{
+  "code": "VALIDATION_ERROR",
+  "message": "Request validation failed",
+  "details": [{ "field": "password", "message": "size must be between 8 and 64" }]
+}
+```
+
+| HTTP status | `code`                        | When                                              |
+|-------------|-------------------------------|---------------------------------------------------|
+| 400         | `VALIDATION_ERROR`            | Password missing, too short (< 8), or too long (> 64) |
+| 400         | `REGISTER_USER_ID_NOT_ALLOWED`| Client sent `userId` in body (wrong branch)       |
+
+### curl example
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/register \
+  -H "Content-Type: application/json" \
+  -d '{"password":"Test1234!"}'
+# Expect: HTTP/1.1 201, JSON body with userId + accessToken, Set-Cookie header
+```
+
+## JWT access token
+
+- **Algorithm:** HS256 (single shared secret, `JWT_SECRET` env var)
+- **TTL:** 15 minutes (`app.jwt.access-token-ttl: PT15M` in `application.yml`)
+- **Claims:** `sub` = userId (UUID string), `iat`, `exp`
+- **Storage:** keep in memory on the client — never in `localStorage` or cookies
+
+## Refresh token
+
+- **Format:** opaque 32-byte `SecureRandom` value, Base64URL-encoded
+- **Storage:** SHA-256 hash stored in `refresh_tokens.token_hash`; plaintext sent once in `Set-Cookie`, never logged
+- **TTL:** 30 days (`app.refresh-token.ttl: PT720H`)
+- **Rotation:** implemented in Story 1.3 (`POST /api/v1/refresh`)
+
+## Cookie flags
+
+| Flag         | Dev (`COOKIE_SECURE=false`) | Prod (`COOKIE_SECURE=true`) |
+|--------------|-----------------------------|-----------------------------|
+| `HttpOnly`   | ✅ always                  | ✅ always                   |
+| `Secure`     | ❌                         | ✅                           |
+| `SameSite`   | `Strict`                   | `Strict`                    |
+| `Path`       | `/api/v1`                  | `/api/v1`                   |
+
+**SameSite policy rationale:** `Strict` is the default. It prevents the refresh cookie from being
+sent on any cross-site navigation (strongest protection). `Lax` is **not** the default for this
+release — if product requirements later need the cookie on safe top-level navigations (e.g. OAuth
+return flows or marketing deep links), treat `Lax` as an explicit policy change and update this
+README and tests together.
+
+## Password hashing
+
+- **Encoder:** Spring Security `DelegatingPasswordEncoder` + `BCryptPasswordEncoder`
+- **Storage format:** `{bcrypt}$2a$10$…` (prefix enables forward-compatible encoder migration)
+- **BCrypt strength:** `10` (`app.bcrypt.strength` in `application.yml`). Targets roughly 100–250 ms
+  per hash on a prod-like CPU. Increase to 12 if tuning for a faster machine; document the chosen
+  value for ops repeatability.
+
+## ResponseEntity + ResponseCookie pattern
+
+The registration endpoint returns status, body, and `Set-Cookie` from a single `ResponseEntity`:
+
+```java
+ResponseCookie cookie = ResponseCookie.from("refresh_token", plaintext)
+    .httpOnly(true).secure(cookieSecure).sameSite("Strict")
+    .path("/api/v1").maxAge(refreshTokenTtl).build();
+
+return ResponseEntity.status(HttpStatus.CREATED)
+    .header(HttpHeaders.SET_COOKIE, cookie.toString())
+    .body(new RegisterResponse(result.userId(), result.accessToken()));
+```
+
+`ResponseCookie` keeps cookie attributes strongly typed; avoid raw `Set-Cookie` string concatenation.
+
+## CORS
+
+Configured via `SecurityConfig.corsConfigurationSource`. Allowed origins come from
+`CORS_ALLOWED_ORIGINS` (default `http://localhost:3000`). Credentials are enabled —
+the browser sends the `refresh_token` cookie automatically on same-origin fetch calls.
+No `Access-Control-Allow-Origin: *` with credentials (browsers reject it).
+
+## Testing
+
+Integration tests run against the dev DB (`pagamepobre-db-1`).
+No Testcontainers — tests connect to the running compose DB.
+
+Run all tests inside the API container:
+
+```bash
+docker exec pagamepobre-api-1 mvn -f /workspace/pom.xml test
+```
+
+## API versioning
+
+All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

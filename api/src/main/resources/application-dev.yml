@@ -6,6 +6,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:pagamepobre}
     password: ${SPRING_DATASOURCE_PASSWORD:}
 
+app:
+  cookie:
+    secure: false   # No HTTPS in local dev; override prod default
+
 logging:
   level:
     root: INFO
