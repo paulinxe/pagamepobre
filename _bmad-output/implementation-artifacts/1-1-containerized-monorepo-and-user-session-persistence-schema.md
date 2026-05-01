@@ -100,7 +100,7 @@ Align with [Source: `architecture.md` — Complete project directory structure]:
 
 ### Testing requirements
 
-- **Automated tests:** **None** for this story — do not add `@SpringBootTest`, Testcontainers, Vitest, or CI test gates as part of 1.1. Broader automated testing remains in line with `architecture.md` for later stories.
+- **Automated tests:** **None** for this story — do not add `@SpringBootTest`, Vitest, or CI test gates as part of 1.1. Broader automated testing (endpoint tests against the shared dev DB) lands in later stories per `architecture.md`.
 - **Manual verification (required):** Confirm locally (or in dev containers) that PostgreSQL is up, **`GET /actuator/health`** responds successfully for the API service, and the PWA shell is reachable in the browser per README. Record any manual checklist you used in the PR or dev notes if helpful.
 
 ### Previous story intelligence

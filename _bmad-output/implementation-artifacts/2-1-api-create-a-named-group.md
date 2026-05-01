@@ -74,7 +74,7 @@ So that clients can create a shared ledger space and fetch group metadata with c
 - **README** (AC: #2)
   - Document name constraints and example `curl` / manual API checks (coordinate wording with **2.1-web** README checklist)
 - **API functional (endpoint) tests** (AC: #1, #2, #3, #6)
-  - Testcontainers PostgreSQL (follow Epic 1 test pattern):
+  - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow Epic 1 endpoint test pattern):
     1. POST valid name → 201, `groups` + `group_members` rows exist
     2. POST blank name → 400 VALIDATION_ERROR
     3. POST 1-char name → 400

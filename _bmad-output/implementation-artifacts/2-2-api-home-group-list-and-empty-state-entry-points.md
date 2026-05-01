@@ -54,7 +54,7 @@ So that the PWA can render `EmptyHome` or `GroupList` depending on membership st
   - Document `GET /api/v1/groups`: `200` (array of `GroupResponse`), `401` UNAUTHORIZED, explicit note that empty array is a valid success response
 
 - **API functional (endpoint) tests** (AC: #1, #2, #3, #4, #5)
-  - Testcontainers PostgreSQL (follow 2.1-api test pattern):
+  - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow 2.1-api endpoint test pattern):
     1. Authenticated user with no groups → `200 []`
     2. Authenticated user with one approved group → `200 [{ id, name, createdAt }]`
     3. Authenticated user with multiple groups → `200` array sorted by `created_at DESC`

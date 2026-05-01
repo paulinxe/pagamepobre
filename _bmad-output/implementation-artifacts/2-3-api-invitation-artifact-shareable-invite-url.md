@@ -78,7 +78,7 @@ So that the PWA can construct shareable invite URLs and the join flow in Story 2
   - Confirm `GET /api/v1/groups/{groupId}` still documents `GroupResponse` only (no `creatorId`)
 
 - **API functional (endpoint) tests** (AC: #1–#6)
-  - Testcontainers PostgreSQL (follow 2.2-api test pattern):
+  - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow 2.2-api endpoint test pattern):
     1. Approved member A calls `POST /api/v1/groups/{groupId}/invites` → `200` with non-empty token (≥22 chars)
     2. Member A calls it again → `200` with **same token** (idempotent)
     3. Approved member B calls invite → `200` with **same token** as A

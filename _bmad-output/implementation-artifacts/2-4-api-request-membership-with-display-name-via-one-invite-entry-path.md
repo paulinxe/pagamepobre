@@ -101,7 +101,7 @@ So that the PWA can show a group preview from an invite link and submit a pendin
   - `POST /api/v1/invites/{token}/join`: request body `JoinRequest` (`displayName`), `201 JoinResponse` (new pending), `200 JoinResponse` (idempotent already-pending), `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 ALREADY_MEMBER`
 
 - **API functional (endpoint) tests** (AC: #1–#10)
-  - Testcontainers PostgreSQL (follow 2.3-api test pattern — create users, groups, invite tokens before assertions):
+  - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow 2.3-api pattern — create users, groups, invite tokens before assertions):
     1. User B: `GET /invites/{validToken}` with valid Bearer → `200` with correct `groupId` and `groupName`
     2. `GET /invites/{validToken}` without Bearer → `401`
     3. `GET /invites/{unknownToken}` with valid Bearer → `404`

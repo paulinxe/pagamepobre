@@ -53,7 +53,7 @@ So that the web client can establish a new authenticated session without email (
   - Extend `.env.example`: `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `COOKIE_SECURE` (and optionally `COOKIE_SAME_SITE` only if you truly externalize it — default story expectation is **Strict** without env ambiguity). **Do not** put access-token TTL or BCrypt strength in `.env` for this story — they live in `application.yml`.
   - **Never commit real secrets** — only document env vars in example.
 - [x] **Functional (endpoint) tests** (AC: #1–#4)
-  - **Environment:** full HTTP cycle against the running API with **real PostgreSQL** (e.g. Compose dev DB); Flyway migrations applied — **not** Testcontainers for this project (intentional; keeps tests aligned with how endpoints behave in dev).
+  - **Environment:** full HTTP cycle against the running API with **real PostgreSQL** — the **same Compose dev database** used for manual browsing and API exploration; Flyway migrations applied (intentional project decision so automated tests match dev behavior).
   - **Happy path test:** `POST /register` with valid password → assert `201`, JSON body has UUID-shaped `userId` and non-empty JWT `accessToken`, `Set-Cookie` present with `**SameSite=Strict`** (and expected refresh cookie name), **one** user row, **one** refresh row.
   - **Password hash test:** assert `users.password_hash` is **not** plaintext (expect `**{bcrypt}`**-prefixed encoding from `DelegatingPasswordEncoder`).
   - **Refresh token hash test:** assert `refresh_tokens.token_hash` is **not** plaintext.
@@ -203,10 +203,10 @@ claude-sonnet-4-6 (2026-04-29)
 - Task 4 "Repositories" complete (2026-04-29).
   - UserRepository: insert() and findByIdForAuth() implemented with NamedParameterJdbcTemplate. No JPA.
   - RefreshTokenRepository: insert() implemented; stores all rotation-tracking fields (familyId, revokedAt nullable).
-  - Repository-level tests use `@Transactional` rollback against dev DB — no Testcontainers (intentional project decision). 8 tests pass.
+  - Repository-level tests use `@Transactional` rollback against dev DB (same DB as functional tests and manual use). 8 tests pass.
   - Testing strategy: `@Transactional` rollback for repository isolation; **functional endpoint tests** use truncate-per-test and committed HTTP/DB assertions. Documented in CLAUDE.md.
-  - docker-compose.yml: Docker socket mounted into api container (enables future Testcontainers use if ever needed).
-  - pom.xml: no Testcontainers deps added (not needed with dev-DB strategy).
+  - docker-compose.yml: Docker socket mounted into api container for local tooling as needed.
+  - pom.xml: endpoint tests rely on shared dev PostgreSQL — no ephemeral test-database dependency.
 - Task 5 "HTTP layer" complete (2026-04-29).
   - RegistrationController: POST /api/v1/register → 201 with RegisterResponse body + Set-Cookie (refresh_token, HttpOnly, SameSite=Strict, Secure from config).
   - userId-in-body guard throws RegisterUserIdNotAllowedException before service call.

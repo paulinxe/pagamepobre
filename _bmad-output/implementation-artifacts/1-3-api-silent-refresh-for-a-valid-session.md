@@ -27,7 +27,7 @@ So that the PWA can restore sessions on reload without re-entering a password wh
 5. **And** **README** documents `**POST /api/v1/refresh`** only for this story’s **new** surface (register remains documented from 1.2-api): request body, `200` schema, `401` schema, `**Set-Cookie`** on success, cookie flags (**HttpOnly**, **Secure** in prod, **SameSite** per current product default from 1.2-api), and CORS note for credentialed calls.
 6. **And** **Spring Security** exposes `**POST /api/v1/refresh`** as `**permitAll**` at the filter-chain level; **authentication** is performed **inside** application code from the cookie (this path **must not** require `Authorization: Bearer`). Other `/api/v1/`** routes keep existing JWT expectations from 1.2-api.
 7. **And** **structured logs** never include refresh plaintext, JWT strings, or raw `Set-Cookie` values — [Source: `architecture.md` — Logging].
-8. **And** **functional (endpoint) tests** (real PostgreSQL + full HTTP cycle, same pattern as 1.2-api — dev/Compose DB, not Testcontainers): (a) happy path via register (or SQL fixture) → `POST /refresh` with cookie jar → `200`, non-empty `accessToken`, new `Set-Cookie`, DB shows rotation; (b) **second** request with the **first** (stale) refresh cookie → `401` and documented family-revocation side effect; (c) no cookie → `401`.
+8. **And** **functional (endpoint) tests** (real PostgreSQL + full HTTP cycle, same pattern as 1.2-api — shared dev/Compose DB): (a) happy path via register (or SQL fixture) → `POST /refresh` with cookie jar → `200`, non-empty `accessToken`, new `Set-Cookie`, DB shows rotation; (b) **second** request with the **first** (stale) refresh cookie → `401` and documented family-revocation side effect; (c) no cookie → `401`.
 
 ## Tasks / Subtasks
 
@@ -69,7 +69,7 @@ api/src/main/java/com/pagamepobre/auth/
 
 ### Testing
 
-- **Mandatory:** Testcontainers scenarios in AC #8.
+- **Mandatory:** Implement every scenario in AC #8 as endpoint tests against the shared dev database (full HTTP cycle).
 - **Manual:** `curl` with `-c` / `-b` against local API after register.
 
 ### Previous story intelligence

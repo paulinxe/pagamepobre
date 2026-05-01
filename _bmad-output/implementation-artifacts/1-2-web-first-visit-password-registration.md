@@ -194,7 +194,7 @@ web/
 
 - **Compose running:** 1.2-web assumes `docker compose up` has `api` service on `http://localhost:8080` (or as configured in `.env`).
 - **API response:** 1.2-api guarantees `201 Created`, `{ userId, accessToken }`, and `Set-Cookie` header for refresh.
-- **No Testcontainers needed on web side:** API is tested separately in **1.2-api functional (endpoint) tests**.
+- **Web vs API tests:** The PWA has no DB-backed automation here; **1.2-api functional (endpoint) tests** cover the backend against the **same Compose dev database** used for manual browsing.
 
 ### Git intelligence
 
