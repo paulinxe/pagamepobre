@@ -1,10 +1,16 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    host: true,  // listen on 0.0.0.0 so Docker port-forwarding reaches the dev server
+    port: 5173,
+  },
   plugins: [
+    tailwindcss(),
     react(),
     VitePWA({
       // 'prompt' — user is shown a UI prompt before SW update applies.

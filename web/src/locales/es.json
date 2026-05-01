@@ -1,0 +1,18 @@
+{
+  "auth": {
+    "firstVisit": {
+      "title": "Crear tu contraseña",
+      "passwordLabel": "Contraseña",
+      "passwordHint": "Mínimo 8 caracteres.",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "submitButton": "Continuar",
+      "loading": "Guardando…",
+      "errorPasswordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "errorPasswordTooLong": "La contraseña no puede superar 64 caracteres.",
+      "errorPasswordMismatch": "Las contraseñas no coinciden.",
+      "errorGeneric": "No pudimos crear tu cuenta. Intenta de nuevo.",
+      "errorValidation": "La contraseña no es válida.",
+      "errorNetwork": "Sin conexión. Verifica tu red."
+    }
+  }
+}

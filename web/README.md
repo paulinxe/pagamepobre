@@ -1,73 +1,87 @@
-# React + TypeScript + Vite
+# pagamepobre — web client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Vite + React 19 PWA. Spanish-only UI. Mobile-first (375px minimum).
 
-Currently, two official plugins are available:
+## Environment setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Copy the example env file and adjust if needed:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cp .env.example .env.local
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE` | Base URL of the API, no trailing slash (e.g. `http://localhost:8080`) |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Running locally
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+docker exec pagamepobre-web-1 npm run dev
 ```
+
+App is served at `http://localhost:3000`.
+
+### Accessing from a phone (same WiFi)
+
+The dev server listens on all interfaces (`server.host: true` in `vite.config.ts`), so any device on the same network can reach it.
+
+1. Find your laptop's local IP: `ip route get 1 | awk '{print $7; exit}'`
+2. Open `http://<your-laptop-ip>:3000` on your phone's browser.
+
+To install as a PWA on iOS: tap **Share → Add to Home Screen**. On Android: tap the browser menu → **Install app**.
+
+---
+
+## First-visit registration (web)
+
+**Flow:** On first load, `localStorage` has no `userId` → app renders the registration screen → user enters a password → client calls the API → on success stores `userId` in `localStorage` and `accessToken` in React Context (memory only) → navigates to `/home`.
+
+### POST /api/v1/register
+
+**Request**
+
+```json
+{ "password": "<plaintext, 8–64 chars>" }
+```
+
+No `Authorization` header. No `credentials: 'include'` — the browser automatically stores the `HttpOnly` refresh cookie from the `Set-Cookie` response header.
+
+**Success — 201 Created**
+
+```json
+{ "userId": "<uuid>", "accessToken": "<jwt>" }
+```
+
+- `userId` → stored in `localStorage` (durable across reloads)
+- `accessToken` → stored in React Context / memory only, **never** in `localStorage` or `sessionStorage`
+- Refresh token → `HttpOnly` cookie set by server, managed by browser
+
+**Error — 4xx/5xx**
+
+```json
+{ "code": "<STABLE_CODE>", "message": "<human text>", "details": "…optional" }
+```
+
+The client resolves user-facing copy from `code` via `web/src/lib/errors.ts → getSpanishErrorMessage(code)`. Known codes for this flow:
+
+| code | meaning |
+|---|---|
+| `VALIDATION_ERROR` | Password failed server-side validation |
+| `REGISTER_USER_ID_NOT_ALLOWED` | Body contained `userId` — wrong client path |
+
+### Client-side validation
+
+Before calling the API, the client validates password length (8–64 chars inclusive). Invalid lengths show a Spanish error from `locales/es.json` and **do not** trigger a network call.
+
+### Cookie attributes (dev)
+
+`HttpOnly; SameSite=Strict`. In production the `Secure` flag is added by the server. Downgrading to `SameSite=Lax` is a deliberate policy change if cross-site flows are needed later — not the default.
+
+### First-visit vs returning-user distinction (UX-DR12)
+
+This screen uses the title **"Crear tu contraseña"** and is intentionally distinct from the returning-user re-auth screen ("Volver a entrar") introduced in Story 1.4. The two flows share the same API path but are visually and contextually different.
+
+### Design note
+
+First-visit vs returning-user distinction prepared per UX-DR12; returning flow is Story 1.4.
