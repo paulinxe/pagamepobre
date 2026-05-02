@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers'
 import { reauthenticate, ApiError } from './api'
-import { getSpanishErrorMessage } from '../../lib/errors'
+import { resolveApiErrorMessage } from '../../lib/errors'
 import es from '../../locales/es.json'
 
 const t = es.auth.returningUser
+const help = es.auth.help
 
 const PASSWORD_MIN_LENGTH = 8
 const PASSWORD_MAX_LENGTH = 64
@@ -49,7 +50,7 @@ export function ReAuthScreen() {
       navigate('/home', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(getSpanishErrorMessage(err.code))
+        setError(resolveApiErrorMessage(err))
       } else {
         setError(t.errorGeneric)
       }
@@ -64,7 +65,7 @@ export function ReAuthScreen() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-background via-background to-[oklch(0.65_0.15_185/0.05)] px-6 py-12">
       {/* App header */}
-      <div className="absolute top-0 left-0 right-0 p-6 text-center">
+      <div className="text-center">
         <h1 className="text-2xl font-bold text-foreground">pagamepobre</h1>
         <p className="text-sm text-muted-foreground mt-1">Gastos justos entre amigos</p>
       </div>
@@ -92,6 +93,15 @@ export function ReAuthScreen() {
               />
               <p className="text-xs text-muted-foreground mt-1">{t.passwordHint}</p>
             </div>
+
+            <p className="text-center">
+              <Link
+                to="/ayuda/sin-recuperacion"
+                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              >
+                {help.linkText}
+              </Link>
+            </p>
 
             {/* Error region (AC #4) */}
             {error && (

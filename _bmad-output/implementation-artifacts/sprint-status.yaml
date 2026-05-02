@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-05-02T12:00:00+02:00"
+last_updated: "2026-05-02T22:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -50,7 +50,7 @@ development_status:
   1-3-web-silent-refresh-for-a-valid-session: done
   1-4-api-returning-user-password-re-authentication-no-duplicate-identity: done
   1-4-web-returning-user-password-re-authentication-no-duplicate-identity: done
-  1-5-honest-loss-of-access-messaging: ready-for-dev
+  1-5-honest-loss-of-access-messaging: done
   1-6-spanish-mobile-shell-design-tokens-pwa-baseline-and-tracker-free-bundle: ready-for-dev
   epic-1-retrospective: optional
 

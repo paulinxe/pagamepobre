@@ -30,6 +30,22 @@
       "errorPasswordTooLong": "La contraseña no puede superar 64 caracteres.",
       "errorGeneric": "No pudimos verificar tu acceso. Intenta de nuevo.",
       "errorNetwork": "Sin conexión. Verifica tu red."
+    },
+    "help": {
+      "linkText": "¿Olvidaste tu contraseña?",
+      "pageTitle": "Acceso sin recuperación automática",
+      "lead": "Aquí va lo esencial, sin culpas: esta app no puede devolverte una cuenta perdida.",
+      "sectionRecoveryTitle": "Qué significa “perder el acceso”",
+      "sectionRecoveryBody1": "No hay correo ni recuperación dentro de la app. Si olvidas tu contraseña o borras los datos de este dispositivo, no podemos volver a abrir esa misma cuenta.",
+      "sectionRecoveryBody2": "Empezar de cero crea una persona nueva en el sistema: es normal, no es un error tuyo.",
+      "sectionSocialTitle": "¿Qué puedo hacer?",
+      "sectionSocialBody": "Puedes crear una nueva cuenta pulsando el botón de abajo o pedir a uno de tus amigos que te invite de nuevo a un grupo",
+      "clearIdentityButton": "Registrarme de nuevo",
+      "backToStart": "Volver al inicio"
+    },
+    "http": {
+      "rateLimited": "Demasiados intentos seguidos. Espera un momento y prueba otra vez.",
+      "rateLimitedFallback": "El servicio pide esperar un momento antes de reintentar."
     }
   }
 }

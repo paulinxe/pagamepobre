@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './providers'
 import { RegisterScreen } from '../features/auth/RegisterScreen'
 import { ReAuthScreen } from '../features/auth/ReAuthScreen'
+import { LossOfAccessHelpScreen } from '../features/auth/LossOfAccessHelpScreen'
 
 function HomeScreen() {
   return (
@@ -17,6 +18,8 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {/* Story 1.5 — public help; no auth gate, deep-links OK */}
+      <Route path="/ayuda/sin-recuperacion" element={<LossOfAccessHelpScreen />} />
       <Route
         path="/"
         element={

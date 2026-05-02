@@ -109,7 +109,8 @@ While the refresh request is in flight, a minimal "Cargando…" screen blocks re
 |---|---|
 | `!userId` | `/` → `RegisterScreen` (first visit) |
 | `userId && accessToken` | authenticated → `/home` |
-| `userId && refreshFailed` | `/session-expired` (stub; re-auth wired in Story 1.4) |
+| `userId && refreshFailed` | `/session-expired` → `ReAuthScreen` (Story 1.4) |
+| Public (always) | `/ayuda/sin-recuperacion` → `LossOfAccessHelpScreen` (Story 1.5; no token required) |
 
 **UX-DR12:** The `/session-expired` route is never shown when `!userId`. New registrations always go through `/` → `RegisterScreen`.
 
@@ -225,3 +226,26 @@ Known codes for this flow:
 2. On `/session-expired`, enter the correct password → app navigates to `/home` with the same `userId` in localStorage (no duplicate identity).
 3. With `userId` in localStorage, navigate directly to `/` → the app redirects to `/session-expired` (first-visit `RegisterScreen` is unreachable) — verifies UX-DR12.
 4. On `/session-expired`, enter a wrong password → inline error message appears in Spanish; message does not reveal whether the user ID or password was wrong.
+
+---
+
+## Honest loss-of-access messaging (Story 1.5-web)
+
+**Public help URL:** `/ayuda/sin-recuperacion`
+
+Spanish-only copy lives in `web/src/locales/es.json` under `auth.help.*` and `auth.http.*` (rate limiting). There is **no** API or contract change for this story.
+
+### Behaviour
+
+- **First visit** (`RegisterScreen`): tertiary link *“¿Olvidaste tu contraseña?”* opens the help screen (also available when `userId` is missing after a dead refresh cookie — same registration entry).
+- **Returning user** (`ReAuthScreen`): the same help link is always visible so users can read honest limits or clear local identity from `/ayuda/sin-recuperacion` without waiting on failed attempts.
+- **429 Too Many Requests:** `lib/errors.ts → resolveApiErrorMessage()` maps known JSON `code` values (`RATE_LIMITED`, `TOO_MANY_REQUESTS`) and falls back to a calm locale string when the body is empty or unrecognized.
+
+Register and re-auth handlers should use **`resolveApiErrorMessage(err)`** (not only `getSpanishErrorMessage(code)`) so HTTP status is respected.
+
+### Manual verification (AC #8 — Story 1.5-web)
+
+1. From `/`, open the loss-of-access link → help content loads without logging in.
+2. On `/session-expired`, confirm the *“¿Olvidaste tu contraseña?”* link is visible before any failed attempt and opens the help page.
+3. Open `/ayuda/sin-recuperacion` directly and reload → page still renders (deep link).
+4. Skim copy for harsh “you failed” framing — should read factual and neutral.
