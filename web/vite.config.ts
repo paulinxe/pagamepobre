@@ -8,6 +8,15 @@ export default defineConfig({
   server: {
     host: true,  // listen on 0.0.0.0 so Docker port-forwarding reaches the dev server
     port: 5173,
+    proxy: {
+      // Forward /api/** to the API container so the browser sees same-origin requests.
+      // Same-origin means Set-Cookie from register is stored and sent on refresh —
+      // no credentials: 'include' needed on regular calls, no CORS preflight for API routes.
+      '/api': {
+        target: 'http://api:8080',
+        changeOrigin: false,
+      },
+    },
   },
   plugins: [
     tailwindcss(),

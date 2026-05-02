@@ -13,6 +13,11 @@
       "errorGeneric": "No pudimos crear tu cuenta. Intenta de nuevo.",
       "errorValidation": "La contraseña no es válida.",
       "errorNetwork": "Sin conexión. Verifica tu red."
+    },
+    "sessionExpired": {
+      "title": "Sesión expirada",
+      "message": "Tu sesión ha expirado. Haz click en el botón para volver a entrar.",
+      "returnButton": "Volver a entrar"
     }
   }
 }

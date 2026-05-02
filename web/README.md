@@ -85,3 +85,78 @@ This screen uses the title **"Crear tu contraseña"** and is intentionally disti
 ### Design note
 
 First-visit vs returning-user distinction prepared per UX-DR12; returning flow is Story 1.4.
+
+---
+
+## Silent session bootstrap (Story 1.3-web)
+
+On every full reload, `AuthProvider` runs a silent bootstrap before rendering any app screen:
+
+```
+mount
+  └── userId in localStorage?
+        ├── no  → bootstrapDone=true, render normally (→ RegisterScreen)
+        └── yes → POST /api/v1/refresh (credentials: 'include')
+                    ├── 200 { accessToken } → store in memory, bootstrapDone=true → /home
+                    └── 401                 → refreshFailed=true, bootstrapDone=true → /session-expired
+```
+
+While the refresh request is in flight, a minimal "Cargando…" screen blocks rendering (no flash of registration UI).
+
+### Route map
+
+| Condition | Route |
+|---|---|
+| `!userId` | `/` → `RegisterScreen` (first visit) |
+| `userId && accessToken` | authenticated → `/home` |
+| `userId && refreshFailed` | `/session-expired` (stub; re-auth wired in Story 1.4) |
+
+**UX-DR12:** The `/session-expired` route is never shown when `!userId`. New registrations always go through `/` → `RegisterScreen`.
+
+### POST /api/v1/refresh
+
+```
+POST ${VITE_API_BASE}/api/v1/refresh
+Content-Type: application/json
+credentials: include
+Body: {}
+```
+
+**No** `Authorization` header on this call. The browser sends the `HttpOnly` refresh cookie automatically because `credentials: 'include'` is set.
+
+**Success — 200 OK**
+
+```json
+{ "accessToken": "<jwt>" }
+```
+
+**Failure — 401**
+
+```json
+{ "code": "REFRESH_TOKEN_INVALID", "message": "…" }
+```
+
+Known error codes for refresh (resolved via `lib/errors.ts → getSpanishErrorMessage`):
+
+| code | meaning |
+|---|---|
+| `REFRESH_TOKEN_INVALID` | Cookie missing, expired, revoked, or stolen token family |
+
+### http.ts — shared fetch client
+
+`web/src/lib/http.ts` is the **single** fetch wrapper for all API calls:
+
+- **`request<T>(path, options)`** — for authenticated and unauthenticated API calls (no `credentials: 'include'`); attaches `Authorization: Bearer <token>` when `token` is provided.
+- **`refreshAccessToken()`** — the only function that uses `credentials: 'include'`; calls `POST /api/v1/refresh` directly.
+
+### Manual verification (AC #7)
+
+1. Register → navigate to `/home` → hard reload (`Ctrl+Shift+R` or `⌘⇧R`) → app re-authenticates silently, `/home` loads without a password prompt.
+2. Open DevTools → Network tab → confirm the refresh cookie is sent only on the `POST /api/v1/refresh` call and not on subsequent API calls.
+3. (Optional) Clear the refresh cookie in DevTools, then hard reload → app lands on `/session-expired` with the Spanish "Sesión expirada" message.
+
+### Environment variables
+
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE` | Base URL of the API, no trailing slash (e.g. `http://localhost:8080`) |
