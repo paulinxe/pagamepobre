@@ -208,10 +208,9 @@ class RegistrationControllerTest {
     // --- Security ---
 
     @Test
-    void unknown_api_route_returns_403_forbidden() throws Exception {
-        // Will become 401 with WWW-Authenticate once the JWT ResourceServer is wired in story 1.3.
+    void unknown_api_route_without_jwt_returns_401_unauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/anything"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized());
     }
 
     @Test

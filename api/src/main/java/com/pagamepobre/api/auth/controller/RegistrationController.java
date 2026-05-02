@@ -3,7 +3,7 @@ package com.pagamepobre.api.auth.controller;
 import com.pagamepobre.api.auth.dto.RegisterRequest;
 import com.pagamepobre.api.auth.dto.RegisterResponse;
 import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
-import com.pagamepobre.api.auth.service.AuthService;
+import com.pagamepobre.api.auth.service.RegisterUserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -21,16 +21,16 @@ import java.time.Duration;
 @RequestMapping("/api/v1")
 public class RegistrationController {
 
-    private final AuthService authService;
+    private final RegisterUserService registerUserService;
     private final boolean cookieSecure;
     private final Duration refreshTokenTtl;
 
     public RegistrationController(
-        AuthService authService,
+        RegisterUserService registerUserService,
         @Value("${app.cookie.secure:true}") boolean cookieSecure,
         @Value("${app.refresh-token.ttl:PT720H}") Duration refreshTokenTtl
     ) {
-        this.authService = authService;
+        this.registerUserService = registerUserService;
         this.cookieSecure = cookieSecure;
         this.refreshTokenTtl = refreshTokenTtl;
     }
@@ -41,7 +41,7 @@ public class RegistrationController {
             throw new RegisterUserIdNotAllowedException();
         }
 
-        var result = authService.registerNewUser(request.password());
+        var result = registerUserService.registerNewUser(request.password());
 
         ResponseCookie cookie = ResponseCookie.from("refresh_token", result.refreshTokenPlaintext())
             .httpOnly(true)

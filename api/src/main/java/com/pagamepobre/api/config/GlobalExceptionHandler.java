@@ -3,9 +3,12 @@ package com.pagamepobre.api.config;
 import com.pagamepobre.api.auth.dto.ApiErrorCode;
 import com.pagamepobre.api.auth.dto.ApiErrorDetail;
 import com.pagamepobre.api.auth.dto.ApiErrorResponse;
+import com.pagamepobre.api.auth.exception.RefreshTokenInvalidException;
 import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -28,5 +31,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleRegisterUserIdNotAllowed(RegisterUserIdNotAllowedException ex) {
         return ResponseEntity.badRequest()
             .body(new ApiErrorResponse(ApiErrorCode.REGISTER_USER_ID_NOT_ALLOWED.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(RefreshTokenInvalidException.class)
+    public ResponseEntity<ApiErrorResponse> handleRefreshTokenInvalid(RefreshTokenInvalidException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(new ApiErrorResponse(ApiErrorCode.REFRESH_TOKEN_INVALID.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingRefreshCookie() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(new ApiErrorResponse(ApiErrorCode.REFRESH_TOKEN_INVALID.name(), "Refresh token is invalid, expired, or revoked"));
     }
 }

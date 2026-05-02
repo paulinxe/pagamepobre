@@ -98,12 +98,73 @@ curl -i -X POST http://localhost:8080/api/v1/register \
 - **Claims:** `sub` = userId (UUID string), `iat`, `exp`
 - **Storage:** keep in memory on the client — never in `localStorage` or cookies
 
+## Silent refresh — `POST /api/v1/refresh`
+
+Rotates a valid refresh token and issues a new short-lived access token. Intended to be called
+on PWA startup (silent refresh) so the user does not need to re-enter a password while the
+refresh credential is still valid.
+
+### Request
+
+```
+POST /api/v1/refresh
+Content-Type: application/json
+
+{}
+```
+
+The request body must be `{}` (or any valid JSON object — it is ignored). The refresh token is
+read from the `refresh_token` HttpOnly cookie sent automatically by the browser.
+
+### Success response — `200 OK`
+
+```json
+{ "accessToken": "<signed JWT>" }
+```
+
+Plus a `Set-Cookie` header with a **new** refresh token (same cookie attributes as registration).
+The previous refresh token is invalidated immediately (rotation).
+
+### Error responses
+
+| HTTP status | `code`                   | When                                                          |
+|-------------|--------------------------|---------------------------------------------------------------|
+| 401         | `REFRESH_TOKEN_INVALID`  | Cookie missing, token unknown, expired, or already revoked    |
+
+The same `REFRESH_TOKEN_INVALID` code is returned for all failure modes — no information is
+leaked about whether the row existed or what hash was presented.
+
+### Reuse / theft detection
+
+If a **superseded or revoked** refresh token is presented, the API revokes the **entire token
+family** (all tokens sharing the same `family_id`) and returns `401`. This prevents session
+hijacking when a stolen token is replayed after the legitimate holder has already rotated it.
+
+### curl cookie-jar example (local dev)
+
+```bash
+# 1. Register and save the cookie
+curl -i -X POST http://localhost:8080/api/v1/register \
+  -H "Content-Type: application/json" \
+  -d '{"password":"Test1234!"}' \
+  -c /tmp/cookies.txt
+
+# 2. Silent refresh using saved cookie
+curl -i -X POST http://localhost:8080/api/v1/refresh \
+  -H "Content-Type: application/json" \
+  -d '{}' \
+  -b /tmp/cookies.txt \
+  -c /tmp/cookies.txt
+# Expect: HTTP/1.1 200, JSON with accessToken, new Set-Cookie
+```
+
 ## Refresh token
 
 - **Format:** opaque 32-byte `SecureRandom` value, Base64URL-encoded
 - **Storage:** SHA-256 hash stored in `refresh_tokens.token_hash`; plaintext sent once in `Set-Cookie`, never logged
 - **TTL:** 30 days (`app.refresh-token.ttl: PT720H`)
-- **Rotation:** implemented in Story 1.3 (`POST /api/v1/refresh`)
+- **Rotation:** each successful call to `POST /api/v1/refresh` revokes the old token and issues a new one with the same `family_id`
+- **Family revocation:** if a superseded/revoked token is replayed, all tokens in its `family_id` group are revoked
 
 ## Cookie flags
 
