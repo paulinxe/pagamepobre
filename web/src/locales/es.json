@@ -18,6 +18,18 @@
       "title": "Sesión expirada",
       "message": "Tu sesión ha expirado. Haz click en el botón para volver a entrar.",
       "returnButton": "Volver a entrar"
+    },
+    "returningUser": {
+      "title": "Tu sesión expiró",
+      "subtitle": "Ingresa tu contraseña para continuar.",
+      "passwordLabel": "Contraseña",
+      "passwordHint": "Mínimo 8 caracteres.",
+      "submitButton": "Volver a entrar",
+      "loading": "Verificando…",
+      "errorPasswordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "errorPasswordTooLong": "La contraseña no puede superar 64 caracteres.",
+      "errorGeneric": "No pudimos verificar tu acceso. Intenta de nuevo.",
+      "errorNetwork": "Sin conexión. Verifica tu red."
     }
   }
 }

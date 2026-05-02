@@ -1,6 +1,6 @@
 # Story 1.4-web: “Volver a entrar” returning-user password screen (no forked identity)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -28,12 +28,12 @@ So that I return as the same logical user and never accidentally create a second
 
 ## Tasks / Subtasks
 
-- **Locales** (AC: #1, #4): strings for re-entry screen, errors, loading; distinct keys from first-visit `auth` copy.
-- `**web/src/features/auth/api.ts`**: add e.g. `reauthenticate(userId: string, password: string)` using shared `**http.ts` `request()`** (not raw `fetch`) — same path as register, different body; parse `200` vs errors.
-- **Screen component** (new file e.g. `ReauthScreen.tsx` or extend placeholder): form, validation 8–64 client-side mirroring 1.2-web, wire to `reauthenticate`.
-- `**AuthProvider` / routes** (AC: #5): connect 1.3-web “refresh failed + userId” state to the re-entry route; ensure first-visit `!userId` path unchanged.
-- `**errors.ts`**: new code(s) from 1.4-api (AC: #4).
-- **README** (web): document re-auth bootstrap decision tree and manual checks from AC #7.
+- [x] **Locales** (AC: #1, #4): strings for re-entry screen, errors, loading; distinct keys from first-visit `auth` copy.
+- [x] `**web/src/features/auth/api.ts`**: add e.g. `reauthenticate(userId: string, password: string)` using shared `**http.ts` `request()`** (not raw `fetch`) — same path as register, different body; parse `200` vs errors.
+- [x] **Screen component** (new file e.g. `ReauthScreen.tsx` or extend placeholder): form, validation 8–64 client-side mirroring 1.2-web, wire to `reauthenticate`.
+- [x] `**AuthProvider` / routes** (AC: #5): connect 1.3-web “refresh failed + userId” state to the re-entry route; ensure first-visit `!userId` path unchanged.
+- [x] `**errors.ts`**: new code(s) from 1.4-api (AC: #4).
+- [x] **README** (web): document re-auth bootstrap decision tree and manual checks from AC #7.
 
 ## Dev Notes
 
@@ -64,13 +64,33 @@ So that I return as the same logical user and never accidentally create a second
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
+No blockers. TypeScript build (`tsc -b && vite build`) clean on first attempt — 31 modules transformed, no type errors.
+
 ### Completion Notes List
 
+- Added `auth.returningUser` locale namespace to `es.json` — distinct keys from `firstVisit`; title "Tu sesión expiró", button "Volver a entrar", non-accusatory error messages per AC #4.
+- Added `LOGIN_FAILED → 'No pudimos verificar tu acceso. Intenta de nuevo.'` to `errors.ts`.
+- Added `reauthenticate(userId, password)` to `api.ts` — posts `{ userId, password }` to same `/api/v1/register` path via shared `request()` (no credentials, no Authorization header).
+- Created `ReAuthScreen.tsx`: single password field, `autoComplete="current-password"`, 8–64 client validation, calls `reauthenticate`, on success clears password then calls `setAuth(returnedUserId, accessToken)` and navigates to `/home`. `useEffect` cleanup clears password on unmount (AC #6). Error region with `role="alert"`. Gradient tinted teal (accent hue 185) vs RegisterScreen's blue tint — visually distinct per UX-DR12.
+- Updated `routes.tsx`: replaced disabled `SessionExpiredScreen` placeholder with `ReAuthScreen` import. Route guard unchanged — `/session-expired` requires `userId && refreshFailed`, first-visit `RegisterScreen` requires `!userId`.
+- Updated `web/README.md`: added "Returning-user re-authentication" section with full bootstrap decision tree, API contract, error code table, and AC #7 manual verification steps.
+
 ### File List
+
+- `web/src/locales/es.json` (modified — added `auth.returningUser` namespace)
+- `web/src/lib/errors.ts` (modified — added `LOGIN_FAILED` mapping)
+- `web/src/features/auth/api.ts` (modified — added `reauthenticate()`)
+- `web/src/features/auth/ReAuthScreen.tsx` (new)
+- `web/src/app/routes.tsx` (modified — replaced SessionExpiredScreen placeholder with ReAuthScreen)
+- `web/README.md` (modified — returning-user section with decision tree and manual checks)
+
+## Change Log
+
+- 2026-05-02: Implemented returning-user re-auth screen — ReAuthScreen, reauthenticate API function, LOGIN_FAILED error mapping, locale keys, route wiring, README docs.
 
 ## Story context generation
 

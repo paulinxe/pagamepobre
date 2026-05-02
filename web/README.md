@@ -149,7 +149,7 @@ Known error codes for refresh (resolved via `lib/errors.ts → getSpanishErrorMe
 - **`request<T>(path, options)`** — for authenticated and unauthenticated API calls (no `credentials: 'include'`); attaches `Authorization: Bearer <token>` when `token` is provided.
 - **`refreshAccessToken()`** — the only function that uses `credentials: 'include'`; calls `POST /api/v1/refresh` directly.
 
-### Manual verification (AC #7)
+### Manual verification (AC #7 — Story 1.3-web)
 
 1. Register → navigate to `/home` → hard reload (`Ctrl+Shift+R` or `⌘⇧R`) → app re-authenticates silently, `/home` loads without a password prompt.
 2. Open DevTools → Network tab → confirm the refresh cookie is sent only on the `POST /api/v1/refresh` call and not on subsequent API calls.
@@ -160,3 +160,68 @@ Known error codes for refresh (resolved via `lib/errors.ts → getSpanishErrorMe
 | Variable | Description |
 |---|---|
 | `VITE_API_BASE` | Base URL of the API, no trailing slash (e.g. `http://localhost:8080`) |
+
+---
+
+## Returning-user re-authentication (Story 1.4-web)
+
+When `userId` is in `localStorage` but the refresh token is expired or revoked, the app shows the **"Volver a entrar"** screen (`/session-expired` → `ReAuthScreen`). The user re-enters their password; the client calls the same `POST /api/v1/register` path with `{ userId, password }` and the API re-issues credentials without creating a new identity.
+
+### Bootstrap decision tree
+
+```
+mount
+  └── userId in localStorage?
+        ├── no  → bootstrapDone=true → / → RegisterScreen (first visit)
+        └── yes → POST /api/v1/refresh (credentials: 'include')
+                    ├── 200 { accessToken } → memory, bootstrapDone=true → /home
+                    └── 401 (refreshFailed=true, bootstrapDone=true)
+                              └── /session-expired → ReAuthScreen
+                                    └── password submit → POST /api/v1/register { userId, password }
+                                          ├── 200 { userId, accessToken } → setAuth → /home
+                                          └── 400 { code } → getSpanishErrorMessage(code) → shown inline
+```
+
+**UX-DR12:** While `userId` exists in localStorage and refresh has failed, the first-visit `RegisterScreen` is unreachable — all routes guard against it. The user must re-authenticate or explicitly clear storage.
+
+### POST /api/v1/register (returning-user branch)
+
+**Request**
+
+```json
+{ "userId": "<uuid from localStorage>", "password": "<plaintext, 8–64 chars>" }
+```
+
+No `Authorization` header. No `credentials: 'include'` — browser stores the new `Set-Cookie` automatically.
+
+**Success — 200 OK**
+
+```json
+{ "userId": "<same uuid>", "accessToken": "<jwt>" }
+```
+
+- `userId` → same value kept in `localStorage` (no new identity created)
+- `accessToken` → stored in React Context / memory only
+- New refresh token → `HttpOnly` cookie, all prior tokens for this user revoked by the server
+
+**Error — 400**
+
+```json
+{ "code": "LOGIN_FAILED", "message": "…" }
+```
+
+The `LOGIN_FAILED` code maps to a non-accusatory Spanish message via `lib/errors.ts`. The API intentionally returns the same code for unknown user, wrong password, and malformed UUID — no information leakage.
+
+Known codes for this flow:
+
+| code | meaning |
+|---|---|
+| `LOGIN_FAILED` | Credentials did not match (uniform — does not reveal which field was wrong) |
+| `VALIDATION_ERROR` | Password failed server-side length validation |
+
+### Manual verification (AC #7 — Story 1.4-web)
+
+1. Register → navigate to `/home` → open DevTools → Application → Cookies → delete `refresh_token` → hard reload → app lands on `/session-expired` showing **"Tu sesión expiró"** (not the first-visit registration screen).
+2. On `/session-expired`, enter the correct password → app navigates to `/home` with the same `userId` in localStorage (no duplicate identity).
+3. With `userId` in localStorage, navigate directly to `/` → the app redirects to `/session-expired` (first-visit `RegisterScreen` is unreachable) — verifies UX-DR12.
+4. On `/session-expired`, enter a wrong password → inline error message appears in Spanish; message does not reveal whether the user ID or password was wrong.
