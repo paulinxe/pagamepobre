@@ -58,6 +58,17 @@ public class RefreshTokenRepository {
                 .addValue("revokedAt", Timestamp.from(revokedAt)));
     }
 
+    // Revokes all non-revoked tokens for a user across all families (re-authentication hygiene).
+    public void revokeAllActiveForUser(UUID userId, Instant revokedAt) {
+        jdbc.update("""
+                UPDATE refresh_tokens SET revoked_at = :revokedAt
+                WHERE user_id = :userId AND revoked_at IS NULL
+                """,
+            new MapSqlParameterSource()
+                .addValue("userId", userId)
+                .addValue("revokedAt", Timestamp.from(revokedAt)));
+    }
+
     // Revokes all non-revoked tokens in a family (theft detection).
     public void revokeFamilyByFamilyId(UUID familyId, Instant revokedAt) {
         jdbc.update("""

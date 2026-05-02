@@ -25,11 +25,17 @@ The dev profile sets `COOKIE_SECURE=false` so the refresh cookie works over plai
 
 Values that belong in `application.yml` (not env): access-token TTL (`PT15M`), BCrypt strength (`10`).
 
-## First-visit registration — `POST /api/v1/register`
+## Registration and re-authentication — `POST /api/v1/register`
+
+This single endpoint serves two branches depending on whether `userId` is present in the body.
+
+---
+
+### Branch 1: First-visit registration
 
 Creates a new anonymous identity from a password only. No email, no username.
 
-### Request
+#### Request
 
 ```
 POST /api/v1/register
@@ -38,11 +44,10 @@ Content-Type: application/json
 { "password": "<plaintext, 8–64 characters>" }
 ```
 
-**Password rules:** 8–64 characters inclusive (enforced by Jakarta Validation on the DTO).  
-`userId` must **not** be present — this is the first-visit branch only. The returning-user branch
-`{ "userId": "…", "password": "…" }` is implemented in Story 1.4 on the same path.
+**Password rules:** 8–64 characters inclusive (enforced by Jakarta Validation).  
+`userId` must be absent or blank — this is the first-visit branch only.
 
-### Success response — `201 Created`
+#### Success response — `201 Created`
 
 ```json
 {
@@ -59,7 +64,7 @@ Set-Cookie: refresh_token=<opaque value>; Path=/api/v1; Max-Age=2592000; HttpOnl
 
 In production (`COOKIE_SECURE=true`) the `Secure` flag is added.
 
-### Error responses
+#### Error responses
 
 All non-2xx responses follow the stable error shape:
 
@@ -77,18 +82,65 @@ For validation errors, a `details` array is included:
 }
 ```
 
-| HTTP status | `code`                        | When                                              |
-|-------------|-------------------------------|---------------------------------------------------|
-| 400         | `VALIDATION_ERROR`            | Password missing, too short (< 8), or too long (> 64) |
-| 400         | `REGISTER_USER_ID_NOT_ALLOWED`| Client sent `userId` in body (wrong branch)       |
+| HTTP status | `code`             | When                                                     |
+|-------------|---------------------|----------------------------------------------------------|
+| 400         | `VALIDATION_ERROR`  | Password missing, too short (< 8), or too long (> 64)   |
 
-### curl example
+#### curl example
 
 ```bash
 curl -i -X POST http://localhost:8080/api/v1/register \
   -H "Content-Type: application/json" \
   -d '{"password":"Test1234!"}'
 # Expect: HTTP/1.1 201, JSON body with userId + accessToken, Set-Cookie header
+```
+
+---
+
+### Branch 2: Returning-user re-authentication
+
+Re-issues credentials for an existing identity. **No new user row is created.**
+
+#### Request
+
+```
+POST /api/v1/register
+Content-Type: application/json
+
+{ "userId": "<uuid>", "password": "<plaintext, 8–64 characters>" }
+```
+
+`userId` must be a syntactically valid UUID string (the same UUID returned from first-visit registration).
+
+#### Success response — `200 OK`
+
+```json
+{
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "accessToken": "<signed JWT>"
+}
+```
+
+The response `userId` is always the same UUID as in the request — no new identity is created.
+
+Plus a `Set-Cookie` header with a **new** refresh token (same flags as first-visit). All previously-active refresh tokens for this user are revoked before the new one is issued, preventing stale cookies from refreshing after re-entry.
+
+#### Error responses
+
+| HTTP status | `code`              | When                                                                     |
+|-------------|----------------------|--------------------------------------------------------------------------|
+| 400         | `LOGIN_FAILED`       | UUID unknown, password mismatch, or malformed UUID — same code for all   |
+| 400         | `VALIDATION_ERROR`   | Password missing, too short (< 8), or too long (> 64)                   |
+
+`LOGIN_FAILED` intentionally does not distinguish between "user not found" and "wrong password" (NFR-S6 — no information leakage). Timing is also constant: the service always performs a `BCrypt.matches` call regardless of whether the user row exists.
+
+#### curl example
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/register \
+  -H "Content-Type: application/json" \
+  -d '{"userId":"550e8400-e29b-41d4-a716-446655440000","password":"Test1234!"}'
+# Expect: HTTP/1.1 200, JSON body with same userId + new accessToken, new Set-Cookie header
 ```
 
 ## JWT access token

@@ -1,6 +1,6 @@
 # Story 1.4-api: Returning-user `POST /api/v1/register` (`{ userId, password }`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -31,12 +31,12 @@ So that a returning visitor never gets a second UUID when their refresh session 
 
 ## Tasks / Subtasks
 
-- **DTO / binding**: extend `RegisterRequest` (two explicit DTOs, document in README) so `userId` is optional for first visit, required for returning branch when following the returning-user contract.
-- **Controller**: `RegistrationController` — dispatch to `AuthService.registerNewUser` vs `AuthService.reauthenticateReturningUser` (names illustrative).
-- **Service** `@Transactional` for returning path: load user by id → verify password (constant-time pattern) → revoke refresh family for user → insert new refresh hash row → build JWT + `ResponseCookie` → return `ResponseEntity.ok(...)`.
-- **Repository**: `UserRepository.findByIdForAuth`; `RefreshTokenRepository` methods for “revoke all active for user” + insert (reuse 1.3 patterns).
-- **README** (AC #7) + exception handler entries for new codes only if needed.
-- **Functional (endpoint) tests** (AC #10) + README subsection “Returning-user re-auth — API”.
+- [x] **DTO / binding**: extend `RegisterRequest` (two explicit DTOs, document in README) so `userId` is optional for first visit, required for returning branch when following the returning-user contract.
+- [x] **Controller**: `RegistrationController` — dispatch to `AuthService.registerNewUser` vs `AuthService.reauthenticateReturningUser` (names illustrative).
+- [x] **Service** `@Transactional` for returning path: load user by id → verify password (constant-time pattern) → revoke refresh family for user → insert new refresh hash row → build JWT + `ResponseCookie` → return `ResponseEntity.ok(...)`.
+- [x] **Repository**: `UserRepository.findByIdForAuth`; `RefreshTokenRepository` methods for “revoke all active for user” + insert (reuse 1.3 patterns).
+- [x] **README** (AC #7) + exception handler entries for new codes only if needed.
+- [x] **Functional (endpoint) tests** (AC #10) + README subsection “Returning-user re-auth — API”.
 
 ## Dev Notes
 
@@ -67,13 +67,37 @@ Extend existing `com.pagamepobre.auth` slice from 1.2-api / 1.3-api (`Registrati
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
+No blockers. All 25 tests (13 RegistrationControllerTest + 3 RefreshControllerTest + 9 ReAuthControllerTest) passed on first run.
+
 ### Completion Notes List
 
+- Implemented `ReAuthService` with constant-time BCrypt pattern: dummy hash pre-encoded at construction time; malformed UUID, unknown user, and wrong password all run `passwordEncoder.matches` before throwing `LoginFailedException`.
+- Added `revokeAllActiveForUser(UUID, Instant)` to `RefreshTokenRepository`; re-auth revokes all prior active tokens then inserts a fresh one with a new `family_id`.
+- `RegistrationController` dispatches on `userId == null || userId.isBlank()` → first-visit (201); non-blank userId → returning-user (200). Cookie builder extracted to private helper.
+- `LoginFailedException` + `LOGIN_FAILED` ApiErrorCode + GlobalExceptionHandler entry added.
+- Updated `RegistrationControllerTest.malformed_user_id_returns_400_login_failed` (previously expected `REGISTER_USER_ID_NOT_ALLOWED`; now correctly expects `LOGIN_FAILED` since non-blank userId triggers returning-user branch).
+- `ReAuthControllerTest` covers AC #10 a/b/c/d plus blank-userId first-visit passthrough and blank-password validation.
+- README restructured into two clearly-labelled branches.
+
 ### File List
+
+- `api/src/main/java/com/pagamepobre/api/auth/exception/LoginFailedException.java` (new)
+- `api/src/main/java/com/pagamepobre/api/auth/service/ReAuthService.java` (new)
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/ReAuthControllerTest.java` (new)
+- `api/src/main/java/com/pagamepobre/api/auth/dto/ApiErrorCode.java` (modified — added LOGIN_FAILED)
+- `api/src/main/java/com/pagamepobre/api/auth/repository/RefreshTokenRepository.java` (modified — added revokeAllActiveForUser)
+- `api/src/main/java/com/pagamepobre/api/auth/controller/RegistrationController.java` (modified — dispatch + buildResponse helper)
+- `api/src/main/java/com/pagamepobre/api/config/GlobalExceptionHandler.java` (modified — LoginFailedException handler)
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/RegistrationControllerTest.java` (modified — updated malformed UUID test)
+- `api/README.md` (modified — two-branch documentation, returning-user subsection)
+
+## Change Log
+
+- 2026-05-02: Implemented returning-user branch of POST /api/v1/register — ReAuthService with constant-time BCrypt, token revocation, LOGIN_FAILED error code, 9 new functional tests, README updated.
 
 ## Story context generation
 

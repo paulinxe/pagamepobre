@@ -129,12 +129,13 @@ class RegistrationControllerTest {
     // --- Validation errors ---
 
     @Test
-    void user_id_in_body_returns_400_with_stable_code() throws Exception {
+    void malformed_user_id_returns_400_login_failed() throws Exception {
+        // "some-id" is not a UUID — triggers returning-user branch but fails UUID parse → LOGIN_FAILED
         mockMvc.perform(post("/api/v1/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"some-id\",\"password\":\"ValidPass123!\"}"))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("REGISTER_USER_ID_NOT_ALLOWED"))
+            .andExpect(jsonPath("$.code").value("LOGIN_FAILED"))
             .andExpect(jsonPath("$.message").exists())
             .andExpect(jsonPath("$.details").doesNotExist());
     }

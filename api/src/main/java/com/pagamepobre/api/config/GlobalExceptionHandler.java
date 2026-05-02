@@ -3,6 +3,7 @@ package com.pagamepobre.api.config;
 import com.pagamepobre.api.auth.dto.ApiErrorCode;
 import com.pagamepobre.api.auth.dto.ApiErrorDetail;
 import com.pagamepobre.api.auth.dto.ApiErrorResponse;
+import com.pagamepobre.api.auth.exception.LoginFailedException;
 import com.pagamepobre.api.auth.exception.RefreshTokenInvalidException;
 import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleRegisterUserIdNotAllowed(RegisterUserIdNotAllowedException ex) {
         return ResponseEntity.badRequest()
             .body(new ApiErrorResponse(ApiErrorCode.REGISTER_USER_ID_NOT_ALLOWED.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(LoginFailedException.class)
+    public ResponseEntity<ApiErrorResponse> handleLoginFailed(LoginFailedException ex) {
+        return ResponseEntity.badRequest()
+            .body(new ApiErrorResponse(ApiErrorCode.LOGIN_FAILED.name(), ex.getMessage()));
     }
 
     @ExceptionHandler(RefreshTokenInvalidException.class)
