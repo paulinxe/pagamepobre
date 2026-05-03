@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers'
 import { register, ApiError } from './api'
 import { resolveApiErrorMessage } from '../../lib/errors'
+import { Button, Input, Label } from '../../components/ui'
 import es from '../../locales/es.json'
 
 const t = es.auth.firstVisit
@@ -11,10 +12,6 @@ const help = es.auth.help
 const PASSWORD_MIN_LENGTH = 8
 const PASSWORD_MAX_LENGTH = 64
 
-/**
- * First-visit registration screen.
- * UX-DR12: visually distinct from returning-user flow (Story 1.4 "Volver a entrar").
- */
 export function RegisterScreen() {
   const { setAuth } = useAuth()
   const navigate = useNavigate()
@@ -58,12 +55,8 @@ export function RegisterScreen() {
     }
   }
 
-  const inputClass =
-    'w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[oklch(0.35_0.12_265/0.5)] disabled:opacity-50'
-
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-background via-background to-[oklch(0.35_0.12_265/0.05)] px-6 py-12">
-      {/* App header */}
+    <div className="flex flex-col items-center justify-center min-h-screen-safe bg-gradient-to-br from-background via-background to-[oklch(0.35_0.12_265/0.05)] px-6 py-12">
       <div className="text-center">
         <h1 className="text-2xl font-bold text-foreground">pagamepobre</h1>
         <p className="text-sm text-muted-foreground mt-1">Gastos justos entre amigos</p>
@@ -78,10 +71,10 @@ export function RegisterScreen() {
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
+              <Label htmlFor="password" className="mb-2">
                 {t.passwordLabel}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="password"
                 type="password"
                 autoComplete="new-password"
@@ -89,17 +82,16 @@ export function RegisterScreen() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
-                className={inputClass}
                 placeholder="••••••••"
               />
               <p className="text-xs text-muted-foreground mt-1">{t.passwordHint}</p>
             </div>
 
             <div>
-              <label htmlFor="confirm-password" className="block text-sm font-medium text-foreground mb-2">
+              <Label htmlFor="confirm-password" className="mb-2">
                 {t.confirmPasswordLabel}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="confirm-password"
                 type="password"
                 autoComplete="new-password"
@@ -107,25 +99,23 @@ export function RegisterScreen() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 disabled={loading}
-                className={inputClass}
                 placeholder="••••••••"
               />
             </div>
 
-            {/* Error region (AC #4) */}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={loading}
-              className="w-full h-14 text-base font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-[oklch(0.4_0.12_265)] transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-14 text-base"
             >
               {loading ? t.loading : t.submitButton}
-            </button>
+            </Button>
 
             <p className="text-center pt-2">
               <Link

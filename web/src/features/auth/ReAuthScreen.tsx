@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers'
 import { reauthenticate, ApiError } from './api'
 import { resolveApiErrorMessage } from '../../lib/errors'
+import { Button, Input, Label } from '../../components/ui'
 import es from '../../locales/es.json'
 
 const t = es.auth.returningUser
@@ -11,11 +12,6 @@ const help = es.auth.help
 const PASSWORD_MIN_LENGTH = 8
 const PASSWORD_MAX_LENGTH = 64
 
-/**
- * Returning-user re-authentication screen (UX-DR12).
- * Shown when userId is in localStorage but the refresh token is dead.
- * Visually and contextually distinct from RegisterScreen ("Crear tu contraseña").
- */
 export function ReAuthScreen() {
   const { userId, setAuth } = useAuth()
   const navigate = useNavigate()
@@ -59,12 +55,8 @@ export function ReAuthScreen() {
     }
   }
 
-  const inputClass =
-    'w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[oklch(0.35_0.12_265/0.5)] disabled:opacity-50'
-
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-background via-background to-[oklch(0.65_0.15_185/0.05)] px-6 py-12">
-      {/* App header */}
+    <div className="flex flex-col items-center justify-center min-h-screen-safe bg-gradient-to-br from-background via-background to-[oklch(0.65_0.15_185/0.05)] px-6 py-12">
       <div className="text-center">
         <h1 className="text-2xl font-bold text-foreground">pagamepobre</h1>
         <p className="text-sm text-muted-foreground mt-1">Gastos justos entre amigos</p>
@@ -77,10 +69,10 @@ export function ReAuthScreen() {
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
+              <Label htmlFor="password" className="mb-2">
                 {t.passwordLabel}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="password"
                 type="password"
                 autoComplete="current-password"
@@ -88,7 +80,6 @@ export function ReAuthScreen() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
-                className={inputClass}
                 placeholder="••••••••"
               />
               <p className="text-xs text-muted-foreground mt-1">{t.passwordHint}</p>
@@ -103,20 +94,19 @@ export function ReAuthScreen() {
               </Link>
             </p>
 
-            {/* Error region (AC #4) */}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={loading}
-              className="w-full h-14 text-base font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-[oklch(0.4_0.12_265)] transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-14 text-base"
             >
               {loading ? t.loading : t.submitButton}
-            </button>
+            </Button>
           </form>
         </div>
       </div>

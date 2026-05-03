@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers'
+import { Button } from '../../components/ui'
 import es from '../../locales/es.json'
 
 const h = es.auth.help
@@ -37,13 +38,14 @@ export function LossOfAccessHelpScreen() {
           <p className="text-sm text-muted-foreground leading-relaxed">{h.sectionSocialBody}</p>
         </section>
 
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={handleClearIdentityAndRegister}
-          className="mb-6 w-full min-h-[44px] px-4 py-3 text-sm font-semibold rounded-lg border border-border bg-background text-foreground hover:bg-muted/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-6 w-full"
         >
-            {h.clearIdentityButton}
-        </button>
+          {h.clearIdentityButton}
+        </Button>
 
         <Link
           to="/"

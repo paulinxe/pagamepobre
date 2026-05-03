@@ -1,4 +1,9 @@
 {
+  "shell": {
+    "title": "pagamepobre",
+    "subtitle": "Gastos justos entre amigos",
+    "homeWelcome": "Bienvenido. Pronto podrás gestionar tus grupos aquí."
+  },
   "auth": {
     "firstVisit": {
       "title": "Crear tu contraseña",

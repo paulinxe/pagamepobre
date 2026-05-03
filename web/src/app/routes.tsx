@@ -1,14 +1,20 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './providers'
+import { AppShell } from './AppShell'
 import { RegisterScreen } from '../features/auth/RegisterScreen'
 import { ReAuthScreen } from '../features/auth/ReAuthScreen'
 import { LossOfAccessHelpScreen } from '../features/auth/LossOfAccessHelpScreen'
+import es from '../locales/es.json'
+
+const t = es.shell
 
 function HomeScreen() {
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <h1 className="text-2xl font-bold text-foreground">Home</h1>
-    </div>
+    <AppShell>
+      <div className="py-8">
+        <p className="text-muted-foreground text-sm">{t.homeWelcome}</p>
+      </div>
+    </AppShell>
   )
 }
 

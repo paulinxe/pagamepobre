@@ -30,13 +30,16 @@ export default defineConfig({
         name: 'Pagamepobre',
         short_name: 'Pagamepobre',
         description: 'Divide gastos sin trackers',
+        lang: 'es',
         theme_color: '#0f172a',
         background_color: '#f8fafc',
         // standalone keeps the native app feel; documented choice over minimal-ui
         display: 'standalone',
         start_url: '/',
-        // Icons added in story 1.6 — add web/public/icons/pwa-192x192.png and pwa-512x512.png
-        icons: [],
+        icons: [
+          { src: '/icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
       },
       workbox: {
         // Precache the Vite build output (JS/CSS/static assets).

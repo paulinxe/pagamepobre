@@ -246,6 +246,55 @@ Register and re-auth handlers should use **`resolveApiErrorMessage(err)`** (not 
 ### Manual verification (AC #8 — Story 1.5-web)
 
 1. From `/`, open the loss-of-access link → help content loads without logging in.
-2. On `/session-expired`, confirm the *“¿Olvidaste tu contraseña?”* link is visible before any failed attempt and opens the help page.
+2. On `/session-expired`, confirm the *”¿Olvidaste tu contraseña?”* link is visible before any failed attempt and opens the help page.
 3. Open `/ayuda/sin-recuperacion` directly and reload → page still renders (deep link).
 4. Skim copy for harsh “you failed” framing — should read factual and neutral.
+
+---
+
+## Shell, design tokens, PWA baseline, and tracker-free bundle (Story 1.6-web)
+
+### Design system
+
+Tokens are declared in `web/src/index.css` via Tailwind v4 `@theme inline` blocks. Direction 1 palette (calm slate + teal) maps to semantic roles: `--primary`, `--accent`, `--muted`, etc. Feature code should use Tailwind semantic classes (`text-primary`, `bg-accent`) — not raw hex or oklch literals.
+
+### UI components
+
+Thin Radix-backed wrappers live in `web/src/components/ui/`. Feature code imports from `@/components/ui/*` — **never** directly from `@radix-ui/react-*` except inside that folder.
+
+| Component | Radix primitive | Notes |
+|---|---|---|
+| `Button` | `@radix-ui/react-slot` (`asChild`) | `variant`: `primary` \| `secondary` \| `ghost`; min 44×44px touch target |
+| `Input` | none | Styled `<input>` wrapper |
+| `Label` | `@radix-ui/react-label` | Accessible label with correct `htmlFor` binding |
+| `Dialog` | `@radix-ui/react-dialog` | Focus-trap + restore per Radix defaults |
+| `Sheet` | `@radix-ui/react-dialog` | Bottom-slide variant; `pb-safe` for home-indicator clearance |
+
+### AppShell
+
+`web/src/app/AppShell.tsx` wraps all authenticated routes. It provides:
+
+- A sticky `<header>` with the app title from `locales/es.json`
+- A `<main>` landmark
+- Centered column capped at `max-w-md` (~28rem) — phone-shaped on wide viewports (UX-DR1)
+- `min-h-screen-safe` (100dvh with 100vh fallback) and `pt-safe` / `pb-safe` for safe-area insets
+
+### PWA
+
+- `vite-plugin-pwa` with `registerType: 'prompt'` — users are prompted before any SW update applies, avoiding silent mid-session reloads.
+- Workbox precaches build assets (`**/*.{js,css,html,ico,png,svg,woff2}`); **no runtime caching rules** — all API calls always hit the network.
+- `navigateFallback: null` — no offline HTML shell (Epic 6 covers the offline queue).
+- Icons in `web/public/icons/` (192×192, 512×512). Replace placeholders with production artwork before shipping.
+
+### Tracker audit
+
+Production dependency tree contains **no advertising or behavioral analytics packages**. `workbox-google-analytics` appears as a transitive dep of `workbox-build` (host-only build tool) — it is never injected into the service worker and does not run client-side.
+
+### Manual verification checklist (AC #11)
+
+- [ ] **375px + 320px layout:** Resize browser to 375px and 320px — shell column centers, primary CTA not clipped.
+- [ ] **PWA install:** On Chrome Android, open app → browser menu → “Install app”. On Safari iOS → Share → Add to Home Screen. Confirm install prompt appears (requires a valid manifest + icons + HTTPS or localhost).
+- [ ] **Manifest sanity:** DevTools → Application → Manifest — no missing-icon warnings.
+- [ ] **Tracker check:** `npm ls --all | grep -iE “analytics|gtm|hotjar|segment|pixel”` — no matches in runtime deps.
+- [ ] **Safe-area padding:** On a notched device / simulator, confirm header and bottom actions don't overlap the system chrome.
+- [ ] **130% font scale:** In browser accessibility settings, increase font to 130% — CTA buttons on auth + home paths don't clip their labels.

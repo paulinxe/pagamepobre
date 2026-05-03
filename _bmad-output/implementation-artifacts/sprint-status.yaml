@@ -51,7 +51,7 @@ development_status:
   1-4-api-returning-user-password-re-authentication-no-duplicate-identity: done
   1-4-web-returning-user-password-re-authentication-no-duplicate-identity: done
   1-5-honest-loss-of-access-messaging: done
-  1-6-spanish-mobile-shell-design-tokens-pwa-baseline-and-tracker-free-bundle: ready-for-dev
+  1-6-spanish-mobile-shell-design-tokens-pwa-baseline-and-tracker-free-bundle: done
   epic-1-retrospective: optional
 
   epic-2: in-progress
