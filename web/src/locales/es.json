@@ -2,7 +2,40 @@
   "shell": {
     "title": "pagamepobre",
     "subtitle": "Gastos justos entre amigos",
-    "homeWelcome": "Bienvenido. Pronto podrás gestionar tus grupos aquí."
+    "homeWelcome": "Bienvenido. Pronto podrás gestionar tus grupos aquí.",
+    "homeCreateGroup": "Crear grupo"
+  },
+  "groups": {
+    "create": {
+      "pageTitle": "Crear grupo",
+      "backLabel": "Atrás",
+      "cardTitle": "Nuevo grupo",
+      "nameLabel": "Nombre del grupo",
+      "namePlaceholder": "p.ej. Viaje a Barcelona",
+      "nameHint": "Ej: viaje, cena, fin de semana",
+      "displayNameLabel": "Tu nombre",
+      "displayNamePlaceholder": "¿Cómo te llamas?",
+      "submit": "Crear grupo",
+      "cancel": "Cancelar",
+      "nameRequired": "El nombre no puede estar vacío",
+      "nameTooShort": "El nombre debe tener al menos 2 caracteres",
+      "nameTooLong": "El nombre no puede tener más de 50 caracteres",
+      "displayNameRequired": "Tu nombre no puede estar vacío",
+      "displayNameTooShort": "Tu nombre debe tener al menos 2 caracteres",
+      "displayNameTooLong": "Tu nombre no puede tener más de 50 caracteres",
+      "errorGeneric": "No se pudo crear el grupo. Inténtalo de nuevo.",
+      "errorNetwork": "Sin conexión. Verifica tu red.",
+      "footerNote": "Serás el creador del grupo y podrás aprobar a los miembros que se unan."
+    },
+    "hub": {
+      "back": "Inicio",
+      "membersSection": "Miembros",
+      "inviteSection": "Invitar amigos",
+      "expensesSection": "Gastos",
+      "comingSoon": "Próximamente",
+      "notFound": "Este grupo no existe o no tienes acceso.",
+      "errorLoading": "No se pudo cargar el grupo."
+    }
   },
   "auth": {
     "firstVisit": {

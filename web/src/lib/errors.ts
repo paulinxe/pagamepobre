@@ -9,6 +9,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   REFRESH_TOKEN_INVALID: 'Tu sesión ha expirado. Vuelve a entrar.',
   RATE_LIMITED: es.auth.http.rateLimited,
   TOO_MANY_REQUESTS: es.auth.http.rateLimited,
+  FORBIDDEN: es.groups.hub.notFound,
+  NOT_FOUND: es.groups.hub.notFound,
+  UNAUTHORIZED: 'Tu sesión ha expirado. Vuelve a entrar.',
 }
 
 /** Maps a stable API error code to a Spanish user-facing string. */

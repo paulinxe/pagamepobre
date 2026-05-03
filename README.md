@@ -147,6 +147,26 @@ After `docker compose --profile dev up --build`:
 2. **API health** — `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 3. **Web shell** — open http://localhost:3000 in a browser; the Vite PWA shell loads.
 
+### Web: Create group (Story 2.1)
+
+1. Open http://localhost:3000 in a browser and register a new user (or log in if already registered).
+2. Navigate to `/groups/new` — verify the create group form shows:
+   - Label "Nombre del grupo" above a text input
+   - Label "Tu nombre en el grupo" above a text input
+   - "Crear grupo" button (primary)
+   - "Cancelar" button (secondary)
+3. Fill in a group name (e.g. "Viaje a Roma") and a display name (e.g. "Paulo"), click "Crear grupo".
+4. Verify you are redirected to `/groups/:id` with the group name displayed prominently.
+5. Verify the group hub shows placeholder sections: "Invitar amigos", "Miembros", "Gastos" (each says "Próximamente").
+6. Verify the DB has a `groups` row and a `group_members` row with `status = 'approved'` and `display_name` matching your input.
+   ```bash
+   docker exec pagamepobre-db-1 psql -U postgres -d pagamepobre -c "SELECT * FROM groups;"
+   docker exec pagamepobre-db-1 psql -U postgres -d pagamepobre -c "SELECT * FROM group_members;"
+   ```
+7. Try submitting with an empty group name — verify a Spanish error is shown inline.
+8. Try submitting with a 1-character name — verify "El nombre debe tener al menos 2 caracteres" is shown.
+9. Navigate to `/groups/nonexistent-uuid` — verify you are redirected to `/` with a notification.
+
 ---
 
 ## Container image choices

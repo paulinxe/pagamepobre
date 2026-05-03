@@ -1,6 +1,6 @@
 # Story 2.1-web: Create a named group — PWA (create form + group hub shell)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -42,35 +42,19 @@ So that my friends and I have a shared ledger space in the Spanish mobile UI (FR
 
 ## Tasks / Subtasks
 
-- **Web: feature folder** — `web/src/features/groups/`
-  - `api.ts`: `createGroup(name: string): Promise<GroupResponse>` and `getGroup(id: string): Promise<GroupResponse>` — use `http.ts` with Bearer; map `ApiError` codes to Spanish strings via `locales/`
-  - `CreateGroupPage.tsx`: form, validation, submit logic, navigation
-  - `GroupHubPage.tsx`: loads group (router state or GET), shows name, placeholder sections, back nav
+- [x] **Web: feature folder** — `web/src/features/groups/`
+  - [x] `api.ts`: `createGroup(name: string): Promise<GroupResponse>` and `getGroup(id: string): Promise<GroupResponse>` — use `http.ts` with Bearer; map `ApiError` codes to Spanish strings via `locales/`
+  - [x] `CreateGroupPage.tsx`: form, validation, submit logic, navigation
+  - [x] `GroupHubPage.tsx`: loads group (router state or GET), shows name, placeholder sections, back nav
 
-- **Web: locales** (AC: #1, #2)
-  - Add to `web/src/locales/`:
-    ```
-    groups.create.pageTitle: "Crear grupo"
-    groups.create.nameLabel: "Nombre del grupo"
-    groups.create.submit: "Crear grupo"
-    groups.create.cancel: "Cancelar"
-    groups.create.nameRequired: "El nombre no puede estar vacío"
-    groups.create.nameTooShort: "El nombre debe tener al menos 2 caracteres"
-    groups.create.nameTooLong: "El nombre no puede tener más de 50 caracteres"
-    groups.create.errorGeneric: "No se pudo crear el grupo. Inténtalo de nuevo."
-    groups.hub.back: "Inicio"
-    groups.hub.membersSection: "Miembros"
-    groups.hub.inviteSection: "Invitar amigos"
-    groups.hub.expensesSection: "Gastos"
-    groups.hub.comingSoon: "Próximamente"
-    groups.hub.notFound: "Este grupo no existe o no tienes acceso."
-    ```
+- [x] **Web: locales** (AC: #1, #2)
+  - [x] Added group keys to `web/src/locales/es.json`: `groups.create.*`, `groups.hub.*` plus display name field
 
-- **Web: router update** (AC: #1, #2)
-  - In `web/src/app/routes.tsx`: add `/groups/new` → `CreateGroupPage` and `/groups/:id` → `GroupHubPage` inside the authenticated route wrapper / AppShell
+- [x] **Web: router update** (AC: #1, #2)
+  - [x] Added `/groups/new` → `CreateGroupPage` and `/groups/:id` → `GroupHubPage` inside the authenticated route wrapper
 
-- **README** (AC: #3)
-  - Add manual verification subsection under the web section
+- [x] **README** (AC: #3)
+  - [x] Added manual verification checklist under "Manual smoke verification" section
 
 ## Dev Notes
 
@@ -158,14 +142,36 @@ Do **not** build out the full group hub UI — keep it minimal. Stories 2.2–2.
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+deepseek-v4-pro (via opencode)
 
 ### Debug Log References
 
+- TypeScript check: `tsc -b --noEmit` — passes
+- ESLint: passes on all changed files
+- Vite build: successful (11 precache entries)
+- API regression: 32/32 tests pass (8 groups + 13 registration + 3 refresh + 8 reauth)
+
 ### Completion Notes List
+
+- Created `web/src/features/groups/api.ts` with `GroupResponse` type, `createGroup(token, name, displayName)`, and `getGroup(token, id)` — uses shared `request<T>` from `lib/http.ts`
+- Created `CreateGroupPage.tsx`: form with "Nombre del grupo" and "Tu nombre en el grupo" inputs, client-side validation (2-50 trimmed chars), Bearer token via `useAuth()`, navigates to `/groups/:id` with router state on 201, Spanish errors via `resolveApiErrorMessage` on failure
+- Created `GroupHubPage.tsx`: loads group from router state first (avoids GET refetch after create), falls back to `GET /api/v1/groups/:id`, displays group name prominently with "Inicio" back link, placeholder sections for Invitar amigos/Miembros/Gastos, navigates to `/` with error on 403/404
+- Added `groups.create.*` and `groups.hub.*` locale keys to `web/src/locales/es.json` plus `displayNameLabel`/`displayNameRequired`/`displayNameTooShort`/`displayNameTooLong` for the API-required display name field
+- Added `FORBIDDEN`, `NOT_FOUND`, and `UNAUTHORIZED` error code mappings to `web/src/lib/errors.ts`
+- Updated `web/src/app/routes.tsx`: added `/groups/new` and `/groups/:id` routes behind auth guard; HomeScreen now displays navigation state errors for 403/404 redirects and includes a "Crear grupo" button navigating to `/groups/new`
+- Added `shell.homeCreateGroup` locale key for the HomeScreen button
+- Added manual verification checklist to README.md under "Manual smoke verification"
 
 ### File List
 
-## Story context generation
+- `web/src/features/groups/api.ts` (new)
+- `web/src/features/groups/CreateGroupPage.tsx` (new)
+- `web/src/features/groups/GroupHubPage.tsx` (new)
+- `web/src/locales/es.json` (modified)
+- `web/src/lib/errors.ts` (modified)
+- `web/src/app/routes.tsx` (modified)
+- `README.md` (modified)
 
-Split from Epic 2 Story 2.1 — PWA slice only; `ready-for-dev`.
+## Change Log
+
+- 2026-05-03: Initial implementation of Story 2.1-web (Create a named group — PWA). Added groups feature folder, locale keys, router entries, error mappings, README verification checklist, and HomeScreen "Crear grupo" button. Build and all 32 API regression tests pass.
