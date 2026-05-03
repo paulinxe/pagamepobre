@@ -1,6 +1,6 @@
 # Story 2.1-api: Create a named group — API (`POST` / `GET` groups)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -36,52 +36,52 @@ So that clients can create a shared ledger space and fetch group metadata with c
 
 ## Tasks / Subtasks
 
-- **Flyway: V2__create_groups_and_members.sql** (AC: #1)
-  - Create `groups` table (see Schema section in Dev Notes)
-  - Create `group_members` table (see Schema section in Dev Notes)
-  - Add index `idx_group_members_user_id` on `group_members(user_id)` — Story 2.2 needs it for `GET /groups`
-  - Add index `idx_group_members_group_id` on `group_members(group_id)` — Story 2.5/2.6 needs it
-- **API models** (AC: #1)
-  - `model/Group.java` (Java record): `UUID id`, `String name`, `Instant createdAt`
-  - `model/GroupMember.java` (Java record): `UUID id`, `UUID groupId`, `UUID userId`, `String status`, `String displayName`, `Instant joinedAt`
-- **API repository** (AC: #1, #6)
-  - `repository/GroupRepository.java`:
-    - `create(Group group) → void` — `INSERT INTO groups ... RETURNING id, name, created_at`
-    - `addMember(GroupMember member) → void`
-    - `findById(UUID groupId) → Optional<Group>`
-    - `isMember(UUID groupId, UUID userId) → boolean` — used by authorization check in AC#6
-- **API service** (AC: #1, #2, #6)
-  - `service/CreateGroup.java`:
-    - `create(CreateGroupRequest request, UUID creatorUserId) → GroupResponse` — `@Transactional`: trim name, validate length as secondary guard, build `Group` and `GroupMember` records, call `groupRepository.create(group)` and `groupRepository.addMember(member)` in same TX
-  - `service/GetGroup.java`:
-    - `get(UUID groupId, UUID requesterId) → GroupResponse` — checks membership, throws `AccessDeniedException` if not member, `NotFoundException` if not found
-- **API DTOs** (AC: #1, #2, #5)
-  - `dto/CreateGroupRequest.java`: `@NotBlank`, `@Size(min = 2, max = 50)` on `name` field; `@NotBlank`, `@Size(min = 2, max = 50)` on `displayName` field (the creator's own display name in the group)
-  - `dto/GroupResponse.java`: `String id` (UUID as string), `String name`, `String createdAt` (ISO-8601)
-- **API controller** (AC: #1, #3, #4, #5, #6)
-  - `controller/GroupController.java`:
-    - `POST /api/v1/groups` — `@Valid @RequestBody CreateGroupRequest`, resolve `userId` from the **JWT subject** (`SecurityContextHolder.getContext().getAuthentication().getName()` → `UUID.fromString`, as set by the JWT filter in Epic 1) — **never** from the request body — then call `createGroup.execute(request, userId)`, return `ResponseEntity.status(201).body(...)`
-    - `GET /api/v1/groups/{groupId}` — resolve `requesterId` from the JWT subject the same way, call `getGroup.execute(groupId, requesterId)`, return `200 GroupResponse` or mapped error
-- **API exception handler — verify existing** (AC: #2, #3)
-  - Check `config/GlobalExceptionHandler.java` from Epic 1 already handles:
-    - `MethodArgumentNotValidException` → `400 VALIDATION_ERROR` with field details array
-    - Auth failures → `401 UNAUTHORIZED`
-    - If `AccessDeniedException` not yet mapped → add `403 FORBIDDEN` case
-    - If `NotFoundException` (custom) not yet mapped → add `404 NOT_FOUND` case
-  - **Do not** create a duplicate exception handler class
-- **API README** (AC: #5)
-  - Document `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}`
-- **README** (AC: #2)
-  - Document name constraints and example `curl` / manual API checks (coordinate wording with **2.1-web** README checklist)
-- **API functional (endpoint) tests** (AC: #1, #2, #3, #6)
-  - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow Epic 1 endpoint test pattern):
-    1. POST valid name → 201, `groups` + `group_members` rows exist
-    2. POST blank name → 400 VALIDATION_ERROR
-    3. POST 1-char name → 400
-    4. POST 51-char name → 400
-    5. POST without Bearer → 401
-    6. GET `/groups/:id` as creator → 200
-    7. GET `/groups/:id` with different authenticated user (not a member) → 403
+- [x] **Flyway: V2__create_groups_and_members.sql** (AC: #1)
+  - [x] Create `groups` table (see Schema section in Dev Notes)
+  - [x] Create `group_members` table (see Schema section in Dev Notes)
+  - [x] Add index `idx_group_members_user_id` on `group_members(user_id)` — Story 2.2 needs it for `GET /groups`
+  - [x] Add index `idx_group_members_group_id` on `group_members(group_id)` — Story 2.5/2.6 needs it
+- [x] **API models** (AC: #1)
+  - [x] `model/Group.java` (Java record): `UUID id`, `String name`, `Instant createdAt`
+  - [x] `model/GroupMember.java` (Java record): `UUID id`, `UUID groupId`, `UUID userId`, `String status`, `String displayName`, `Instant joinedAt`
+- [x] **API repository** (AC: #1, #6)
+  - [x] `repository/GroupRepository.java`:
+    - [x] `create(Group group) → void` — `INSERT INTO groups ... RETURNING id, name, created_at`
+    - [x] `addMember(GroupMember member) → void`
+    - [x] `findById(UUID groupId) → Optional<Group>`
+    - [x] `isMember(UUID groupId, UUID userId) → boolean` — used by authorization check in AC#6
+- [x] **API service** (AC: #1, #2, #6)
+  - [x] `service/CreateGroup.java`:
+    - [x] `create(CreateGroupRequest request, UUID creatorUserId) → GroupResponse` — `@Transactional`: trim name, validate length as secondary guard, build `Group` and `GroupMember` records, call `groupRepository.create(group)` and `groupRepository.addMember(member)` in same TX
+  - [x] `service/GetGroup.java`:
+    - [x] `get(UUID groupId, UUID requesterId) → GroupResponse` — checks membership, throws `AccessDeniedException` if not member, `NotFoundException` if not found
+- [x] **API DTOs** (AC: #1, #2, #5)
+  - [x] `dto/CreateGroupRequest.java`: `@NotBlank`, `@Size(min = 2, max = 50)` on `name` field; `@NotBlank`, `@Size(min = 2, max = 50)` on `displayName` field (the creator's own display name in the group)
+  - [x] `dto/GroupResponse.java`: `String id` (UUID as string), `String name`, `String createdAt` (ISO-8601)
+- [x] **API controller** (AC: #1, #3, #4, #5, #6)
+  - [x] `controller/GroupController.java`:
+    - [x] `POST /api/v1/groups` — `@Valid @RequestBody CreateGroupRequest`, resolve `userId` from the **JWT subject** (`SecurityContextHolder.getContext().getAuthentication().getName()` → `UUID.fromString`, as set by the JWT filter in Epic 1) — **never** from the request body — then call `createGroup.execute(request, userId)`, return `ResponseEntity.status(201).body(...)`
+    - [x] `GET /api/v1/groups/{groupId}` — resolve `requesterId` from the JWT subject the same way, call `getGroup.execute(groupId, requesterId)`, return `200 GroupResponse` or mapped error
+- [x] **API exception handler — verify existing** (AC: #2, #3)
+  - [x] Check `config/GlobalExceptionHandler.java` from Epic 1 already handles:
+    - [x] `MethodArgumentNotValidException` → `400 VALIDATION_ERROR` with field details array
+    - [x] Auth failures → `401 UNAUTHORIZED`
+    - [x] If `AccessDeniedException` not yet mapped → add `403 FORBIDDEN` case
+    - [x] If `NotFoundException` (custom) not yet mapped → add `404 NOT_FOUND` case
+  - [x] **Do not** create a duplicate exception handler class
+- [x] **API README** (AC: #5)
+  - [x] Document `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}`
+- [x] **README** (AC: #2)
+  - [x] Document name constraints and example `curl` / manual API checks (coordinate wording with **2.1-web** README checklist)
+- [x] **API functional (endpoint) tests** (AC: #1, #2, #3, #6)
+  - [x] Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow Epic 1 endpoint test pattern):
+    1. [x] POST valid name → 201, `groups` + `group_members` rows exist
+    2. [x] POST blank name → 400 VALIDATION_ERROR
+    3. [x] POST 1-char name → 400
+    4. [x] POST 51-char name → 400
+    5. [x] POST without Bearer → 401
+    6. [x] GET `/groups/:id` as creator → 200
+    7. [x] GET `/groups/:id` with different authenticated user (not a member) → 403
 
 ## Dev Notes
 
@@ -165,13 +165,47 @@ This 403-before-404 pattern applies to **all** group-scoped endpoints throughout
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
+- Flyway does not auto-migrate in this project's test context — migrations run via `mvn flyway:migrate` inside the container. Applied V2 that way before running tests.
+- `group_members.user_id → users.id` FK required updating Epic 1 auth test truncations to include `group_members, groups` in the right FK order.
+- UUIDs for primary keys generated by the Java app (not DB default); `PRIMARY KEY` columns have no `DEFAULT gen_random_uuid()`.
+- `AccessDeniedException` from `org.springframework.security.access` is caught by `@ExceptionHandler` in `@RestControllerAdvice` before Spring Security's `ExceptionTranslationFilter` handles it — 403 mapping works correctly.
+
 ### Completion Notes List
 
+- Implemented full `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}` stack: Flyway V2, models, repository, services, DTOs, controller.
+- `GlobalExceptionHandler` extended with `AccessDeniedException → 403 FORBIDDEN` and `NotFoundException → 404 NOT_FOUND`; `ApiErrorCode.FORBIDDEN` added.
+- Shared exception `com.pagamepobre.api.exception.NotFoundException` created (reusable by future features).
+- 403-before-404 pattern established in `GetGroup.execute` — non-members (including non-existent group IDs) always get 403.
+- All 32 tests pass (8 new group tests + 24 existing auth tests).
+
 ### File List
+
+- `api/src/main/resources/db/migration/V2__create_groups_and_members.sql`
+- `api/src/main/java/com/pagamepobre/api/group/model/Group.java`
+- `api/src/main/java/com/pagamepobre/api/group/model/GroupMember.java`
+- `api/src/main/java/com/pagamepobre/api/group/repository/GroupRepository.java`
+- `api/src/main/java/com/pagamepobre/api/group/dto/CreateGroupRequest.java`
+- `api/src/main/java/com/pagamepobre/api/group/dto/GroupResponse.java`
+- `api/src/main/java/com/pagamepobre/api/group/service/CreateGroup.java`
+- `api/src/main/java/com/pagamepobre/api/group/service/GetGroup.java`
+- `api/src/main/java/com/pagamepobre/api/group/controller/GroupController.java`
+- `api/src/main/java/com/pagamepobre/api/exception/NotFoundException.java`
+- `api/src/main/java/com/pagamepobre/api/config/GlobalExceptionHandler.java` (modified)
+- `api/src/main/java/com/pagamepobre/api/auth/dto/ApiErrorCode.java` (modified — added FORBIDDEN)
+- `api/src/test/java/com/pagamepobre/api/functional/group/controller/GroupControllerTest.java`
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/RegistrationControllerTest.java` (modified — truncation)
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/RefreshControllerTest.java` (modified — truncation)
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/ReAuthControllerTest.java` (modified — truncation)
+- `api/README.md` (modified — Groups section added)
+- `README.md` (modified — Group name rules section added)
+
+### Change Log
+
+- 2026-05-03: Implemented story 2-1-api — groups + group_members schema, full CRUD layer, exception handler extensions, 8 endpoint tests, README documentation.
 
 ## Story context generation
 

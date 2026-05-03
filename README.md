@@ -118,6 +118,27 @@ The web runtime image serves static assets on port **8080** via
 
 ---
 
+## Group name rules (product decision — do not deviate)
+
+- Whitespace is trimmed before validation and before persisting.
+- Trimmed length: **2–50 characters**.
+- Allowed characters: any printable Unicode — letters, digits, spaces, punctuation. This covers Spanish ñ, accents, and emoji naturally.
+- Violating these constraints returns `400 VALIDATION_ERROR` from the API; the web form mirrors the same rules client-side.
+
+Manual API check (requires a registered access token):
+
+```bash
+# Create a group
+curl -i -X POST http://localhost:8080/api/v1/groups \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Viaje a Roma","displayName":"Paulo"}'
+
+# Fetch the group (201 response contains the id)
+curl -i http://localhost:8080/api/v1/groups/<group-uuid> \
+  -H "Authorization: Bearer <access_token>"
+```
+
 ## Manual smoke verification
 
 After `docker compose --profile dev up --build`:

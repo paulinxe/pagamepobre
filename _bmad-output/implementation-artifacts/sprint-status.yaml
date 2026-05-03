@@ -55,7 +55,7 @@ development_status:
   epic-1-retrospective: optional
 
   epic-2: in-progress
-  2-1-api-create-a-named-group: ready-for-dev
+  2-1-api-create-a-named-group: done
   2-1-web-create-a-named-group: ready-for-dev
   2-2-api-home-group-list-and-empty-state-entry-points: ready-for-dev
   2-2-web-home-group-list-and-empty-state-entry-points: ready-for-dev

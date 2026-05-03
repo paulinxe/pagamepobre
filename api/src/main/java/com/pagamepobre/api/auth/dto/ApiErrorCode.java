@@ -6,5 +6,6 @@ public enum ApiErrorCode {
     LOGIN_FAILED,
     REFRESH_TOKEN_INVALID,
     UNAUTHORIZED,
+    FORBIDDEN,
     NOT_FOUND
 }

@@ -38,7 +38,7 @@ class RegistrationControllerTest {
     @BeforeEach
     void truncateTables() {
         // refresh_tokens references users — truncate child first
-        jdbcTemplate.execute("TRUNCATE TABLE refresh_tokens, users");
+        jdbcTemplate.execute("TRUNCATE TABLE group_members, refresh_tokens, groups, users");
     }
 
     // --- Happy path ---

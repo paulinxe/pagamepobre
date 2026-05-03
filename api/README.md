@@ -275,6 +275,63 @@ Run all tests inside the API container:
 docker exec pagamepobre-api-1 mvn -f /workspace/pom.xml test
 ```
 
+## Groups — `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}`
+
+Requires a valid Bearer access token on all requests.
+
+### Create a group — `POST /api/v1/groups`
+
+Request body:
+
+```json
+{
+  "name": "Viaje a Roma",
+  "displayName": "Paulo"
+}
+```
+
+- `name` — group display name. Trimmed before validation. Trimmed length must be 2–50 characters. Any printable Unicode is allowed (letters, digits, spaces, punctuation, accented characters, ñ, etc.).
+- `displayName` — the creator's own display name within this group. Same 2–50 character constraints. Stored in `group_members`.
+
+Responses:
+
+| Status | Body |
+|--------|------|
+| `201 Created` | `{ "id": "<uuid>", "name": "<trimmed name>", "createdAt": "<ISO-8601 UTC>" }` |
+| `400 Bad Request` | `{ "code": "VALIDATION_ERROR", "message": "...", "details": [{ "field": "name", "message": "..." }] }` |
+| `401 Unauthorized` | `{ "code": "UNAUTHORIZED", "message": "..." }` |
+
+The creator is automatically added to `group_members` with `status = "approved"` and the provided `displayName`.
+
+Example:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/groups \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Viaje a Roma","displayName":"Paulo"}'
+```
+
+### Get group — `GET /api/v1/groups/{groupId}`
+
+Returns group metadata for approved members.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Requester is an approved member — body: `{ "id", "name", "createdAt" }` |
+| `401 Unauthorized` | No valid Bearer token |
+| `403 Forbidden` | Authenticated but not a member (also applies when the group ID does not exist — prevents enumeration) |
+| `404 Not Found` | Requester is a member but the group no longer exists |
+
+Example:
+
+```bash
+curl -i http://localhost:8080/api/v1/groups/<group-uuid> \
+  -H "Authorization: Bearer <access_token>"
+```
+
 ## API versioning
 
 All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

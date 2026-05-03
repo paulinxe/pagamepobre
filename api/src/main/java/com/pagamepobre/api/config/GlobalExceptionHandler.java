@@ -6,8 +6,10 @@ import com.pagamepobre.api.auth.dto.ApiErrorResponse;
 import com.pagamepobre.api.auth.exception.LoginFailedException;
 import com.pagamepobre.api.auth.exception.RefreshTokenInvalidException;
 import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
+import com.pagamepobre.api.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -50,5 +52,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleMissingRefreshCookie() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .body(new ApiErrorResponse(ApiErrorCode.REFRESH_TOKEN_INVALID.name(), "Refresh token is invalid, expired, or revoked"));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body(new ApiErrorResponse(ApiErrorCode.FORBIDDEN.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleNotFound(NotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(new ApiErrorResponse(ApiErrorCode.NOT_FOUND.name(), ex.getMessage()));
     }
 }

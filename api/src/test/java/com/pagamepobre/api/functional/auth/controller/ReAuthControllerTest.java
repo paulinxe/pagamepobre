@@ -33,7 +33,7 @@ class ReAuthControllerTest {
 
     @BeforeEach
     void truncateTables() {
-        jdbcTemplate.execute("TRUNCATE TABLE refresh_tokens, users");
+        jdbcTemplate.execute("TRUNCATE TABLE group_members, refresh_tokens, groups, users");
     }
 
     // AC #10(a): register new user → re-auth with same credentials → 200, same userId,
