@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft, Share2, Plus, QrCode } from 'lucide-react'
 import { useAuth } from '../../app/providers'
-import { AppShell } from '../../app/AppShell'
 import { getGroup, ApiError, type GroupResponse } from './api'
+import { InviteShareActions } from './InviteShareActions'
+import { Button } from '../../components/ui/Button'
+import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
 
 const t = es.groups.hub
@@ -13,6 +15,7 @@ export function GroupHubPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { accessToken } = useAuth()
+  const showToast = useToast()
 
   const stateGroup = (location.state as { group: GroupResponse } | null)?.group ?? null
 
@@ -50,56 +53,101 @@ export function GroupHubPage() {
 
   if (loading) {
     return (
-      <AppShell>
-        <main className="py-8 flex items-center justify-center">
-          <p className="text-muted-foreground text-sm">…</p>
-        </main>
-      </AppShell>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground text-sm">…</p>
+      </div>
     )
   }
 
   if (error) {
     return (
-      <AppShell>
-        <main className="py-8">
-          <p className="text-sm text-destructive" role="alert">{error}</p>
-        </main>
-      </AppShell>
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <p className="text-sm text-destructive" role="alert">{error}</p>
+      </div>
     )
   }
 
-  if (!group) {
-    return null
-  }
+  if (!group) return null
 
   return (
-    <AppShell>
-      <main>
-        <header className="pt-4 pb-3">
+    <div className="min-h-screen bg-background flex flex-col items-center">
+
+      {/* Sticky top header */}
+      <header className="sticky top-0 w-full max-w-md bg-white border-b border-border z-10 pt-safe">
+        <div className="flex items-center px-4 py-3 gap-2">
           <button
             onClick={() => navigate('/')}
-            className="text-sm text-primary hover:underline mb-2 flex items-center gap-1"
+            aria-label={t.back}
+            className="p-1 -ml-1 text-foreground"
           >
-            <ArrowLeft className="w-4 h-4" /> {t.back}
+            <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-xl font-bold text-foreground">{group.name}</h1>
-        </header>
+          <h1 className="flex-1 text-center text-base text-lg font-semibold text-foreground pr-6">
+            {group.name}
+          </h1>
+        </div>
+      </header>
 
-        <section aria-label={t.inviteSection} className="py-4 border-t border-border">
-          <h2 className="text-base font-semibold text-foreground">{t.inviteSection}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{t.comingSoon}</p>
+      {/* Main content */}
+      <main className="flex-1 w-full max-w-md px-4 pb-48">
+
+        <section aria-label={t.expensesSection} className="py-4 border-b border-border">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+            {t.expensesSection}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
         </section>
 
-        <section aria-label={t.membersSection} className="py-4 border-t border-border">
-          <h2 className="text-base font-semibold text-foreground">{t.membersSection}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{t.comingSoon}</p>
+        <section aria-label={t.whoOwesSection} className="py-4 border-b border-border">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+            {t.whoOwesSection}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
         </section>
 
-        <section aria-label={t.expensesSection} className="py-4 border-t border-border">
-          <h2 className="text-base font-semibold text-foreground">{t.expensesSection}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{t.comingSoon}</p>
-        </section>
       </main>
-    </AppShell>
+
+      {/* Sticky bottom action bar */}
+      <div className="fixed bottom-0 inset-x-0 flex justify-center bg-white border-t border-border pb-safe">
+        <div className="w-full max-w-md px-4 pt-3 pb-3 flex flex-col gap-2">
+
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1 gap-2"
+              onClick={() => showToast(t.comingSoon)}
+            >
+              <Share2 className="w-4 h-4 shrink-0" />
+              {t.shareExpenses}
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1 gap-2"
+              onClick={() => showToast(t.comingSoon)}
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              {t.addExpense}
+            </Button>
+          </div>
+
+          <section aria-label={t.inviteSection}>
+            <InviteShareActions groupId={id!} />
+          </section>
+
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full gap-2"
+            onClick={() => showToast(t.comingSoon)}
+          >
+            <QrCode className="w-4 h-4 shrink-0" />
+            {t.verQr}
+          </Button>
+
+        </div>
+      </div>
+
+    </div>
   )
 }

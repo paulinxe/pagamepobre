@@ -35,3 +35,13 @@ export async function getGroup(
     token,
   })
 }
+
+export async function postInvite(
+  token: string,
+  groupId: string,
+): Promise<{ token: string }> {
+  return request<{ token: string }>(`/api/v1/groups/${groupId}/invites`, {
+    method: 'POST',
+    token,
+  })
+}

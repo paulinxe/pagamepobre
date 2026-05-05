@@ -1,6 +1,6 @@
 # Story 2.3-web: Invitation artifact — PWA (`InviteShareActions` on group hub)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -39,21 +39,21 @@ So that I can paste it in chat and friends can request to join (FR6; UX-DR7 part
 
 ## Tasks / Subtasks
 
-- **Web: `postInvite` API function** (AC: #4)
+- [x] **Web: `postInvite` API function** (AC: #4)
   - In `web/src/features/groups/api.ts`: add `postInvite(groupId: string): Promise<{ token: string }>`
   - Uses `apiFetch` from `http.ts` with `method: 'POST'`
   - Endpoint: `POST /api/v1/groups/{groupId}/invites`
   - Maps `ApiError` codes (especially `403`) to Spanish strings; `403` should never be seen if the UI guards correctly, but handle defensively
 
-- **Web: Toast UI wrapper** (AC: #2)
+- [x] **Web: Toast UI wrapper** (AC: #2)
   - `web/src/components/ui/Toast.tsx`: wrap Radix UI Toast primitives (`@radix-ui/react-toast`)
   - Expose: `useToast()` hook + `<Toaster />` provider component
   - Props: `{ message: string; duration?: number }` (default ~2500ms)
   - Render with `role="status"` and `aria-live="polite"` (per UX-DR7, UX-DR11 clipboard confirmation)
   - Direction 1 styling: muted teal accent for success, no color-alone reliance
-  - Add `<Toaster />` to `web/src/app/providers.tsx` (or `App.tsx`) so it's globally available
+  - Add `<Toaster />` to `web/src/main.tsx` so it's globally available
 
-- **Web: `InviteShareActions` component** (AC: #1–#4)
+- [x] **Web: `InviteShareActions` component** (AC: #1–#4)
   - `web/src/features/groups/InviteShareActions.tsx`
   - Props: `{ groupId: string }`
   - Internal state: `{ inviteUrl: string | null; copying: boolean; showFallback: boolean }`
@@ -66,38 +66,17 @@ So that I can paste it in chat and friends can request to join (FR6; UX-DR7 part
   - Button style: secondary/outline (not primary — the section-level primary on the hub is reserved for "Añadir gasto" in Story 3.1)
   - Accessibility: `aria-label="Copiar enlace de invitación"` on button; `aria-live="polite"` on copy status; focus restored to "Copiar enlace" button when fallback sheet closes
 
-- **Web: update `GroupHubPage`** (AC: #1, #5)
+- [x] **Web: update `GroupHubPage`** (AC: #1, #5)
   - `web/src/features/groups/GroupHubPage.tsx`
-  - Replace the invite placeholder section:
-    ```tsx
-    {/* Before (2.1-web placeholder): */}
-    <section aria-label={t('groups.hub.inviteSection')}>
-      <p>{t('groups.hub.comingSoon')}</p>
-    </section>
-    
-    {/* After (2.3-web): */}
-    <section aria-label={t('groups.hub.inviteSection')}>
-      <InviteShareActions groupId={id} />
-    </section>
-    ```
+  - Replaced the invite placeholder section with `<InviteShareActions groupId={id!} />`
   - All approved members see `InviteShareActions` — no membership-role guard needed in the component or page.
 
-- **Web: locales** (AC: #1–#3, #6)
-  - Add to `web/src/locales/`:
-    ```
-    groups.invite.copy: "Copiar enlace"
-    groups.invite.copied: "Enlace copiado"
-    groups.invite.loading: "Obteniendo enlace…"
-    groups.invite.error: "No se pudo obtener el enlace."
-    groups.invite.fallbackTitle: "Enlace de invitación"
-    groups.invite.fallbackInstructions: "Copia el enlace manualmente:"
-    groups.invite.retryButton: "Intentar de nuevo"
-    groups.invite.close: "Cerrar"
-    ```
-  - The key `groups.hub.inviteSection` and `groups.hub.comingSoon` already exist from 2.1-web — keep them; only the render condition changes.
+- [x] **Web: locales** (AC: #1–#3, #6)
+  - Added to `web/src/locales/es.json` under `groups.invite.*`
+  - The key `groups.hub.inviteSection` and `groups.hub.comingSoon` kept from 2.1-web
 
-- **README** (AC: #6)
-  - Add manual verification subsection under the web section (items a–c from AC #6)
+- [x] **README** (AC: #6)
+  - Added manual verification subsection to `web/README.md` (items a–g)
 
 ## Dev Notes
 
@@ -238,13 +217,38 @@ Add `<Toaster />` to `web/src/app/providers.tsx` (or the AppShell root) so toast
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
+None — implementation was straightforward.
+
 ### Completion Notes List
 
+- Installed `@radix-ui/react-toast@1.2.15` (new dependency, justified by Toast requirement).
+- `postInvite` follows the same `request()` pattern as all other API functions in `groups/api.ts`; takes `token` as first arg consistent with `getGroup` / `createGroup`.
+- `Toaster` wraps the full React tree in `main.tsx` (outermost, above `AuthProvider`) so `useToast()` works on all routes including unauthenticated ones.
+- Fallback Sheet uses existing `Sheet` / `SheetContent` / `SheetTitle` / `SheetDescription` wrappers from 2.2-web — no new primitives needed.
+- Focus is restored to the "Copiar enlace" button when the fallback sheet closes via `copyButtonRef`.
+- GroupHubPage invite section heading removed as per story spec (just `<InviteShareActions>` inside the section, no `<h2>`).
+- Locale key `groups.invite.copyAriaLabel` added (not in original spec but needed for accessibility).
+
 ### File List
+
+- `web/package.json` — added `@radix-ui/react-toast`
+- `web/package-lock.json` — updated lockfile
+- `web/src/features/groups/api.ts` — added `postInvite`
+- `web/src/components/ui/Toast.tsx` — new: `useToast()` hook + `Toaster` provider
+- `web/src/components/ui/index.ts` — exported `useToast`, `Toaster`
+- `web/src/main.tsx` — wrapped tree with `<Toaster>`
+- `web/src/features/groups/InviteShareActions.tsx` — new component
+- `web/src/features/groups/GroupHubPage.tsx` — replaced invite placeholder with `<InviteShareActions>`
+- `web/src/locales/es.json` — added `groups.invite.*` keys
+- `web/README.md` — added Story 2.3-web manual verification section
+
+## Change Log
+
+- 2026-05-05: Initial implementation of Story 2.3-web — `InviteShareActions` component, Toast UI wrapper, `postInvite` API function, locale keys, README verification checklist.
 
 ## Story context generation
 

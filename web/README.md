@@ -319,3 +319,19 @@ The home route (`/`) fetches the user's groups on mount and renders either `Empt
 3. Authenticated user with at least one group sees `GroupList` with group names.
 4. Tapping a `GroupListItem` navigates to `/groups/:id`.
 5. The secondary **"Unirse a otro grupo"** affordance is visible when groups exist.
+
+---
+
+## Shareable invite link — `InviteShareActions` (Story 2.3-web)
+
+An approved group member can copy a shareable invite link directly from the group hub.
+
+### Manual verification checklist (AC #6)
+
+- [ ] **(a) Invite button visible:** Log in as an approved member → open any group (`/groups/:id`) → the **"Copiar enlace"** button is visible in the invite section.
+- [ ] **(b) Copy to clipboard:** Tap **"Copiar enlace"** → open any text field and paste → the pasted text reads `http://localhost:5173/join/{token}` (token is a UUID or similar string from the API).
+- [ ] **(c) Toast confirmation:** After copying, a **"Enlace copiado"** toast appears at the bottom of the screen and disappears automatically (~2.5 s). No manual dismissal needed.
+- [ ] **(d) Lazy fetch:** Open group hub → confirm no `POST /api/v1/groups/{id}/invites` request fires on page load (check DevTools Network). The request fires only on the first tap of the button.
+- [ ] **(e) Caching:** Tap **"Copiar enlace"** a second time in the same session → confirm only **one** `POST /invites` request was made total (token is reused from first tap).
+- [ ] **(f) Fallback sheet (simulate):** In DevTools → Application → Permissions → Clipboard → set to **Blocked**, then tap **"Copiar enlace"** → a bottom sheet opens showing the full invite URL as selectable text with **"Intentar de nuevo"** and **"Cerrar"** buttons.
+- [ ] **(g) 403 / 404 redirect still works:** Navigate to a group ID that doesn't exist or you don't belong to → app redirects to home with the Spanish "no access" error message (regression check from 2.1-web).

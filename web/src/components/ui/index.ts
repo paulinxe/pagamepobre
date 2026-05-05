@@ -20,3 +20,4 @@ export {
   SheetTitle,
   SheetDescription,
 } from './Sheet'
+export { useToast, Toaster } from './Toast'
