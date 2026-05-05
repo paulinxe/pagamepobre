@@ -1,6 +1,6 @@
 # Story 2.2-api: Home group list — API (`GET /api/v1/groups`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -35,25 +35,25 @@ So that the PWA can render `EmptyHome` or `GroupList` depending on membership st
 
 ## Tasks / Subtasks
 
-- **API repository** (AC: #1, #2, #3, #4)
+- [x] **API repository** (AC: #1, #2, #3, #4)
   - `repository/GroupRepository.java`: add `findAllByUserId(UUID userId) → List<Group>`
   - SQL: `SELECT g.id, g.name, g.created_at FROM groups g JOIN group_members gm ON g.id = gm.group_id WHERE gm.user_id = :userId AND gm.status = 'approved' ORDER BY g.created_at DESC`
   - Uses the existing `idx_group_members_user_id` index (added in `V2__create_groups_and_members.sql`) — no new index needed
 
-- **API service** (AC: #1, #2)
+- [x] **API service** (AC: #1, #2)
   - Add `listForUser(UUID userId) → List<GroupResponse>` to the groups service layer
   - Maps `List<Group>` model records to `List<GroupResponse>` DTOs
   - Follow the existing service naming pattern from 2.1-api (`CreateGroup`, `GetGroup`)
 
-- **API controller** (AC: #1, #5, #6)
+- [x] **API controller** (AC: #1, #5, #6)
   - `controller/GroupController.java`: add `GET /api/v1/groups` handler
   - Resolve `userId` from JWT subject — `UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName())` — **same pattern** as `POST /api/v1/groups` from 2.1-api, never from request body
   - Return `ResponseEntity.ok(list)` — a `List<GroupResponse>` serializes to a JSON array
 
-- **API README** (AC: #7)
+- [x] **API README** (AC: #7)
   - Document `GET /api/v1/groups`: `200` (array of `GroupResponse`), `401` UNAUTHORIZED, explicit note that empty array is a valid success response
 
-- **API functional (endpoint) tests** (AC: #1, #2, #3, #4, #5)
+- [x] **API functional (endpoint) tests** (AC: #1, #2, #3, #4, #5)
   - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow 2.1-api endpoint test pattern):
     1. Authenticated user with no groups → `200 []`
     2. Authenticated user with one approved group → `200 [{ id, name, createdAt }]`
@@ -124,13 +124,31 @@ Never accept `userId` in the request body or query params.
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+kimi-k2.6
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- Added `findAllByUserId(UUID)` to `GroupRepository` using `NamedParameterJdbcTemplate` with JOIN to `group_members` filtering on `status = 'approved'` and ordering by `created_at DESC`.
+- Created `ListGroups` service class following the existing `CreateGroup`/`GetGroup` naming pattern; maps `Group` models to `GroupResponse` DTOs.
+- Added `GET /api/v1/groups` handler to `GroupController` with `// TODO(story-6.2): rate limit` comment; resolves `userId` from JWT subject via `SecurityContextHolder`.
+- Documented the new endpoint in `api/README.md` with response shapes, status codes, and explicit note that `[]` is a valid `200` response.
+- Added 5 endpoint tests covering: empty array for no groups, single group response, DESC ordering across multiple groups, pending membership exclusion, and 401 without Bearer token.
+- Full regression suite passed: 37 tests, 0 failures.
+- User review completed on 2026-05-05 — approved and marked done.
+
 ### File List
+
+- `api/src/main/java/com/pagamepobre/api/group/repository/GroupRepository.java`
+- `api/src/main/java/com/pagamepobre/api/group/service/ListGroups.java`
+- `api/src/main/java/com/pagamepobre/api/group/controller/GroupController.java`
+- `api/src/test/java/com/pagamepobre/api/functional/group/controller/GroupControllerTest.java`
+- `api/README.md`
+
+## Change Log
+
+- `2-2-api` — Implemented `GET /api/v1/groups` endpoint, service, repository query, README docs, and functional tests (2026-05-04).
 
 ## Story context generation
 

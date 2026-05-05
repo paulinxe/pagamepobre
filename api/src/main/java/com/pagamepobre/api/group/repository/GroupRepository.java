@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -70,5 +71,23 @@ public class GroupRepository {
                 .addValue("userId", userId),
             Integer.class);
         return count != null && count > 0;
+    }
+
+    public List<Group> findAllByUserId(UUID userId) {
+        return jdbc.query(
+            """
+                SELECT g.id, g.name, g.created_at
+                FROM groups g
+                JOIN group_members gm ON g.id = gm.group_id
+                WHERE gm.user_id = :userId
+                  AND gm.status = 'approved'
+                ORDER BY g.created_at DESC
+                """,
+            new MapSqlParameterSource("userId", userId),
+            (rs, n) -> new Group(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getTimestamp("created_at").toInstant()
+            ));
     }
 }

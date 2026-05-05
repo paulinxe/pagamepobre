@@ -275,7 +275,7 @@ Run all tests inside the API container:
 docker exec pagamepobre-api-1 mvn -f /workspace/pom.xml test
 ```
 
-## Groups — `POST /api/v1/groups` and `GET /api/v1/groups/{groupId}`
+## Groups — `POST /api/v1/groups`, `GET /api/v1/groups`, and `GET /api/v1/groups/{groupId}`
 
 Requires a valid Bearer access token on all requests.
 
@@ -310,6 +310,24 @@ curl -i -X POST http://localhost:8080/api/v1/groups \
   -H "Authorization: Bearer <access_token>" \
   -H "Content-Type: application/json" \
   -d '{"name":"Viaje a Roma","displayName":"Paulo"}'
+```
+
+### List groups — `GET /api/v1/groups`
+
+Returns all groups where the authenticated user has an `approved` membership, ordered by `created_at DESC` (most recently created first).
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Array of groups: `[{ "id", "name", "createdAt" }, ...]`. An empty array `[]` is a valid success response when the user has no approved memberships. |
+| `401 Unauthorized` | No valid Bearer token |
+
+Example:
+
+```bash
+curl -i http://localhost:8080/api/v1/groups \
+  -H "Authorization: Bearer <access_token>"
 ```
 
 ### Get group — `GET /api/v1/groups/{groupId}`

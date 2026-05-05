@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +20,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
 
 // Full Spring context against the dev DB. No @Transactional — needs committed rows for DB assertions.
 // Each test truncates all tables for a clean slate.
@@ -171,6 +175,118 @@ class GroupControllerTest {
                 .header("Authorization", "Bearer " + tokenB))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    // --- GET /api/v1/groups ---
+
+    @Test
+    void get_groups_with_no_memberships_returns_200_empty_array() throws Exception {
+        String token = registerAndGetToken();
+
+        mockMvc.perform(get("/api/v1/groups")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void get_groups_with_one_approved_membership_returns_200_with_group() throws Exception {
+        String token = registerAndGetToken();
+
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mi Grupo\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        mockMvc.perform(get("/api/v1/groups")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(groupId))
+            .andExpect(jsonPath("$[0].name").value("Mi Grupo"))
+            .andExpect(jsonPath("$[0].createdAt").isString());
+    }
+
+    @Test
+    void get_groups_with_multiple_memberships_returns_200_sorted_by_created_at_desc() throws Exception {
+        String token = registerAndGetToken();
+
+        MvcResult result1 = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Grupo Primero\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        // Small sleep to ensure distinct created_at timestamps
+        Thread.sleep(10);
+
+        MvcResult result2 = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Grupo Segundo\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId1 = jsonPathValue(result1, "id");
+        String groupId2 = jsonPathValue(result2, "id");
+
+        mockMvc.perform(get("/api/v1/groups")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(groupId2))
+            .andExpect(jsonPath("$[0].name").value("Grupo Segundo"))
+            .andExpect(jsonPath("$[1].id").value(groupId1))
+            .andExpect(jsonPath("$[1].name").value("Grupo Primero"));
+    }
+
+    @Test
+    void get_groups_with_only_pending_membership_returns_200_empty_array() throws Exception {
+        // User A creates a group
+        String tokenA = registerAndGetToken();
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Grupo Privado\",\"displayName\":\"UserA\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        // User B registers and gets both token and userId
+        MvcResult registerResultB = mockMvc.perform(post("/api/v1/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_PASSWORD_JSON))
+            .andExpect(status().isCreated())
+            .andReturn();
+        String tokenB = jsonPathValue(registerResultB, "accessToken");
+        UUID userIdB = UUID.fromString(jsonPathValue(registerResultB, "userId"));
+
+        // Insert a pending membership for User B directly (no invite API yet)
+        jdbcTemplate.update(
+            "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
+            UUID.randomUUID(), UUID.fromString(groupId), userIdB, "pending", "PendingUser", Timestamp.from(Instant.now()));
+
+        // User B lists groups — should see empty array
+        mockMvc.perform(get("/api/v1/groups")
+                .header("Authorization", "Bearer " + tokenB))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void get_groups_without_bearer_returns_401() throws Exception {
+        mockMvc.perform(get("/api/v1/groups"))
+            .andExpect(status().isUnauthorized());
     }
 
     // --- Helpers ---
