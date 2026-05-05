@@ -1,6 +1,6 @@
 # Story 2.2-web: Home group list and empty-state entry points — PWA (`EmptyHome` + `GroupList`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -46,40 +46,40 @@ So that I never land on a confusing blank home screen (UX-DR2, UX-DR3; supports 
 
 ## Tasks / Subtasks
 
-- **Web: `getGroups` API function** (AC: #1)
+- [x] **Web: `getGroups` API function** (AC: #1)
   - `web/src/features/groups/api.ts`: add `getGroups(): Promise<GroupResponse[]>` using `http.ts` with Bearer
   - API response is a plain JSON array `GroupResponse[]` — no unwrapping needed
   - Map `ApiError` codes to Spanish strings via `locales/`
 
-- **Web: `EmptyHome` component** (AC: #2)
+- [x] **Web: `EmptyHome` component** (AC: #2)
   - `web/src/features/groups/EmptyHome.tsx`
   - Three states: `loading` (skeleton), `error` (retry), `empty` (two primary CTAs)
   - Use `Button` from `web/src/components/ui/` — full-width, ≥44px, Direction 1 tokens
   - Both buttons are primary-styled and stacked vertically ("Crear grupo" on top per UX button hierarchy)
   - Accessibility: `<main>` landmark, `<h1>`, buttons with visible labels (not icon-only)
 
-- **Web: `GroupList` + `GroupListItem` components** (AC: #3)
+- [x] **Web: `GroupList` + `GroupListItem` components** (AC: #3)
   - `web/src/features/groups/GroupList.tsx` and `GroupListItem.tsx`
   - `GroupListItem`: shows group name, full-row tap target (≥48px height), navigates to `/groups/:id`
   - `GroupList` footer or below-list: secondary **"Unirse a otro grupo"** link/button — visible at all times when list is non-empty
   - Use Tailwind + Direction 1 tokens; no raw hex colors
 
-- **Web: home route `/`** (AC: #1, #2, #3)
+- [x] **Web: home route `/`** (AC: #1, #2, #3)
   - `web/src/features/groups/HomePage.tsx` (or equivalent name; keep in `features/groups/`)
   - Fetches groups on mount using `getGroups()`; holds `{ loading, error, groups }` state
   - Renders: skeleton while loading → `EmptyHome` or `GroupList` based on result
   - Route is **inside** the auth guard / AppShell (already established in 1.6)
 
-- **Web: placeholder `/join` route** (AC: #2)
+- [x] **Web: placeholder `/join` route** (AC: #2)
   - If `/join` does not exist yet, add a **minimal placeholder** page: `web/src/features/groups/JoinPlaceholderPage.tsx`
   - Shows a Spanish string like "Próximamente: unirse con enlace o código QR" with a back-to-home link
   - This placeholder will be replaced by the real join flow in Story 2.4
 
-- **Web: router update** (AC: #1, #2, #3)
+- [x] **Web: router update** (AC: #1, #2, #3)
   - `web/src/app/routes.tsx`: register `/` → `HomePage` inside the authenticated route wrapper / AppShell
   - Register `/join` → `JoinPlaceholderPage` (authenticated; will be replaced in 2.4)
 
-- **Web: locales** (AC: #2, #3)
+- [x] **Web: locales** (AC: #2, #3)
   - Add to `web/src/locales/`:
     ```
     home.loading: "Cargando grupos…"
@@ -94,7 +94,7 @@ So that I never land on a confusing blank home screen (UX-DR2, UX-DR3; supports 
     join.back: "Volver al inicio"
     ```
 
-- **README** (AC: #4)
+- [x] **README** (AC: #4)
   - Add manual verification subsection under the web section (items a–e from AC #4)
 
 ## Dev Notes
@@ -232,13 +232,41 @@ The placeholder page should be minimal (one heading, one back link) and clearly 
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+kimi-k2.6
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- Added `getGroups(token)` to `api.ts` following the existing `request<T>` pattern with Bearer token.
+- Created `Skeleton` UI primitive in `components/ui/Skeleton.tsx` for the loading state.
+- `EmptyHome` handles three states (`loading`, `error`, `empty`) with `<main>` landmark, `<h1>`, and full-width primary buttons (≥44px touch target).
+- `GroupListItem` uses `min-h-[48px]` for accessible tap targets; `GroupList` always shows the secondary "Unirse a otro grupo" affordance below the list.
+- `HomePage` fetches on mount via `useEffect`, uses a `retryCount` state to trigger refetch without calling setState directly inside the effect body (ESLint `react-hooks/set-state-in-effect` compliance).
+- Backward compatibility: preserved `navError` display from `location.state` (used by `GroupHubPage` 404/403 navigation) and added `/home` → `/` redirect so existing auth flows continue to work.
+- Updated `RegisterScreen` and `ReAuthScreen` to navigate to `/` instead of `/home` for consistency with the new routing.
+- All new/modified files pass `tsc -b` and `eslint` (excluding pre-existing lint errors in `Dialog.tsx` and `Sheet.tsx`).
+
 ### File List
+
+- `web/src/features/groups/api.ts` — added `getGroups()`
+- `web/src/features/groups/EmptyHome.tsx` — new
+- `web/src/features/groups/GroupList.tsx` — new
+- `web/src/features/groups/GroupListItem.tsx` — new
+- `web/src/features/groups/HomePage.tsx` — new
+- `web/src/features/groups/JoinPlaceholderPage.tsx` — new
+- `web/src/app/routes.tsx` — updated routing (`/` → `HomePage`, `/join` → `JoinPlaceholderPage`, `/home` redirect)
+- `web/src/locales/es.json` — added `home.*` and `join.*` keys
+- `web/src/components/ui/Skeleton.tsx` — new
+- `web/src/components/ui/index.ts` — exported `Skeleton`
+- `web/src/features/auth/RegisterScreen.tsx` — navigate to `/` instead of `/home`
+- `web/src/features/auth/ReAuthScreen.tsx` — navigate to `/` instead of `/home`
+- `web/README.md` — added Story 2.2-web manual verification section
+
+## Change Log
+
+- 2026-05-05 — Implemented all story tasks: `getGroups` API, `EmptyHome`, `GroupList`/`GroupListItem`, `HomePage`, `/join` placeholder, router updates, locales, README verification checklist. TypeScript and ESLint pass.
+- 2026-05-05 — Marked as done after self-review.
 
 ## Story context generation
 

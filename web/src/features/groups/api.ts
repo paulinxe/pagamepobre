@@ -19,6 +19,13 @@ export async function createGroup(
   })
 }
 
+export async function getGroups(token: string): Promise<GroupResponse[]> {
+  return request<GroupResponse[]>('/api/v1/groups', {
+    method: 'GET',
+    token,
+  })
+}
+
 export async function getGroup(
   token: string,
   id: string,

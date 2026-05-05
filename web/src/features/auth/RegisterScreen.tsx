@@ -42,7 +42,7 @@ export function RegisterScreen() {
     try {
       const { userId, accessToken } = await register(password)
       setAuth(userId, accessToken)
-      navigate('/home', { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(resolveApiErrorMessage(err))

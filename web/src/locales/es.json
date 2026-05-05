@@ -5,6 +5,22 @@
     "homeWelcome": "Bienvenido. Pronto podrás gestionar tus grupos aquí.",
     "homeCreateGroup": "Crear grupo"
   },
+  "home": {
+    "loading": "Cargando grupos…",
+    "errorRetry": "No se pudieron cargar los grupos.",
+    "retryButton": "Intentar de nuevo",
+    "emptyTitle": "¡Hola!",
+    "emptySubtitle": "Crea un grupo para compartir gastos con tus amigos o únete a uno existente.",
+    "createGroup": "Crear grupo",
+    "joinGroup": "Unirse a grupo",
+    "joinAnotherGroup": "Unirse a otro grupo",
+    "joinAnotherGroupShort": "Unirse a otro",
+    "groupsTitle": "Tus grupos"
+  },
+  "join": {
+    "placeholder": "Próximamente: unirse con enlace o código QR",
+    "back": "Volver al inicio"
+  },
   "groups": {
     "create": {
       "pageTitle": "Crear grupo",

@@ -5,23 +5,26 @@ const t = es.shell
 
 interface AppShellProps {
   children: ReactNode
+  bottomSlot?: ReactNode | null
 }
 
-// Authenticated app shell: centered max-w-md column for phone-shaped layout on wider viewports (AC #3).
-// Header provides app title landmark; main provides content landmark (AC #8).
-// Safe-area insets and dvh height ensure correct rendering on notched devices (AC #4, UX-DR16).
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, bottomSlot }: AppShellProps) {
   return (
     <div className="min-h-screen-safe bg-background flex flex-col items-center">
-      <header className="w-full max-w-md px-4 pt-safe sticky top-0 bg-background/95 backdrop-blur-sm z-10">
-        <div className="py-4 border-b border-border">
+      <header className="w-full max-w-md px-4 pt-safe sticky top-0 bg-white backdrop-blur-sm z-10 border-b border-border">
+        <div className="py-4">
           <h1 className="text-lg font-bold text-foreground">{t.title}</h1>
           <p className="text-xs text-muted-foreground">{t.subtitle}</p>
         </div>
       </header>
-      <main className="flex-1 w-full max-w-md px-4 pb-safe">
+      <main className={`flex-1 w-full max-w-md px-4 flex flex-col ${bottomSlot ? 'pb-24' : 'pb-safe'}`}>
         {children}
       </main>
+      {bottomSlot && (
+        <div className="fixed bottom-0 inset-x-0 flex justify-center bg-white border-t border-border">
+          {bottomSlot}
+        </div>
+      )}
     </div>
   )
 }

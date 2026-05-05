@@ -43,7 +43,7 @@ export function ReAuthScreen() {
       const { userId: returnedUserId, accessToken } = await reauthenticate(userId!, password)
       setPassword('') // AC #6: clear before state update
       setAuth(returnedUserId, accessToken)
-      navigate('/home', { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(resolveApiErrorMessage(err))

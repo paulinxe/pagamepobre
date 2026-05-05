@@ -293,8 +293,29 @@ Production dependency tree contains **no advertising or behavioral analytics pac
 ### Manual verification checklist (AC #11)
 
 - [ ] **375px + 320px layout:** Resize browser to 375px and 320px — shell column centers, primary CTA not clipped.
-- [ ] **PWA install:** On Chrome Android, open app → browser menu → “Install app”. On Safari iOS → Share → Add to Home Screen. Confirm install prompt appears (requires a valid manifest + icons + HTTPS or localhost).
+- [ ] **PWA install:** On Chrome Android, open app → browser menu → "Install app". On Safari iOS → Share → Add to Home Screen. Confirm install prompt appears (requires a valid manifest + icons + HTTPS or localhost).
 - [ ] **Manifest sanity:** DevTools → Application → Manifest — no missing-icon warnings.
-- [ ] **Tracker check:** `npm ls --all | grep -iE “analytics|gtm|hotjar|segment|pixel”` — no matches in runtime deps.
+- [ ] **Tracker check:** `npm ls --all | grep -iE "analytics|gtm|hotjar|segment|pixel"` — no matches in runtime deps.
 - [ ] **Safe-area padding:** On a notched device / simulator, confirm header and bottom actions don't overlap the system chrome.
 - [ ] **130% font scale:** In browser accessibility settings, increase font to 130% — CTA buttons on auth + home paths don't clip their labels.
+
+---
+
+## Home group list and empty-state entry points (Story 2.2-web)
+
+### `GET /api/v1/groups`
+
+The home route (`/`) fetches the user's groups on mount and renders either `EmptyHome` or `GroupList`:
+
+- **Loading:** skeleton placeholders are shown while the request is in-flight.
+- **Error:** a Spanish retry message with an **"Intentar de nuevo"** action.
+- **Empty (`[]`):** `EmptyHome` with two full-width primary CTAs — **"Crear grupo"** (→ `/groups/new`) and **"Unirse a grupo"** (→ `/join`).
+- **Non-empty:** `GroupList` with `GroupListItem` rows (→ `/groups/:id`) and a secondary **"Unirse a otro grupo"** affordance below the list.
+
+### Manual verification (AC #4)
+
+1. Authenticated user with no groups sees `EmptyHome` with two primary buttons.
+2. Tapping **"Crear grupo"** navigates to `/groups/new`.
+3. Authenticated user with at least one group sees `GroupList` with group names.
+4. Tapping a `GroupListItem` navigates to `/groups/:id`.
+5. The secondary **"Unirse a otro grupo"** affordance is visible when groups exist.
