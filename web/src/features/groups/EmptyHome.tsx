@@ -54,7 +54,7 @@ export function EmptyHome({ state, error, onRetry }: EmptyHomeProps) {
           {t.createGroup}
         </Button>
         <Button
-          className="w-full"
+          className="w-full bg-white"
           variant="outline"
           size="lg"
           onClick={() => navigate('/join')}
