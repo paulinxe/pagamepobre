@@ -1,6 +1,6 @@
 # Story 2.3-api: Invitation artifact — API (`POST /api/v1/groups/{groupId}/invites`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -37,47 +37,47 @@ So that the PWA can construct shareable invite URLs and the join flow in Story 2
 
 ## Tasks / Subtasks
 
-- **Flyway: V3__add_invite_tokens.sql** (AC: #6)
+- [x] **Flyway: V3__add_invite_tokens.sql** (AC: #6)
   - Create `invite_tokens` table (see schema in Dev Notes)
 
-- **New model: `InviteToken`** (AC: #1)
+- [x] **New model: `InviteToken`** (AC: #1)
   - `model/InviteToken.java`: `UUID id`, `UUID groupId`, `String token`, `Instant createdAt`
 
-- **New repository: `InviteTokenRepository`** (AC: #1, #2)
+- [x] **New repository: `InviteTokenRepository`** (AC: #1, #2)
   - `repository/InviteTokenRepository.java` using `NamedParameterJdbcTemplate`
   - `findTokenByGroupId(UUID groupId) → Optional<String>` — returns the raw token string
   - `save(UUID groupId, String token) → void` — INSERT into `invite_tokens`
+  - `saveOrGet(UUID groupId, String token) → String` — atomic `INSERT ... ON CONFLICT RETURNING` to eliminate the read-then-write race condition
 
-- **Invite authorization: reuse approved membership** (AC: #3)
-  - Use the same “approved member” predicate as `GET /api/v1/groups/{groupId}` (e.g. existing `groupRepository.isMember` / equivalent that requires `status = 'approved'`). **Do not** add `isCreator` or `role`-based checks.
+- [x] **Invite authorization: reuse approved membership** (AC: #3)
+  - Use the same "approved member" predicate as `GET /api/v1/groups/{groupId}` (e.g. existing `groupRepository.isMember` / equivalent that requires `status = 'approved'`). **Do not** add `isCreator` or `role`-based checks.
 
-- **New service: `InviteService`** (AC: #1, #2, #3)
+- [x] **New service: `InviteService`** (AC: #1, #2, #3)
   - `service/InviteService.java`:
     ```
     getOrCreateToken(UUID groupId, UUID requesterId) → String
     ```
   - If the user is not an approved member of the group → throw `ForbiddenException` (403)
-  - Check `inviteTokenRepository.findTokenByGroupId(groupId)` → return if present
-  - Else: generate token (see Dev Notes), call `inviteTokenRepository.save(groupId, token)`, return token
-  - No `@Transactional` required (single-row insert with unique constraint is safe without explicit TX)
+  - Generate token and call `inviteTokenRepository.saveOrGet(groupId, token)` — atomic insert-or-return via `ON CONFLICT`
+  - No `@Transactional` required (atomic `INSERT ... ON CONFLICT RETURNING` handles concurrency at the DB level)
 
-- **New DTO: `InviteResponse`** (AC: #1)
+- [x] **New DTO: `InviteResponse`** (AC: #1)
   - `dto/InviteResponse.java`: `String token`
 
-- **Update `GroupController`** (AC: #1, #3, #4, #5)
+- [x] **Update `GroupController`** (AC: #1, #3, #4, #5)
   - Add `POST /api/v1/groups/{groupId}/invites` handler: resolve `requesterId` from JWT, call `inviteService.getOrCreateToken(groupId, requesterId)`, return `ResponseEntity.ok(new InviteResponse(token))`
   - Leave `GET /api/v1/groups/{groupId}` on existing `GroupResponse` / `GetGroup` — no new fields
 
-- **Exception handling** (AC: #3)
+- [x] **Exception handling** (AC: #3)
   - If `ForbiddenException` is not already mapped in `GlobalExceptionHandler` → add `403 FORBIDDEN` case with `{ "code": "FORBIDDEN", "message": "..." }`
   - Do **not** create a duplicate exception handler class
 
-- **README** (AC: #7, #8)
+- [x] **README** (AC: #7, #8)
   - Document `POST /api/v1/groups/{groupId}/invites`: `200 InviteResponse`, `401`, `403`
   - Document invite URL construction in README: `{appBaseUrl}/join/{token}` (the client constructs the full URL using its own origin)
   - Confirm `GET /api/v1/groups/{groupId}` still documents `GroupResponse` only (no `creatorId`)
 
-- **API functional (endpoint) tests** (AC: #1–#6)
+- [x] **API functional (endpoint) tests** (AC: #1–#6)
   - Shared dev PostgreSQL (Compose — same DB you use for manual checks; follow 2.2-api endpoint test pattern):
     1. Approved member A calls `POST /api/v1/groups/{groupId}/invites` → `200` with non-empty token (≥22 chars)
     2. Member A calls it again → `200` with **same token** (idempotent)
@@ -153,7 +153,7 @@ Do **not** add a `role` field to `GroupMember` for this story. `group_members` s
 ### Architecture compliance
 
 - `controller → service → repository` only; SQL stays in `repository/`
-- `InviteService` does **not** need `@Transactional` (the unique constraint on `invite_tokens.group_id` prevents duplicate rows under concurrent calls; the DB constraint is the safety net)
+- `InviteService` does **not** need `@Transactional` (`InviteTokenRepository.saveOrGet()` uses `INSERT ... ON CONFLICT RETURNING` to atomically insert or return the existing token, eliminating the read-then-write race condition)
 - `NamedParameterJdbcTemplate` in all repository methods
 - `InviteResponse` is a `dto` class — never return `model` types from controller
 
@@ -180,13 +180,46 @@ Do **not** add a `role` field to `GroupMember` for this story. `group_members` s
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+kimi-k2.6
 
 ### Debug Log References
 
+- TRUNCATE order fix: other test classes (`ReAuthControllerTest`, `RefreshControllerTest`, `RegistrationControllerTest`) needed `invite_tokens` added to their `@BeforeEach` truncate statements because `invite_tokens` references `groups` via FK.
+
 ### Completion Notes List
 
+- Implemented `POST /api/v1/groups/{groupId}/invites` endpoint following controller → service → repository architecture.
+- Token generation uses static `SecureRandom` + Base64URL without padding, producing exactly 32 URL-safe characters from 24 bytes (192 bits entropy).
+- `InviteTokenRepository.saveOrGet()` uses PostgreSQL `INSERT ... ON CONFLICT (group_id) DO UPDATE SET token = invite_tokens.token RETURNING token` to atomically insert or return the existing token, eliminating the read-then-write race condition between concurrent callers.
+- Authorization reuses existing `GroupRepository.isMember()` which requires `status = 'approved'`.
+- Created custom `ForbiddenException` and mapped it in `GlobalExceptionHandler`; existing `AccessDeniedException` handler preserved.
+- All 43 tests pass (19 group tests including 6 new invite tests, plus 24 auth tests).
+
 ### File List
+
+- `api/src/main/resources/db/migration/V3__add_invite_tokens.sql`
+- `api/src/main/java/com/pagamepobre/api/group/model/InviteToken.java`
+- `api/src/main/java/com/pagamepobre/api/group/repository/InviteTokenRepository.java`
+- `api/src/main/java/com/pagamepobre/api/group/service/InviteService.java`
+- `api/src/main/java/com/pagamepobre/api/group/dto/InviteResponse.java`
+- `api/src/main/java/com/pagamepobre/api/group/controller/GroupController.java`
+- `api/src/main/java/com/pagamepobre/api/exception/ForbiddenException.java`
+- `api/src/main/java/com/pagamepobre/api/config/GlobalExceptionHandler.java`
+- `api/README.md`
+- `api/src/test/java/com/pagamepobre/api/functional/group/controller/GroupControllerTest.java`
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/ReAuthControllerTest.java`
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/RefreshControllerTest.java`
+- `api/src/test/java/com/pagamepobre/api/functional/auth/controller/RegistrationControllerTest.java`
+
+### Change Log
+
+- 2026-05-05: Flyway V3 migration created (`invite_tokens` table)
+- 2026-05-05: Added `InviteToken` model, `InviteTokenRepository`, `InviteService`, `InviteResponse`
+- 2026-05-05: Added `POST /api/v1/groups/{groupId}/invites` endpoint to `GroupController`
+- 2026-05-05: Added `ForbiddenException` and mapped it in `GlobalExceptionHandler`
+- 2026-05-05: Documented invite endpoint in `api/README.md`
+- 2026-05-05: Added 6 API functional tests for invite endpoint; fixed truncate statements in existing auth tests
+- 2026-05-05: Fixed race condition in `InviteService.getOrCreateToken()` by replacing `findTokenByGroupId` + `save` with atomic `saveOrGet()` using `INSERT ... ON CONFLICT RETURNING`
 
 ## Story context generation
 

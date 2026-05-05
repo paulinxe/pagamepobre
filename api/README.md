@@ -350,6 +350,33 @@ curl -i http://localhost:8080/api/v1/groups/<group-uuid> \
   -H "Authorization: Bearer <access_token>"
 ```
 
+### Get or create invite token — `POST /api/v1/groups/{groupId}/invites`
+
+Any approved member of a group can request its invite token. The token is generated once per group and returned idempotently on subsequent requests.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Requester is an approved member — body: `{ "token": "<url-safe-base64>" }` |
+| `401 Unauthorized` | No valid Bearer token |
+| `403 Forbidden` | Authenticated but not an approved member (also applies when the group ID does not exist) |
+
+The PWA constructs the full shareable invite URL using its own origin:
+
+```
+window.location.origin + '/join/' + token
+```
+
+For example: `http://localhost:5173/join/Abc123...` in dev, or `https://app.pagamepobre.com/join/Abc123...` in prod.
+
+Example:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/groups/<group-uuid>/invites \
+  -H "Authorization: Bearer <access_token>"
+```
+
 ## API versioning
 
 All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

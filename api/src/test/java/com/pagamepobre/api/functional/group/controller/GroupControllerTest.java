@@ -36,7 +36,7 @@ class GroupControllerTest {
 
     @BeforeEach
     void truncateTables() {
-        jdbcTemplate.execute("TRUNCATE TABLE group_members, refresh_tokens, groups, users");
+        jdbcTemplate.execute("TRUNCATE TABLE invite_tokens, group_members, refresh_tokens, groups, users");
     }
 
     // --- Happy path ---
@@ -287,6 +287,160 @@ class GroupControllerTest {
     void get_groups_without_bearer_returns_401() throws Exception {
         mockMvc.perform(get("/api/v1/groups"))
             .andExpect(status().isUnauthorized());
+    }
+
+    // --- POST /api/v1/groups/:id/invites ---
+
+    @Test
+    void post_invite_as_approved_member_returns_200_with_token() throws Exception {
+        String token = registerAndGetToken();
+
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mi Grupo\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        MvcResult inviteResult = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isString())
+            .andReturn();
+
+        String tokenValue = jsonPathValue(inviteResult, "token");
+        assertThat(tokenValue.length()).isGreaterThanOrEqualTo(22);
+
+        // Verify row exists in invite_tokens
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM invite_tokens WHERE group_id = ?",
+            Integer.class, UUID.fromString(groupId))).isEqualTo(1);
+    }
+
+    @Test
+    void post_invite_is_idempotent_returns_same_token() throws Exception {
+        String token = registerAndGetToken();
+
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mi Grupo\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        MvcResult inviteResult1 = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        String token1 = jsonPathValue(inviteResult1, "token");
+
+        MvcResult inviteResult2 = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        String token2 = jsonPathValue(inviteResult2, "token");
+
+        assertThat(token1).isEqualTo(token2);
+    }
+
+    @Test
+    void post_invite_by_second_approved_member_returns_same_token() throws Exception {
+        // User A creates a group
+        String tokenA = registerAndGetToken();
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Grupo Compartido\",\"displayName\":\"UserA\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        // User A gets the invite token
+        MvcResult inviteResultA = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + tokenA))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        String tokenFromA = jsonPathValue(inviteResultA, "token");
+
+        // User B registers and is added as approved member directly
+        MvcResult registerResultB = mockMvc.perform(post("/api/v1/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_PASSWORD_JSON))
+            .andExpect(status().isCreated())
+            .andReturn();
+        String tokenB = jsonPathValue(registerResultB, "accessToken");
+        UUID userIdB = UUID.fromString(jsonPathValue(registerResultB, "userId"));
+
+        jdbcTemplate.update(
+            "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
+            UUID.randomUUID(), UUID.fromString(groupId), userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
+
+        // User B requests invite token
+        MvcResult inviteResultB = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + tokenB))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        String tokenFromB = jsonPathValue(inviteResultB, "token");
+
+        assertThat(tokenFromB).isEqualTo(tokenFromA);
+    }
+
+    @Test
+    void post_invite_as_non_member_returns_403() throws Exception {
+        // User A creates a group
+        String tokenA = registerAndGetToken();
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Grupo Secreto\",\"displayName\":\"UserA\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        // User B tries to get invite
+        String tokenB = registerAndGetToken();
+        mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + tokenB))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void post_invite_without_bearer_returns_401() throws Exception {
+        mockMvc.perform(post("/api/v1/groups/" + UUID.randomUUID() + "/invites"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void post_invite_token_is_url_safe() throws Exception {
+        String token = registerAndGetToken();
+
+        MvcResult createResult = mockMvc.perform(post("/api/v1/groups")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mi Grupo\",\"displayName\":\"Creator\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String groupId = jsonPathValue(createResult, "id");
+
+        MvcResult inviteResult = mockMvc.perform(post("/api/v1/groups/" + groupId + "/invites")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        String tokenValue = jsonPathValue(inviteResult, "token");
+        assertThat(tokenValue).matches("^[A-Za-z0-9_-]+$");
     }
 
     // --- Helpers ---

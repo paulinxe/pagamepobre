@@ -2,8 +2,10 @@ package com.pagamepobre.api.group.controller;
 
 import com.pagamepobre.api.group.dto.CreateGroupRequest;
 import com.pagamepobre.api.group.dto.GroupResponse;
+import com.pagamepobre.api.group.dto.InviteResponse;
 import com.pagamepobre.api.group.service.CreateGroup;
 import com.pagamepobre.api.group.service.GetGroup;
+import com.pagamepobre.api.group.service.InviteService;
 import com.pagamepobre.api.group.service.ListGroups;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -25,11 +27,13 @@ public class GroupController {
     private final CreateGroup createGroup;
     private final GetGroup getGroup;
     private final ListGroups listGroups;
+    private final InviteService inviteService;
 
-    public GroupController(CreateGroup createGroup, GetGroup getGroup, ListGroups listGroups) {
+    public GroupController(CreateGroup createGroup, GetGroup getGroup, ListGroups listGroups, InviteService inviteService) {
         this.createGroup = createGroup;
         this.getGroup = getGroup;
         this.listGroups = listGroups;
+        this.inviteService = inviteService;
     }
 
     // TODO(story-6.2): rate limit
@@ -53,5 +57,13 @@ public class GroupController {
         UUID requesterId = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
         GroupResponse response = getGroup.execute(groupId, requesterId);
         return ResponseEntity.ok(response);
+    }
+
+    // TODO(story-6.2): rate limit
+    @PostMapping("/{groupId}/invites")
+    public ResponseEntity<InviteResponse> createInvite(@PathVariable UUID groupId) {
+        UUID requesterId = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+        String token = inviteService.getOrCreateToken(groupId, requesterId);
+        return ResponseEntity.ok(new InviteResponse(token));
     }
 }

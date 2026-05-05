@@ -26,7 +26,7 @@ class RefreshControllerTest {
 
     @BeforeEach
     void truncateTables() {
-        jdbcTemplate.execute("TRUNCATE TABLE group_members, refresh_tokens, groups, users");
+        jdbcTemplate.execute("TRUNCATE TABLE invite_tokens, group_members, refresh_tokens, groups, users");
     }
 
     @Test
