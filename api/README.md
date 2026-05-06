@@ -433,6 +433,70 @@ curl -i -X POST http://localhost:8080/api/v1/invites/<invite-token>/join \
   -d '{"displayName":"Ana"}'
 ```
 
+## Pending membership management — `GET /api/v1/groups/{groupId}/members/pending`, `POST /api/v1/groups/{groupId}/members/{memberId}/approve`, `DELETE /api/v1/groups/{groupId}/members/{memberId}`
+
+Requires a valid Bearer access token on all requests. Any **approved** group member can list, approve, or decline pending members.
+
+### List pending members — `GET /api/v1/groups/{groupId}/members/pending`
+
+Returns all pending membership requests for the group, ordered by `joined_at ASC` (oldest first).
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Requester is an approved member — body: `{ "members": [{ "id": "<uuid>", "displayName": "<string>", "requestedAt": "<ISO-8601 UTC>" }, ...] }`. An empty array `members: []` is valid when there are no pending requests. |
+| `401 Unauthorized` | No valid Bearer token |
+| `403 Forbidden` | Authenticated but not an approved member (pending-status users and non-members are both excluded) |
+| `404 Not Found` | Group does not exist |
+
+Example:
+
+```bash
+curl -i http://localhost:8080/api/v1/groups/<group-uuid>/members/pending \
+  -H "Authorization: Bearer <access_token>"
+```
+
+### Approve a pending member — `POST /api/v1/groups/{groupId}/members/{memberId}/approve`
+
+Approves a pending membership request. `memberId` is the `group_members.id` UUID. No request body.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Member approved (or was already approved — idempotent) — body: `{ "status": "approved" }` |
+| `401 Unauthorized` | No valid Bearer token |
+| `403 Forbidden` | Authenticated but not an approved member |
+| `404 Not Found` | Group does not exist, or member does not exist in this group |
+
+Example:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/groups/<group-uuid>/members/<member-uuid>/approve \
+  -H "Authorization: Bearer <access_token>"
+```
+
+### Decline a pending member — `DELETE /api/v1/groups/{groupId}/members/{memberId}`
+
+Declines (removes) a pending membership request. `memberId` is the `group_members.id` UUID. Cannot be used to remove already-approved members.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `204 No Content` | Pending member row removed |
+| `401 Unauthorized` | No valid Bearer token |
+| `403 Forbidden` | Authenticated but not an approved member |
+| `404 Not Found` | Group does not exist, or member does not exist in this group, or member is already approved |
+
+Example:
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/v1/groups/<group-uuid>/members/<member-uuid> \
+  -H "Authorization: Bearer <access_token>"
+```
+
 ## API versioning
 
 All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

@@ -1,6 +1,6 @@
 # Story 2.5-api: Member pending inbox — API (`GET` pending + `POST` approve + `DELETE` decline)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -42,7 +42,7 @@ So that the PWA can show any member a pending inbox and let the group collective
 
 ## Tasks / Subtasks
 
-- **New `GroupRepository` methods for pending members** (AC: #1, #6, #12)
+- [x] **New `GroupRepository` methods for pending members** (AC: #1, #6, #12)
   - `findPendingMembers(UUID groupId) → List<GroupMember>`:
     ```sql
     SELECT id, group_id, user_id, status, display_name, joined_at
@@ -67,11 +67,11 @@ So that the PWA can show any member a pending inbox and let the group collective
     FROM group_members WHERE id = :memberId AND group_id = :groupId
     ```
     (Used by service to distinguish 404 vs idempotent-approve cases.)
-- **New DTOs** (AC: #1, #6)
+- [x] **New DTOs** (AC: #1, #6)
   - `dto/PendingMemberResponse.java`: `String id`, `String displayName`, `String requestedAt`
   - `dto/PendingMembersResponse.java`: `List<PendingMemberResponse> members`
   - `dto/MemberStatusResponse.java`: `String status`
-- **New `MembershipService`** (AC: #1–#14)
+- [x] **New `MembershipService`** (AC: #1–#14)
   - `service/MembershipService.java`:
     - `listPending(UUID groupId, UUID requesterId) → PendingMembersResponse`:
       1. Load `groupRepository.findById(groupId)` → throw `NotFoundException` if empty
@@ -91,19 +91,19 @@ So that the PWA can show any member a pending inbox and let the group collective
       3. Call `groupRepository.declineMember(memberId, groupId)`:
         - If `rowsAffected == 0` → throw `NotFoundException` (pending row not found)
     - No `@Transactional` needed — all operations are single-row reads/writes.
-- **New `MemberController`** (AC: #1–#14, #15)
+- [x] **New `MemberController`** (AC: #1–#14, #15)
   - `controller/MemberController.java` with `@RequestMapping("/api/v1/groups/{groupId}/members")`:
     - `GET /pending` → resolve `requesterId` from JWT subject; call `membershipService.listPending(groupId, requesterId)`; return `200 PendingMembersResponse`
     - `POST /{memberId}/approve` → no request body; call `membershipService.approve(groupId, memberId, requesterId)`; return `200 MemberStatusResponse`
     - `DELETE /{memberId}` → call `membershipService.decline(groupId, memberId, requesterId)`; return `204 No Content`
-- **Exception handling** (AC: #8, #12)
+- [x] **Exception handling** (AC: #8, #12)
   - `ForbiddenException` → `403 FORBIDDEN` (already exists from 2.3-api or earlier stories; verify it is mapped in `GlobalExceptionHandler`)
   - `NotFoundException` → `404 NOT_FOUND` (already exists; verify)
-- **README** (AC: #15)
+- [x] **README** (AC: #15)
   - `GET /api/v1/groups/{groupId}/members/pending`: `200 PendingMembersResponse`, `401`, `403`, `404`
   - `POST /api/v1/groups/{groupId}/members/{memberId}/approve`: no request body, `200 MemberStatusResponse`, `401`, `403`, `404`
   - `DELETE /api/v1/groups/{groupId}/members/{memberId}`: `204`, `401`, `403`, `404`
-- **API functional (endpoint) tests** (AC: #1–#14)
+- [x] **API functional (endpoint) tests** (AC: #1–#14)
 Setup: create User A (creator), User B (first pending member), User C (approved non-creator member), User D (non-member), User E (second pending member).
   GET pending:
   1. Creator (A): `GET /groups/{groupId}/members/pending` → `200 [{ id, displayName: "User B display", requestedAt }, { id, displayName: "User E display", requestedAt }]`
@@ -214,13 +214,41 @@ This is intentional: no member can "un-approve" an approved member via the decli
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+OpenCode (kimi-k2.6)
 
 ### Debug Log References
 
+- Used `if (repo.findById(...).isEmpty()) throw ...` pattern instead of `orElseThrow` to avoid ErrorProne `ReturnValueIgnored` compilation errors (observed during implementation).
+
 ### Completion Notes List
 
+- Implemented four new repository methods (`findPendingMembers`, `approveMember`, `declineMember`, `findMemberById`) in `GroupRepository.java`.
+- Created three new DTO records (`PendingMemberResponse`, `PendingMembersResponse`, `MemberStatusResponse`).
+- Created `MembershipService` with `listPending`, `approve`, and `decline` methods following the authorization pattern: load group first (404), then check approved membership (403).
+- `approve` is idempotent: UPDATE returns 0 rows when member is already approved; follow-up `findMemberById` distinguishes 404 vs idempotent-200.
+- `decline` only deletes rows with `status = 'pending'`; attempting to decline an approved member returns 404.
+- Created `MemberController` as a new sub-resource controller (following `InviteController` precedent) with `@RequestMapping("/api/v1/groups/{groupId}/members")`.
+- Added `// TODO(story-6.2): rate limit` comments on all three endpoints as specified.
+- Verified `GlobalExceptionHandler` already maps `ForbiddenException → 403` and `NotFoundException → 404`; no changes needed.
+- Updated `api/README.md` with full documentation for the three new endpoints.
+- Wrote 18 endpoint functional tests in `MemberControllerTest.java` covering all ACs.
+- All 73 project tests pass (18 new + 55 existing) with zero regressions.
+
 ### File List
+
+- `api/src/main/java/com/pagamepobre/api/group/repository/GroupRepository.java` — modified (added 4 methods)
+- `api/src/main/java/com/pagamepobre/api/group/dto/PendingMemberResponse.java` — new
+- `api/src/main/java/com/pagamepobre/api/group/dto/PendingMembersResponse.java` — new
+- `api/src/main/java/com/pagamepobre/api/group/dto/MemberStatusResponse.java` — new
+- `api/src/main/java/com/pagamepobre/api/group/service/MembershipService.java` — new
+- `api/src/main/java/com/pagamepobre/api/group/controller/MemberController.java` — new
+- `api/src/test/java/com/pagamepobre/api/functional/group/controller/MemberControllerTest.java` — new
+- `api/README.md` — modified (added pending membership section)
+
+## Change Log
+
+- 2026-05-06 — Implemented story 2-5-api: pending inbox endpoints (GET pending, POST approve, DELETE decline), service layer, repository methods, DTOs, endpoint tests, and README documentation. All acceptance criteria satisfied.
+- 2026-05-06 — Code review completed by God. Approved and marked as done.
 
 ## Story context generation
 

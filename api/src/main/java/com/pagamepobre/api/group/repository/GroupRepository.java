@@ -122,4 +122,71 @@ public class GroupRepository {
                 rs.getTimestamp("created_at").toInstant()
             ));
     }
+
+    public List<GroupMember> findPendingMembers(UUID groupId) {
+        return jdbc.query(
+            """
+                SELECT id, group_id, user_id, status, display_name, joined_at
+                FROM group_members
+                WHERE group_id = :groupId AND status = 'pending'
+                ORDER BY joined_at ASC
+                """,
+            new MapSqlParameterSource("groupId", groupId),
+            (rs, n) -> new GroupMember(
+                rs.getObject("id", UUID.class),
+                rs.getObject("group_id", UUID.class),
+                rs.getObject("user_id", UUID.class),
+                rs.getString("status"),
+                rs.getString("display_name"),
+                rs.getTimestamp("joined_at").toInstant()
+            ));
+    }
+
+    public int approveMember(UUID memberId, UUID groupId) {
+        return jdbc.update(
+            """
+                UPDATE group_members
+                SET status = 'approved'
+                WHERE id = :memberId AND group_id = :groupId AND status = 'pending'
+                """,
+            new MapSqlParameterSource()
+                .addValue("memberId", memberId)
+                .addValue("groupId", groupId));
+    }
+
+    public int declineMember(UUID memberId, UUID groupId) {
+        return jdbc.update(
+            """
+                DELETE FROM group_members
+                WHERE id = :memberId AND group_id = :groupId AND status = 'pending'
+                """,
+            new MapSqlParameterSource()
+                .addValue("memberId", memberId)
+                .addValue("groupId", groupId));
+    }
+
+    public Optional<GroupMember> findMemberById(UUID memberId, UUID groupId) {
+        try {
+            return Optional.ofNullable(
+                jdbc.queryForObject(
+                    """
+                        SELECT id, group_id, user_id, status, display_name, joined_at
+                        FROM group_members WHERE id = :memberId AND group_id = :groupId
+                        """,
+                    new MapSqlParameterSource()
+                        .addValue("memberId", memberId)
+                        .addValue("groupId", groupId),
+                    (rs, n) -> new GroupMember(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("group_id", UUID.class),
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("status"),
+                        rs.getString("display_name"),
+                        rs.getTimestamp("joined_at").toInstant()
+                    ))
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
+    }
 }
