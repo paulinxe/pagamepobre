@@ -25,7 +25,7 @@ export function ReAuthScreen() {
     return () => setPassword('')
   }, [])
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault()
     setError(null)
 
@@ -43,7 +43,9 @@ export function ReAuthScreen() {
       const { userId: returnedUserId, accessToken } = await reauthenticate(userId!, password)
       setPassword('') // AC #6: clear before state update
       setAuth(returnedUserId, accessToken)
-      navigate('/', { replace: true })
+      const returnTo = sessionStorage.getItem('returnTo') ?? '/'
+      sessionStorage.removeItem('returnTo')
+      navigate(returnTo, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(resolveApiErrorMessage(err))

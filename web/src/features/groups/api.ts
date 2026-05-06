@@ -45,3 +45,25 @@ export async function postInvite(
     token,
   })
 }
+
+export async function getInvitePreview(
+  inviteToken: string,
+  accessToken: string,
+): Promise<{ groupId: string; groupName: string }> {
+  return request<{ groupId: string; groupName: string }>(
+    `/api/v1/invites/${inviteToken}`,
+    { method: 'GET', token: accessToken },
+  )
+}
+
+export async function postJoin(
+  inviteToken: string,
+  displayName: string,
+  accessToken: string,
+): Promise<{ status: string }> {
+  return request<{ status: string }>(`/api/v1/invites/${inviteToken}/join`, {
+    method: 'POST',
+    token: accessToken,
+    body: { displayName },
+  })
+}

@@ -377,6 +377,62 @@ curl -i -X POST http://localhost:8080/api/v1/groups/<group-uuid>/invites \
   -H "Authorization: Bearer <access_token>"
 ```
 
+## Invite entry path — `GET /api/v1/invites/{token}` and `POST /api/v1/invites/{token}/join`
+
+Requires a valid Bearer access token on all requests.
+
+### Preview group from invite token — `GET /api/v1/invites/{token}`
+
+Returns minimal group metadata so the PWA can show a preview before the user decides to join.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `200 OK` | Token exists — body: `{ "groupId": "<uuid>", "groupName": "<string>" }` |
+| `401 Unauthorized` | No valid Bearer token |
+| `404 Not Found` | Token does not exist (no group information is revealed) |
+
+Example:
+
+```bash
+curl -i http://localhost:8080/api/v1/invites/<invite-token> \
+  -H "Authorization: Bearer <access_token>"
+```
+
+### Request membership — `POST /api/v1/invites/{token}/join`
+
+Submits a join request with a display name. The creator (or future admin) must approve pending requests before the user becomes an approved member.
+
+Request body:
+
+```json
+{ "displayName": "Ana" }
+```
+
+- `displayName` — the requester's desired display name within this group. Trimmed before validation. Trimmed length must be 2–50 characters. Any printable Unicode is allowed.
+
+Responses:
+
+| Status | Condition |
+|--------|-----------|
+| `201 Created` | New pending membership created — body: `{ "status": "pending" }` |
+| `200 OK` | User already has a pending membership (idempotent) — body: `{ "status": "pending" }` |
+| `400 Bad Request` | `{ "code": "VALIDATION_ERROR", "message": "...", "details": [{ "field": "displayName", "message": "..." }] }` |
+| `401 Unauthorized` | No valid Bearer token |
+| `404 Not Found` | Invite token does not exist |
+| `409 Conflict` | `{ "code": "ALREADY_MEMBER", "message": "..." }` — user is already an approved member |
+| `409 Conflict` | `{ "code": "DISPLAY_NAME_TAKEN", "message": "..." }` — display name (case-insensitive) is already in use by another member (pending or approved) |
+
+Example:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/invites/<invite-token>/join \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"displayName":"Ana"}'
+```
+
 ## API versioning
 
 All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

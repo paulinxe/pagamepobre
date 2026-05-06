@@ -335,3 +335,18 @@ An approved group member can copy a shareable invite link directly from the grou
 - [ ] **(e) Caching:** Tap **"Copiar enlace"** a second time in the same session → confirm only **one** `POST /invites` request was made total (token is reused from first tap).
 - [ ] **(f) Fallback sheet (simulate):** In DevTools → Application → Permissions → Clipboard → set to **Blocked**, then tap **"Copiar enlace"** → a bottom sheet opens showing the full invite URL as selectable text with **"Intentar de nuevo"** and **"Cerrar"** buttons.
 - [ ] **(g) 403 / 404 redirect still works:** Navigate to a group ID that doesn't exist or you don't belong to → app redirects to home with the Spanish "no access" error message (regression check from 2.1-web).
+
+---
+
+## Join flow — request membership via invite link (Story 2.4-web)
+
+An unauthenticated or authenticated user can paste an invite link at `/join` or open a deep-link `/join/:token` to request membership in a group.
+
+### Manual verification checklist (AC #10)
+
+- [ ] **(a) Paste valid invite URL:** On `/join`, paste a valid invite URL (e.g. `http://localhost:5173/join/<token>`) and tap **"Continuar"** → app navigates to `/join/:token` showing the group name and a display name form.
+- [ ] **(b) Submit display name:** On `/join/:token`, enter display name "Ana" → tap **"Solicitar unirse"** → see **"Solicitud enviada"** pending view with group name and **"Ir al inicio"** link.
+- [ ] **(c) Invalid URL in paste field:** On `/join`, paste an invalid URL (e.g. `https://example.com/foo`) → tap **"Continuar"** → see `"Enlace no válido. Pega el enlace completo."` error under the field; no navigation occurs.
+- [ ] **(d) Already-approved member:** Open `/join/:token` as a user already approved in the group → submit → see **"Ya eres miembro de este grupo."** and a **"Ir al grupo"** button that navigates to `/groups/:groupId`.
+- [ ] **(e) Invalid token:** Open `/join/badtoken` → see **"Enlace no válido o expirado."** with **"Ir al inicio"** link; no infinite spinner.
+- [ ] **(f) Display name taken:** On `/join/:token`, enter a display name already used by another member (e.g. "Ana") → tap **"Solicitar unirse"** → see inline **"Ese nombre ya está en uso en este grupo. Elige otro."** error; form stays visible; user can edit and retry.

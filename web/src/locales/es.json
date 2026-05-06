@@ -18,8 +18,26 @@
     "groupsTitle": "Tus grupos"
   },
   "join": {
-    "placeholder": "Próximamente: unirse con enlace o código QR",
-    "back": "Volver al inicio"
+    "back": "Volver al inicio",
+    "entryTitle": "Unirse a un grupo",
+    "entryInstruction": "Pega el enlace de invitación que recibiste:",
+    "pasteLabel": "Enlace de invitación",
+    "pastePlaceholder": "https://…/join/…",
+    "pasteButton": "Continuar",
+    "invalidUrl": "Enlace no válido. Pega el enlace completo.",
+    "loadingGroup": "Cargando grupo…",
+    "invalidLink": "Enlace no válido o expirado.",
+    "joiningTitle": "Unirte a {groupName}",
+    "displayNameLabel": "Tu nombre en el grupo",
+    "displayNamePlaceholder": "Ej. Ana García",
+    "displayNameError": "El nombre debe tener entre 2 y 50 caracteres.",
+    "displayNameTaken": "Ese nombre ya está en uso en este grupo. Elige otro.",
+    "submitButton": "Solicitar unirse",
+    "pendingTitle": "Solicitud enviada",
+    "pendingMessage": "Esperando aprobación del creador del grupo.",
+    "goHome": "Ir al inicio",
+    "alreadyMember": "Ya eres miembro de este grupo.",
+    "goToGroup": "Ir al grupo"
   },
   "groups": {
     "create": {

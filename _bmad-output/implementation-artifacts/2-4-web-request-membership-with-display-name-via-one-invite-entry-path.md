@@ -1,6 +1,6 @@
 # Story 2.4-web: Request membership — PWA (join flow, `PasteInviteField`, `openInviteUrl`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -62,7 +62,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
 
 ## Tasks / Subtasks
 
-- **Web: `parseInviteToken` + `openInviteUrl` utility** (AC: #5)
+- [x] **Web: `parseInviteToken` + `openInviteUrl` utility** (AC: #5)
   - `web/src/lib/invite.ts`:
     ```typescript
     export function parseInviteToken(url: string, origin: string): string | null {
@@ -89,7 +89,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
   - Pure functions — no React dependencies; testable without mocks.
   - `parseInviteToken` is exported separately for use in `PasteInviteField` validation.
 
-- **Web: API functions** (AC: #1–#5)
+- [x] **Web: API functions** (AC: #1–#5)
   - In `web/src/features/groups/api.ts`:
     - `getInvitePreview(token: string): Promise<{ groupId: string; groupName: string }>`
       ```typescript
@@ -104,7 +104,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
       });
       ```
 
-- **Web: `JoinPage` component** (AC: #1–#5)
+- [x] **Web: `JoinPage` component** (AC: #1–#5)
   - `web/src/features/groups/JoinPage.tsx`
   - Route: `/join/:token` — inside auth guard
   - State machine type: `'loading' | 'form' | 'submitting' | 'pending' | 'alreadyMember' | 'invalidLink'`
@@ -128,7 +128,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     - `alreadyMember`: `t('join.alreadyMember')`, button `t('join.goToGroup')` → navigate to `/groups/:groupId`
     - `invalidLink`: `t('join.invalidLink')`, "Ir al inicio" link
 
-- **Web: `PasteInviteField` component** (AC: #7)
+- [x] **Web: `PasteInviteField` component** (AC: #7)
   - `web/src/features/groups/PasteInviteField.tsx`
   - Props: `{ onValidUrl: (url: string) => void }`
   - State: `{ value: string; error: string | null }`
@@ -140,27 +140,27 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     - Invalid/null → set `error = t('join.invalidUrl')`
   - Error element: `<p id="paste-error" role="alert">{error}</p>` (only rendered when error exists)
 
-- **Web: `JoinEntryPage` component** (AC: #8)
+- [x] **Web: `JoinEntryPage` component** (AC: #8)
   - `web/src/features/groups/JoinEntryPage.tsx`
   - Replaces `JoinPlaceholderPage` entirely
   - Uses `useNavigate()` from react-router-dom
   - Renders: `<h1>{t('join.entryTitle')}</h1>`, `<p>{t('join.entryInstruction')}</p>`, `<PasteInviteField onValidUrl={url => openInviteUrl(url, navigate)} />`, back link `<a onClick={() => navigate('/')}>{t('join.back')}</a>`
 
-- **Web: auth guard `returnTo`** (AC: #9)
+- [x] **Web: auth guard `returnTo`** (AC: #9)
   - In the auth guard component (from Epic 1 — `AppShell` or `AuthGuard`): before redirecting to auth, save `window.location.pathname + window.location.search` to `sessionStorage` (key: `returnTo`).
   - After successful login/register, check `sessionStorage.getItem('returnTo')`, navigate there, then clear the key.
   - If this mechanism already exists from Epic 1 stories, verify it works for `/join/:token` — no new code needed.
 
-- **Web: router update** (AC: #6–#8)
+- [x] **Web: router update** (AC: #6–#8)
   - `web/src/app/routes.tsx`:
     - Replace `/join` → `JoinEntryPage` (was `JoinPlaceholderPage`)
     - Add `/join/:token` → `JoinPage` (new, inside auth guard)
     - Remove `JoinPlaceholderPage` import
 
-- **Web: delete `JoinPlaceholderPage`**
+- [x] **Web: delete `JoinPlaceholderPage`**
   - Delete `web/src/features/groups/JoinPlaceholderPage.tsx` (placeholder from 2.2-web, now replaced)
 
-- **Web: locales** (AC: #1–#8)
+- [x] **Web: locales** (AC: #1–#8)
   - Add/update in `web/src/locales/`:
     ```
     join.entryTitle: "Unirse a un grupo"
@@ -186,7 +186,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     ```
   - Remove or repurpose `join.placeholder` from 2.2-web (that key is no longer used).
 
-- **README** (AC: #10)
+- [x] **README** (AC: #10)
   - Add manual verification subsection under the web section (items a–f from AC #10)
 
 ## Dev Notes
@@ -306,13 +306,41 @@ Client validates: trimmed length 2–50 (same rule as group name in 2.1-api). Se
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+claude-sonnet-4-6
 
 ### Debug Log References
 
+None — implementation was clean; TypeScript compilation passed with no errors.
+
 ### Completion Notes List
 
+- Implemented `parseInviteToken` + `openInviteUrl` in `web/src/lib/invite.ts` as pure functions with the `/^\/join\/([A-Za-z0-9\-_]{8,})$/` regex.
+- Added `getInvitePreview` and `postJoin` to `web/src/features/groups/api.ts` using the existing `request()` pattern (not `apiFetch` — that name isn't used in this codebase).
+- `JoinPage` implements the full 6-state machine: `loading → form → submitting → pending | alreadyMember | invalidLink`. All 409 error codes (`ALREADY_MEMBER`, `DISPLAY_NAME_TAKEN`) and 404 are handled inline; network/other errors show a Spanish fallback inline.
+- `PasteInviteField` validates URL shape on submit (not on change), shows `aria-invalid` + `role="alert"` error.
+- `JoinEntryPage` replaces `JoinPlaceholderPage` entirely at `/join`.
+- Auth guard `returnTo`: added `RequireAuth` wrapper component in `routes.tsx` that saves `location.pathname + search` to `sessionStorage` before redirecting. `RegisterScreen` and `ReAuthScreen` both read + clear `returnTo` after successful auth.
+- Deleted `JoinPlaceholderPage.tsx`; removed `join.placeholder` locale key; added all 20 new `join.*` locale keys.
+- Manual verification checklist added to `web/README.md`.
+
 ### File List
+
+- `web/src/lib/invite.ts` (new)
+- `web/src/features/groups/api.ts` (modified — added `getInvitePreview`, `postJoin`)
+- `web/src/features/groups/JoinPage.tsx` (new)
+- `web/src/features/groups/PasteInviteField.tsx` (new)
+- `web/src/features/groups/JoinEntryPage.tsx` (new)
+- `web/src/features/groups/JoinPlaceholderPage.tsx` (deleted)
+- `web/src/app/routes.tsx` (modified — added `RequireAuth`, `JoinEntryPage`, `JoinPage` routes)
+- `web/src/features/auth/RegisterScreen.tsx` (modified — `returnTo` restore after auth)
+- `web/src/features/auth/ReAuthScreen.tsx` (modified — `returnTo` restore after reauth)
+- `web/src/locales/es.json` (modified — removed `join.placeholder`, added 20 join keys)
+- `web/README.md` (modified — added Story 2.4-web verification checklist)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (modified — status → review)
+
+### Change Log
+
+- 2026-05-06: Implemented Story 2.4-web — join flow (`JoinPage`, `JoinEntryPage`, `PasteInviteField`, `invite.ts` utility, API functions, auth guard `returnTo`, locale keys, README checklist).
 
 ## Story context generation
 

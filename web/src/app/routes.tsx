@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { type ReactNode } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './providers'
 import { RegisterScreen } from '../features/auth/RegisterScreen'
 import { ReAuthScreen } from '../features/auth/ReAuthScreen'
@@ -6,11 +7,26 @@ import { LossOfAccessHelpScreen } from '../features/auth/LossOfAccessHelpScreen'
 import { CreateGroupPage } from '../features/groups/CreateGroupPage'
 import { GroupHubPage } from '../features/groups/GroupHubPage'
 import { HomePage } from '../features/groups/HomePage'
-import { JoinPlaceholderPage } from '../features/groups/JoinPlaceholderPage'
+import { JoinEntryPage } from '../features/groups/JoinEntryPage'
+import { JoinPage } from '../features/groups/JoinPage'
 
 // Back-compat: old flows navigate to /home; redirect to /
 function HomeRedirect() {
   return <Navigate to="/" replace />
+}
+
+// Saves the current path to sessionStorage before redirecting unauthenticated users to /.
+// After successful auth, RegisterScreen/ReAuthScreen read and restore returnTo.
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { userId, accessToken } = useAuth()
+  const location = useLocation()
+
+  if (userId === null || accessToken === null) {
+    sessionStorage.setItem('returnTo', location.pathname + location.search)
+    return <Navigate to="/" replace />
+  }
+
+  return <>{children}</>
 }
 
 export function AppRoutes() {
@@ -65,11 +81,21 @@ export function AppRoutes() {
         }
       />
 
-      {/* Join placeholder (Story 2.2) — real flow is Story 2.4 */}
+      {/* Join — entry page with paste field (Story 2.4) */}
       <Route
         path="/join"
         element={
-          isAuthenticated ? <JoinPlaceholderPage /> : <Navigate to="/" replace />
+          isAuthenticated ? <JoinEntryPage /> : <Navigate to="/" replace />
+        }
+      />
+
+      {/* Join — deep-link token page (Story 2.4); saves returnTo for unauthenticated deep links */}
+      <Route
+        path="/join/:token"
+        element={
+          <RequireAuth>
+            <JoinPage />
+          </RequireAuth>
         }
       />
 

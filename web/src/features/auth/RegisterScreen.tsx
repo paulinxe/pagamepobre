@@ -21,7 +21,7 @@ export function RegisterScreen() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault()
     setError(null)
 
@@ -42,7 +42,9 @@ export function RegisterScreen() {
     try {
       const { userId, accessToken } = await register(password)
       setAuth(userId, accessToken)
-      navigate('/', { replace: true })
+      const returnTo = sessionStorage.getItem('returnTo') ?? '/'
+      sessionStorage.removeItem('returnTo')
+      navigate(returnTo, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(resolveApiErrorMessage(err))
