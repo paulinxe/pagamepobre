@@ -124,7 +124,7 @@ export function PendingListPage() {
     <div className="min-h-screen bg-background flex flex-col items-center">
       {/* Sticky top header */}
       <header className="sticky top-0 w-full max-w-md bg-white border-b border-border z-10 pt-safe">
-        <div className="flex items-center px-4 py-3 gap-2">
+        <div className="h-16 flex items-center px-4 gap-2">
           <button
             onClick={() => navigate(-1)}
             aria-label={t.back}

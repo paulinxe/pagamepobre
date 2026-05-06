@@ -92,7 +92,7 @@ export function GroupHubPage() {
 
       {/* Sticky top header */}
       <header className="sticky top-0 w-full max-w-md bg-white border-b border-border z-10 pt-safe">
-        <div className="flex items-center px-4 py-3 gap-2">
+        <div className="h-16 flex items-center px-4 gap-2">
           <button
             onClick={() => navigate('/')}
             aria-label={t.back}

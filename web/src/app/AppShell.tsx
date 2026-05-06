@@ -12,7 +12,7 @@ export function AppShell({ children, bottomSlot }: AppShellProps) {
   return (
     <div className="min-h-screen-safe bg-background flex flex-col items-center">
       <header className="w-full max-w-md px-4 pt-safe sticky top-0 bg-white backdrop-blur-sm z-10 border-b border-border">
-        <div className="py-4 flex items-center gap-3">
+        <div className="h-16 flex items-center gap-3">
           <img
             src="/icons/pwa-512x512.png"
             alt="Logo"
