@@ -1,5 +1,6 @@
 package com.pagamepobre.api.group.repository;
 
+import com.pagamepobre.api.group.model.InvitePreview;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -39,6 +40,27 @@ public class InviteTokenRepository {
                 .addValue("id", UUID.randomUUID())
                 .addValue("groupId", groupId)
                 .addValue("token", token));
+    }
+
+    public Optional<InvitePreview> findGroupByToken(String token) {
+        try {
+            return Optional.ofNullable(
+                jdbc.queryForObject(
+                    """
+                        SELECT g.id AS group_id, g.name AS group_name
+                        FROM invite_tokens it
+                        JOIN groups g ON g.id = it.group_id
+                        WHERE it.token = :token
+                        """,
+                    new MapSqlParameterSource("token", token),
+                    (rs, rowNum) -> new InvitePreview(
+                        UUID.fromString(rs.getString("group_id")),
+                        rs.getString("group_name")
+                    ))
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
     }
 
     /**

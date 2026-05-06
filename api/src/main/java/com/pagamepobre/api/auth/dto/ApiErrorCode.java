@@ -7,5 +7,7 @@ public enum ApiErrorCode {
     REFRESH_TOKEN_INVALID,
     UNAUTHORIZED,
     FORBIDDEN,
-    NOT_FOUND
+    NOT_FOUND,
+    ALREADY_MEMBER,
+    DISPLAY_NAME_TAKEN
 }

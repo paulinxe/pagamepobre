@@ -6,8 +6,11 @@ import com.pagamepobre.api.auth.dto.ApiErrorResponse;
 import com.pagamepobre.api.auth.exception.LoginFailedException;
 import com.pagamepobre.api.auth.exception.RefreshTokenInvalidException;
 import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
+import com.pagamepobre.api.exception.AlreadyMemberException;
+import com.pagamepobre.api.exception.DisplayNameTakenException;
 import com.pagamepobre.api.exception.ForbiddenException;
 import com.pagamepobre.api.exception.NotFoundException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -71,5 +74,29 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleNotFound(NotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
             .body(new ApiErrorResponse(ApiErrorCode.NOT_FOUND.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(AlreadyMemberException.class)
+    public ResponseEntity<ApiErrorResponse> handleAlreadyMember(AlreadyMemberException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse(ApiErrorCode.ALREADY_MEMBER.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(DisplayNameTakenException.class)
+    public ResponseEntity<ApiErrorResponse> handleDisplayNameTaken(DisplayNameTakenException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse(ApiErrorCode.DISPLAY_NAME_TAKEN.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateKey(DuplicateKeyException ex) {
+        String message = ex.getMessage();
+        if (message != null && message.contains("idx_group_members_group_display_name_unique")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiErrorResponse(ApiErrorCode.DISPLAY_NAME_TAKEN.name(), "This display name is already taken in the group"));
+        }
+        // Default: UNIQUE(group_id, user_id) race condition
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse(ApiErrorCode.ALREADY_MEMBER.name(), "You are already a member of this group"));
     }
 }

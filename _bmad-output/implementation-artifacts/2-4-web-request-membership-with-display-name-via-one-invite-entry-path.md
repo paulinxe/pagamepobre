@@ -29,31 +29,36 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
    **When** the join is submitted,
    **Then** the UI shows "Ya eres miembro de este grupo." and a **"Ir al grupo"** button that navigates to `/groups/:groupId`.
 
-4. **Given** the invite token does not exist (API returns `404`),
+4. **Given** the user submits a display name that is already in use in the group (API returns `409 DISPLAY_NAME_TAKEN`),
+   **When** the error is received,
+   **Then** the UI shows an inline error under the display name field: "Ese nombre ya está en uso en este grupo. Elige otro.", keeps the form visible, and lets the user edit the name and retry.
+
+5. **Given** the invite token does not exist (API returns `404`),
    **When** the user lands on `/join/:token` or after submit,
    **Then** the UI shows "Enlace no válido o expirado." with a **"Ir al inicio"** link — no spinner loop.
 
-5. **And** `openInviteUrl(url, navigate)` is the **single** function used across the codebase to navigate to the join flow:
+6. **And** `openInviteUrl(url, navigate)` is the **single** function used across the codebase to navigate to the join flow:
    - Validates the URL has the correct origin and path matching `/join/<token>` (URL-safe chars, ≥8 chars)
    - Extracts the token and calls `navigate('/join/' + token)`
    - Returns `true` if navigation happened; `false` if URL did not parse as a valid invite URL
 
-6. **And** `PasteInviteField` (shown on `/join`) accepts a pasted invite URL:
+7. **And** `PasteInviteField` (shown on `/join`) accepts a pasted invite URL:
    - Input with a visible label; placeholder text showing the expected shape
    - Validates URL shape on submit (same logic as `parseInviteToken`); **does not** auto-navigate on paste
    - On valid submit: calls `openInviteUrl(url, navigate)`
    - On invalid: shows `t('join.invalidUrl')` under the field with `aria-invalid` on the input
 
-7. **And** the `/join` route renders `JoinEntryPage` with a heading, short instruction, `PasteInviteField`, and a **"Volver al inicio"** back link. (No QR scanner button — that is Story 6.5.)
+8. **And** the `/join` route renders `JoinEntryPage` with a heading, short instruction, `PasteInviteField`, and a **"Volver al inicio"** back link. (No QR scanner button — that is Story 6.5.)
 
-8. **And** auth-gate `returnTo` behavior: when an unauthenticated user opens `/join/:token`, the auth guard stores the current pathname and restores it after successful authentication, so the user lands on the correct join page rather than home.
+9. **And** auth-gate `returnTo` behavior: when an unauthenticated user opens `/join/:token`, the auth guard stores the current pathname and restores it after successful authentication, so the user lands on the correct join page rather than home.
 
-9. **And** a **manual verification checklist** is added to the README `web` section:
-   (a) Paste valid invite URL in `/join` → navigates to `/join/:token` with group name shown;
-   (b) Enter display name "Ana" → tap "Solicitar unirse" → see "Solicitud enviada" pending view;
-   (c) Paste invalid URL in `/join` → see `t('join.invalidUrl')` error, no navigation;
-   (d) Open `/join/:token` with already-approved user → see "Ya eres miembro" and link to group hub;
-   (e) Open `/join/badtoken` → see "Enlace no válido o expirado."
+10. **And** a **manual verification checklist** is added to the README `web` section:
+    (a) Paste valid invite URL in `/join` → navigates to `/join/:token` with group name shown;
+    (b) Enter display name "Ana" → tap "Solicitar unirse" → see "Solicitud enviada" pending view;
+    (c) Paste invalid URL in `/join` → see `t('join.invalidUrl')` error, no navigation;
+    (d) Open `/join/:token` with already-approved user → see "Ya eres miembro" and link to group hub;
+    (e) Open `/join/badtoken` → see "Enlace no válido o expirado.";
+    (f) Enter display name "Ana" when another member already uses "Ana" → see inline "Ese nombre ya está en uso…" error, form stays visible, can edit and retry.
 
 ## Tasks / Subtasks
 
@@ -84,7 +89,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
   - Pure functions — no React dependencies; testable without mocks.
   - `parseInviteToken` is exported separately for use in `PasteInviteField` validation.
 
-- **Web: API functions** (AC: #1–#4)
+- **Web: API functions** (AC: #1–#5)
   - In `web/src/features/groups/api.ts`:
     - `getInvitePreview(token: string): Promise<{ groupId: string; groupName: string }>`
       ```typescript
@@ -99,7 +104,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
       });
       ```
 
-- **Web: `JoinPage` component** (AC: #1–#4)
+- **Web: `JoinPage` component** (AC: #1–#5)
   - `web/src/features/groups/JoinPage.tsx`
   - Route: `/join/:token` — inside auth guard
   - State machine type: `'loading' | 'form' | 'submitting' | 'pending' | 'alreadyMember' | 'invalidLink'`
@@ -112,6 +117,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
   - On submit call `postJoin(token, displayName.trim())`:
     - `201` or `200` → `{ state: 'pending' }`
     - `409 ApiError` (code `ALREADY_MEMBER`) → `{ state: 'alreadyMember' }`
+    - `409 ApiError` (code `DISPLAY_NAME_TAKEN`) → set `fieldError = t('join.displayNameTaken')`, stay in `form` state, focus input
     - `400 ApiError` (code `VALIDATION_ERROR`) → show server error under field
     - Other error → inline Spanish error, stay on form
   - Render by state:
@@ -122,7 +128,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     - `alreadyMember`: `t('join.alreadyMember')`, button `t('join.goToGroup')` → navigate to `/groups/:groupId`
     - `invalidLink`: `t('join.invalidLink')`, "Ir al inicio" link
 
-- **Web: `PasteInviteField` component** (AC: #6)
+- **Web: `PasteInviteField` component** (AC: #7)
   - `web/src/features/groups/PasteInviteField.tsx`
   - Props: `{ onValidUrl: (url: string) => void }`
   - State: `{ value: string; error: string | null }`
@@ -134,18 +140,18 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     - Invalid/null → set `error = t('join.invalidUrl')`
   - Error element: `<p id="paste-error" role="alert">{error}</p>` (only rendered when error exists)
 
-- **Web: `JoinEntryPage` component** (AC: #7)
+- **Web: `JoinEntryPage` component** (AC: #8)
   - `web/src/features/groups/JoinEntryPage.tsx`
   - Replaces `JoinPlaceholderPage` entirely
   - Uses `useNavigate()` from react-router-dom
   - Renders: `<h1>{t('join.entryTitle')}</h1>`, `<p>{t('join.entryInstruction')}</p>`, `<PasteInviteField onValidUrl={url => openInviteUrl(url, navigate)} />`, back link `<a onClick={() => navigate('/')}>{t('join.back')}</a>`
 
-- **Web: auth guard `returnTo`** (AC: #8)
+- **Web: auth guard `returnTo`** (AC: #9)
   - In the auth guard component (from Epic 1 — `AppShell` or `AuthGuard`): before redirecting to auth, save `window.location.pathname + window.location.search` to `sessionStorage` (key: `returnTo`).
   - After successful login/register, check `sessionStorage.getItem('returnTo')`, navigate there, then clear the key.
   - If this mechanism already exists from Epic 1 stories, verify it works for `/join/:token` — no new code needed.
 
-- **Web: router update** (AC: #5–#7)
+- **Web: router update** (AC: #6–#8)
   - `web/src/app/routes.tsx`:
     - Replace `/join` → `JoinEntryPage` (was `JoinPlaceholderPage`)
     - Add `/join/:token` → `JoinPage` (new, inside auth guard)
@@ -154,7 +160,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
 - **Web: delete `JoinPlaceholderPage`**
   - Delete `web/src/features/groups/JoinPlaceholderPage.tsx` (placeholder from 2.2-web, now replaced)
 
-- **Web: locales** (AC: #1–#7)
+- **Web: locales** (AC: #1–#8)
   - Add/update in `web/src/locales/`:
     ```
     join.entryTitle: "Unirse a un grupo"
@@ -170,6 +176,7 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     join.displayNameLabel: "Tu nombre en el grupo"
     join.displayNamePlaceholder: "Ej. Ana García"
     join.displayNameError: "El nombre debe tener entre 2 y 50 caracteres."
+    join.displayNameTaken: "Ese nombre ya está en uso en este grupo. Elige otro."
     join.submitButton: "Solicitar unirse"
     join.pendingTitle: "Solicitud enviada"
     join.pendingMessage: "Esperando aprobación del creador del grupo."
@@ -179,8 +186,8 @@ So that the group creator can approve me into the group (FR7; UX-DR4, UX-DR6).
     ```
   - Remove or repurpose `join.placeholder` from 2.2-web (that key is no longer used).
 
-- **README** (AC: #9)
-  - Add manual verification subsection under the web section (items a–e from AC #9)
+- **README** (AC: #10)
+  - Add manual verification subsection under the web section (items a–f from AC #10)
 
 ## Dev Notes
 
@@ -200,6 +207,7 @@ form → user edits displayName
     → postJoin(token, displayName.trim())
       → 201/200: pending
       → 409 ALREADY_MEMBER: alreadyMember { groupId }
+      → 409 DISPLAY_NAME_TAKEN: form (set fieldError = t('join.displayNameTaken'), focus input)
       → 400 VALIDATION_ERROR: form (show API error under field)
       → other: form (show generic error)
 ```
@@ -269,7 +277,7 @@ Client validates: trimmed length 2–50 (same rule as group name in 2.1-api). Se
 
 - **`JoinPlaceholderPage.tsx`** (2.2-web): registered at `/join`. Delete this file; replace with `JoinEntryPage` at `/join` and add `JoinPage` at `/join/:token`.
 - **`InviteShareActions.tsx`** (2.3-web): constructs `window.location.origin + '/join/' + token`. The `/join/:token` route added here makes those URLs functional end-to-end.
-- **`apiFetch`** (`http.ts`, 1.3-web): handles Bearer + `ApiError`. Use `error.code` to detect `ALREADY_MEMBER` (409) and `NOT_FOUND` (404).
+- **`apiFetch`** (`http.ts`, 1.3-web): handles Bearer + `ApiError`. Use `error.code` to detect `ALREADY_MEMBER` (409), `DISPLAY_NAME_TAKEN` (409), and `NOT_FOUND` (404).
 - **Locales pattern** (2.1-web+): manual object + `t()` helper; add join keys to the existing object. Do **not** introduce i18next.
 - **`Button`, `Input`, `Label`** (`components/ui/`, 1.6-web): already exist. Use them for the join form.
 - **`Toast` and `Sheet`** (`components/ui/`, 2.3-web): available if needed, but this story does not require clipboard operations.
@@ -289,7 +297,7 @@ Client validates: trimmed length 2–50 (same rule as group name in 2.1-api). Se
 - [Source: `_bmad-output/planning-artifacts/ux-design-specification.md` — UX-DR4, UX-DR6, Journey B, PasteInviteField spec, openInviteUrl, Button Hierarchy, Pending state copy]
 - [Source: `_bmad-output/planning-artifacts/architecture.md` — Client fetch patterns, Web feature folders, lib/ helpers]
 - [Source: `_bmad-output/planning-artifacts/prd.md` — FR7]
-- [Source: `_bmad-output/implementation-artifacts/2-4-api-request-membership-with-display-name-via-one-invite-entry-path.md` — API contract: GET/POST /invites/{token}, error codes, display name rules]
+- [Source: `_bmad-output/implementation-artifacts/2-4-api-request-membership-with-display-name-via-one-invite-entry-path.md` — API contract: GET/POST /invites/{token}, error codes (including `DISPLAY_NAME_TAKEN`), display name rules]
 - [Source: `_bmad-output/implementation-artifacts/2-3-web-invitation-artifact-shareable-invite-url.md` — invite URL format /join/:token, JoinPlaceholderPage context, apiFetch pattern]
 - [Source: `_bmad-output/implementation-artifacts/2-2-web-home-group-list-and-empty-state-entry-points.md` — JoinPlaceholderPage at /join, navigate('/join') from EmptyHome/GroupList]
 - [Source: `_bmad-output/implementation-artifacts/2-1-web-create-a-named-group.md` — GroupHubPage, api.ts patterns, locales pattern, auth context]

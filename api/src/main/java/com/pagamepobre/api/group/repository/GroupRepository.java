@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,6 +72,37 @@ public class GroupRepository {
                 .addValue("userId", userId),
             Integer.class);
         return count != null && count > 0;
+    }
+
+    public Optional<String> findMembershipStatus(UUID groupId, UUID userId) {
+        try {
+            return Optional.ofNullable(
+                jdbc.queryForObject(
+                    """
+                        SELECT status FROM group_members
+                        WHERE group_id = :groupId AND user_id = :userId
+                        """,
+                    new MapSqlParameterSource()
+                        .addValue("groupId", groupId)
+                        .addValue("userId", userId),
+                    String.class)
+            );
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
+    }
+
+    public void addPendingMember(UUID groupId, UUID userId, String displayName) {
+        jdbc.update("""
+                INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at)
+                VALUES (:id, :groupId, :userId, 'pending', :displayName, :joinedAt)
+                """,
+            new MapSqlParameterSource()
+                .addValue("id", UUID.randomUUID())
+                .addValue("groupId", groupId)
+                .addValue("userId", userId)
+                .addValue("displayName", displayName)
+                .addValue("joinedAt", Timestamp.from(Instant.now())));
     }
 
     public List<Group> findAllByUserId(UUID userId) {
