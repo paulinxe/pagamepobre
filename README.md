@@ -167,6 +167,40 @@ After `docker compose --profile dev up --build`:
 8. Try submitting with a 1-character name — verify "El nombre debe tener al menos 2 caracteres" is shown.
 9. Navigate to `/groups/nonexistent-uuid` — verify you are redirected to `/` with a notification.
 
+### Web: Pending inbox — approve & decline (Story 2.5)
+
+Prerequisites: two browsers / incognito sessions (User A = creator, User B = pending member).
+
+(a) **Pending banner on hub**
+1. As User A, create a group.
+2. In a second session, register User B, copy the invite link from the group hub, and submit a join request.
+3. As User A, reload the group hub (`/groups/:id`) — verify an amber banner appears with the text "1 solicitud pendiente" and a clock icon.
+4. Verify the banner is tappable and navigates to `/groups/:id/pending`.
+
+(b) **Pending list page**
+1. Tap the banner — verify the pending list page loads with heading "Solicitudes pendientes".
+2. Verify User B's display name and request date are shown in the list.
+3. Verify each row has "Aprobar" (primary) and "Rechazar" (secondary) buttons.
+
+(c) **Approve flow**
+1. Tap "Aprobar" for User B — verify the button shows "…" while loading.
+2. On success, verify a toast "Miembro aprobado." appears and the row is removed.
+3. Navigate back to the group hub — verify the amber banner is hidden (count is 0).
+
+(d) **Decline flow**
+1. Have a third user (User C) request membership via the same invite link.
+2. As User A, open the pending list again and tap "Rechazar" for User C.
+3. Verify a toast "Solicitud rechazada." appears and the row is removed.
+
+(e) **Non-creator member sees banner**
+1. As User B (now approved), open the group hub — verify the banner is not shown (count is 0).
+2. Have a fourth user (User D) request membership.
+3. As User B, reload the group hub — verify the banner shows "1 solicitud pendiente" (all approved members see it).
+
+(f) **Error handling**
+1. Disconnect the API container briefly and try to load the pending list — verify an inline Spanish error with a "Reintentar" button is shown.
+2. Reconnect the API, tap "Reintentar" — verify the list reloads.
+
 ---
 
 ## Container image choices

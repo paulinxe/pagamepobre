@@ -5,6 +5,13 @@ export interface GroupResponse {
   id: string
   name: string
   createdAt: string
+  creatorId?: string
+}
+
+export interface PendingMember {
+  id: string
+  displayName: string
+  requestedAt: string
 }
 
 export async function createGroup(
@@ -66,4 +73,36 @@ export async function postJoin(
     token: accessToken,
     body: { displayName },
   })
+}
+
+export async function getPendingMembers(
+  token: string,
+  groupId: string,
+): Promise<{ members: PendingMember[] }> {
+  return request<{ members: PendingMember[] }>(
+    `/api/v1/groups/${groupId}/members/pending`,
+    { method: 'GET', token },
+  )
+}
+
+export async function approveMember(
+  token: string,
+  groupId: string,
+  memberId: string,
+): Promise<{ status: string }> {
+  return request<{ status: string }>(
+    `/api/v1/groups/${groupId}/members/${memberId}/approve`,
+    { method: 'POST', token },
+  )
+}
+
+export async function declineMember(
+  token: string,
+  groupId: string,
+  memberId: string,
+): Promise<void> {
+  return request<void>(
+    `/api/v1/groups/${groupId}/members/${memberId}`,
+    { method: 'DELETE', token },
+  )
 }

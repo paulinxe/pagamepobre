@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { ChevronLeft, Share2, Plus, QrCode } from 'lucide-react'
 import { useAuth } from '../../app/providers'
-import { getGroup, ApiError, type GroupResponse } from './api'
+import { getGroup, getPendingMembers, ApiError, type GroupResponse } from './api'
 import { InviteShareActions } from './InviteShareActions'
+import { PendingJoinBanner } from './PendingJoinBanner'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
@@ -22,6 +23,7 @@ export function GroupHubPage() {
   const [group, setGroup] = useState<GroupResponse | null>(stateGroup)
   const [loading, setLoading] = useState(!stateGroup)
   const [error, setError] = useState<string | null>(null)
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
 
   useEffect(() => {
     if (stateGroup) return
@@ -50,6 +52,22 @@ export function GroupHubPage() {
 
     return () => { cancelled = true }
   }, [id, accessToken, stateGroup, navigate])
+
+  useEffect(() => {
+    if (!group || !accessToken) return
+
+    let cancelled = false
+
+    getPendingMembers(accessToken, id!)
+      .then((data) => {
+        if (!cancelled) setPendingCount(data.members.length)
+      })
+      .catch(() => {
+        if (!cancelled) setPendingCount(0)
+      })
+
+    return () => { cancelled = true }
+  }, [group, id, accessToken])
 
   if (loading) {
     return (
@@ -90,6 +108,12 @@ export function GroupHubPage() {
 
       {/* Main content */}
       <main className="flex-1 w-full max-w-md px-4 pb-48">
+
+        {pendingCount !== null && pendingCount > 0 && (
+          <section className="pt-4">
+            <PendingJoinBanner count={pendingCount} groupId={id!} />
+          </section>
+        )}
 
         <section aria-label={t.expensesSection} className="py-4 border-b border-border">
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">

@@ -74,6 +74,10 @@
       "notFound": "Este grupo no existe o no tienes acceso.",
       "errorLoading": "No se pudo cargar el grupo."
     },
+    "pendingBanner": "{count} solicitudes pendientes",
+    "pendingBannerSingular": "1 solicitud pendiente",
+    "pendingBannerAria": "{count} solicitudes de unión pendientes. Toca para ver.",
+    "seePending": "Ver",
     "invite": {
       "copy": "Copiar enlace",
       "copied": "Enlace copiado",
@@ -85,6 +89,19 @@
       "close": "Cerrar",
       "copyAriaLabel": "Copiar enlace de invitación"
     }
+  },
+  "pending": {
+    "title": "Solicitudes pendientes",
+    "back": "Volver al grupo",
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "empty": "No hay solicitudes pendientes.",
+    "requestedAt": "Solicitó unirse el {date}",
+    "approveSuccess": "Miembro aprobado.",
+    "declineSuccess": "Solicitud rechazada.",
+    "actionError": "No se pudo completar la acción. Intenta de nuevo.",
+    "loadError": "No se pudieron cargar las solicitudes.",
+    "retry": "Reintentar"
   },
   "auth": {
     "firstVisit": {

@@ -1,6 +1,6 @@
 # Story 2.5-web: Member pending inbox — PWA (`PendingJoinBanner`, pending list, approve/decline)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -51,7 +51,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
 
 ## Tasks / Subtasks
 
-- **Web: API functions** (AC: #1, #4, #5)
+- [x] **Web: API functions** (AC: #1, #4, #5)
   - In `web/src/features/groups/api.ts`:
     ```typescript
     export interface PendingMember {
@@ -90,7 +90,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
     ```
   - `apiFetch` from `web/src/lib/http.ts` handles Bearer and maps non-2xx to `ApiError`. No new fetch wrapper.
 
-- **Web: update `GroupData` type and `getGroup` usage** (AC: #2, #9)
+- [x] **Web: update `GroupData` type and `getGroup` usage** (AC: #2, #9)
   - The `GET /api/v1/groups/{groupId}` response now includes `creatorId`. Update the TypeScript interface (wherever `GroupData` or the group response shape is defined — likely inline in `GroupHubPage` or in `api.ts`):
     ```typescript
     interface GroupData {
@@ -102,7 +102,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
     ```
   - This is a non-breaking addition; the field is simply unused by non-creator flows.
 
-- **Web: update `GroupHubPage`** (AC: #1, #2, #8, #9)
+- [x] **Web: update `GroupHubPage`** (AC: #1, #2, #8, #9)
   - `web/src/features/groups/GroupHubPage.tsx`
   - Add to the existing state type: `pendingCount: number | null` (null = not yet fetched)
   - After group loads successfully, call `getPendingMembers(groupId)` for all approved members (any user who successfully loads the group hub is an approved member):
@@ -112,7 +112,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
   - `PendingJoinBanner` is a separate component (see below); pass `count` and `groupId` props.
   - When `GroupHubPage` re-mounts (user navigates back from `PendingListPage`), the pending fetch runs again → banner updates.
 
-- **Web: `PendingJoinBanner` component** (AC: #1, #2, #9)
+- [x] **Web: `PendingJoinBanner` component** (AC: #1, #2, #9)
   - `web/src/features/groups/PendingJoinBanner.tsx`
   - Props: `{ count: number; groupId: string }` — rendered for any approved member when count > 0
   - Uses `useNavigate()` from react-router-dom.
@@ -134,7 +134,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
     ```
   - Use an SVG icon from the project's icon system if one exists; fall back to emoji only if no icon system is in place.
 
-- **Web: `PendingListPage` component** (AC: #3–#8)
+- [x] **Web: `PendingListPage` component** (AC: #3–#8)
   - `web/src/features/groups/PendingListPage.tsx`
   - Route: `/groups/:groupId/pending` — inside auth guard
   - State:
@@ -202,16 +202,16 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
   - Header: `<h1>{t('pending.title')}</h1>` + back link `<a onClick={() => navigate(-1)}>{t('pending.back')}</a>`
   - No QR, no share — this page is a member-only inbox (all approved members can access it).
 
-- **Web: Toast for approve/decline** (AC: #4, #5)
+- [x] **Web: Toast for approve/decline** (AC: #4, #5)
   - Use the `Toast` component from `components/ui/` (established in 2.3-web).
   - Show on successful approve and successful decline.
   - Do **not** show a toast for load errors — use inline error instead.
 
-- **Web: router update** (AC: #3)
+- [x] **Web: router update** (AC: #3)
   - `web/src/app/routes.tsx`:
     - Add `/groups/:groupId/pending` → `PendingListPage` (inside auth guard, same guard as `/groups/:groupId`)
 
-- **Web: locales** (AC: #1–#8)
+- [x] **Web: locales** (AC: #1–#8)
   - Add to `web/src/locales/`:
     ```
     groups.pendingBanner: "{count} solicitudes pendientes"
@@ -233,7 +233,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
   - Use `{count}` interpolation consistent with the existing `t()` helper pattern (manual template replacement — no i18next).
   - For singular/plural, either use two keys (`pendingBanner` vs `pendingBannerSingular`) or handle inline: `count === 1 ? t('groups.pendingBannerSingular') : t('groups.pendingBanner', { count })`.
 
-- **Web: `formatDate` utility** (AC: #3)
+- [x] **Web: `formatDate` utility** (AC: #3)
   - If a `formatDate` or date display utility already exists in `web/src/lib/`, use it.
   - If not, add a minimal helper in `web/src/lib/date.ts`:
     ```typescript
@@ -245,7 +245,7 @@ So that membership stays friend-gated without push notifications (FR8, FR9, FR10
     ```
   - Do **not** add a third-party date library for this.
 
-- **README** (AC: #10)
+- [x] **README** (AC: #10)
   - Add manual verification subsection under the web section (items a–e from AC #10).
 
 ## Dev Notes
@@ -340,14 +340,41 @@ The `Toast` component from `components/ui/` (2.3-web) accepts a message and auto
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+OpenCode (kimi-k2.6)
 
 ### Debug Log References
 
+- Fixed compilation error in `MemberControllerTest.java` (variable `count` redeclared on line 203) before starting web implementation.
+- TypeScript build passes (`npm run build`).
+
 ### Completion Notes List
+
+- Updated `web/src/lib/http.ts` to handle `204 No Content` responses (returns `undefined` without parsing JSON).
+- Updated `web/src/features/groups/api.ts` with `PendingMember` interface, `getPendingMembers`, `approveMember`, `declineMember` functions, and added optional `creatorId` to `GroupResponse`.
+- Created `web/src/lib/date.ts` with minimal `formatDate` helper using `toLocaleDateString('es')`.
+- Created `web/src/features/groups/PendingJoinBanner.tsx` — amber-styled tappable banner with `Clock` icon from lucide-react, singular/plural labels, and `aria-label` for accessibility.
+- Created `web/src/features/groups/PendingListPage.tsx` — full pending inbox with loading skeleton, error state with retry, approve/decline per-row actions, inline error handling, toast on success, and empty state.
+- Updated `web/src/features/groups/GroupHubPage.tsx` to fetch pending count after group load and conditionally render `PendingJoinBanner`.
+- Updated `web/src/app/routes.tsx` with `/groups/:id/pending` route inside auth guard.
+- Updated `web/src/locales/es.json` with all pending-related keys (`groups.pendingBanner*`, `pending.*`).
+- Added manual verification checklist for Story 2.5 to `README.md`.
 
 ### File List
 
+- `web/src/lib/http.ts` — modified (204 No Content guard)
+- `web/src/features/groups/api.ts` — modified (added PendingMember, getPendingMembers, approveMember, declineMember, creatorId? on GroupResponse)
+- `web/src/lib/date.ts` — new (formatDate utility)
+- `web/src/features/groups/PendingJoinBanner.tsx` — new (amber pending banner component)
+- `web/src/features/groups/PendingListPage.tsx` — new (pending members inbox page)
+- `web/src/features/groups/GroupHubPage.tsx` — modified (pending count fetch + banner render)
+- `web/src/app/routes.tsx` — modified (added /groups/:id/pending route)
+- `web/src/locales/es.json` — modified (added pending keys)
+- `README.md` — modified (added Story 2.5 manual verification section)
+
+## Change Log
+
+- 2026-05-06 — Implemented story 2-5-web: PendingJoinBanner, PendingListPage, approve/decline flows, API integration, locales, and README verification checklist. All acceptance criteria satisfied.
+
 ## Story context generation
 
-Split from Epic 2 Story 2.5 — PWA slice only; `ready-for-dev`.
+Split from Epic 2 Story 2.5 — PWA slice only; `review`.
