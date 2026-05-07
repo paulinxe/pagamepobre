@@ -2,6 +2,7 @@ package com.pagamepobre.api.group.repository;
 
 import com.pagamepobre.api.group.model.Group;
 import com.pagamepobre.api.group.model.GroupMember;
+import com.pagamepobre.api.group.model.RosterEntry;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -163,6 +164,22 @@ public class GroupRepository {
             new MapSqlParameterSource()
                 .addValue("memberId", memberId)
                 .addValue("groupId", groupId));
+    }
+
+    public List<RosterEntry> findApprovedMembers(UUID groupId) {
+        return jdbc.query(
+            """
+                SELECT id, display_name, joined_at
+                FROM group_members
+                WHERE group_id = :groupId AND status = 'approved'
+                ORDER BY joined_at ASC
+                """,
+            new MapSqlParameterSource("groupId", groupId),
+            (rs, n) -> new RosterEntry(
+                rs.getObject("id", UUID.class),
+                rs.getString("display_name"),
+                rs.getTimestamp("joined_at").toInstant()
+            ));
     }
 
     public Optional<GroupMember> findMemberById(UUID memberId, UUID groupId) {

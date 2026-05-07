@@ -1,5 +1,6 @@
 package com.pagamepobre.api.group.controller;
 
+import com.pagamepobre.api.group.dto.MemberRosterResponse;
 import com.pagamepobre.api.group.dto.MemberStatusResponse;
 import com.pagamepobre.api.group.dto.PendingMembersResponse;
 import com.pagamepobre.api.group.service.MembershipService;
@@ -22,6 +23,16 @@ public class MemberController {
 
     public MemberController(MembershipService membershipService) {
         this.membershipService = membershipService;
+    }
+
+    // TODO(story-6.2): rate limit — read policy
+    @GetMapping
+    public ResponseEntity<MemberRosterResponse> getMembers(
+            @PathVariable UUID groupId,
+            Authentication auth) {
+        UUID requesterId = UUID.fromString(auth.getName());
+        MemberRosterResponse response = membershipService.listRoster(groupId, requesterId);
+        return ResponseEntity.ok(response);
     }
 
     // TODO(story-6.2): rate limit — read policy

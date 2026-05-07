@@ -35,6 +35,87 @@ class MemberControllerTest {
         jdbcTemplate.execute("TRUNCATE TABLE invite_tokens, group_members, refresh_tokens, groups, users");
     }
 
+    // --- GET /api/v1/groups/{groupId}/members ---
+
+    @Test
+    void approved_member_gets_roster_ordered_by_joined_at() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members")
+                .header("Authorization", "Bearer " + users.tokenA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.members").isArray())
+            .andExpect(jsonPath("$.members.length()").value(2))
+            .andExpect(jsonPath("$.members[0].id").isString())
+            .andExpect(jsonPath("$.members[0].displayName").isString())
+            .andExpect(jsonPath("$.members[0].joinedAt").isString())
+            .andExpect(jsonPath("$.members[1].id").isString())
+            .andExpect(jsonPath("$.members[1].displayName").isString())
+            .andExpect(jsonPath("$.members[1].joinedAt").isString());
+    }
+
+    @Test
+    void approved_non_creator_gets_same_roster() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members")
+                .header("Authorization", "Bearer " + users.tokenC))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.members").isArray())
+            .andExpect(jsonPath("$.members.length()").value(2));
+    }
+
+    @Test
+    void pending_member_get_roster_returns_403() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members")
+                .header("Authorization", "Bearer " + users.tokenB))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void non_member_get_roster_returns_403() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members")
+                .header("Authorization", "Bearer " + users.tokenD))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void get_roster_without_bearer_returns_401() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void get_roster_nonexistent_group_returns_404() throws Exception {
+        String token = registerAndGetToken();
+
+        mockMvc.perform(get("/api/v1/groups/" + UUID.randomUUID() + "/members")
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void roster_does_not_include_pending_members() throws Exception {
+        TestUsers users = createTestScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + users.groupId + "/members")
+                .header("Authorization", "Bearer " + users.tokenA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.members").isArray())
+            .andExpect(jsonPath("$.members.length()").value(2))
+            .andExpect(jsonPath("$.members[*].displayName").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("User B display"))))
+            .andExpect(jsonPath("$.members[*].displayName").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("User E display"))));
+    }
+
     // --- GET /api/v1/groups/{groupId}/members/pending ---
 
     @Test

@@ -118,6 +118,32 @@ The web runtime image serves static assets on port **8080** via
 
 ---
 
+## API contract reference
+
+### `GET /api/v1/groups/{groupId}/members`
+
+List all approved members of a group (member roster).
+
+**Auth:** Bearer token (any approved group member).  
+**Response:** `200 OK` `MemberRosterResponse`
+
+```json
+{
+  "members": [
+    { "id": "<uuid>", "displayName": "...", "joinedAt": "<ISO-8601 UTC>" }
+  ]
+}
+```
+
+Members are ordered by `joinedAt` ascending. Pending members are not included.
+
+**Errors:**
+- `401 UNAUTHORIZED` — missing or invalid Bearer
+- `403 FORBIDDEN` — caller is not an approved member (includes pending users and non-members)
+- `404 NOT_FOUND` — group does not exist
+
+---
+
 ## Group name rules (product decision — do not deviate)
 
 - Whitespace is trimmed before validation and before persisting.

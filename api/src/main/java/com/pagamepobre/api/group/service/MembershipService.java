@@ -2,9 +2,12 @@ package com.pagamepobre.api.group.service;
 
 import com.pagamepobre.api.exception.ForbiddenException;
 import com.pagamepobre.api.exception.NotFoundException;
+import com.pagamepobre.api.group.dto.MemberRosterResponse;
 import com.pagamepobre.api.group.dto.MemberStatusResponse;
 import com.pagamepobre.api.group.dto.PendingMemberResponse;
 import com.pagamepobre.api.group.dto.PendingMembersResponse;
+import com.pagamepobre.api.group.dto.RosterMemberResponse;
+import com.pagamepobre.api.group.model.RosterEntry;
 import com.pagamepobre.api.group.repository.GroupRepository;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +21,27 @@ public class MembershipService {
 
     public MembershipService(GroupRepository groupRepository) {
         this.groupRepository = groupRepository;
+    }
+
+    public MemberRosterResponse listRoster(UUID groupId, UUID requesterId) {
+        if (groupRepository.findById(groupId).isEmpty()) {
+            throw new NotFoundException("Group not found");
+        }
+
+        if (!groupRepository.isMember(groupId, requesterId)) {
+            throw new ForbiddenException("Only group members may view the member roster");
+        }
+
+        List<RosterEntry> entries = groupRepository.findApprovedMembers(groupId);
+        List<RosterMemberResponse> members = entries.stream()
+            .map(e -> new RosterMemberResponse(
+                e.id().toString(),
+                e.displayName(),
+                e.joinedAt().toString()
+            ))
+            .toList();
+
+        return new MemberRosterResponse(members);
     }
 
     public PendingMembersResponse listPending(UUID groupId, UUID requesterId) {
