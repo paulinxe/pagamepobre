@@ -193,6 +193,36 @@ After `docker compose --profile dev up --build`:
 8. Try submitting with a 1-character name — verify "El nombre debe tener al menos 2 caracteres" is shown.
 9. Navigate to `/groups/nonexistent-uuid` — verify you are redirected to `/` with a notification.
 
+### Web: Group member roster (Story 2.6)
+
+Prerequisites: two browsers / incognito sessions (User A = creator, User B = approved member).
+
+(a) **Create group and join**
+1. As User A, create a group.
+2. In a second session, register User B, copy the invite link from the group hub, and submit a join request.
+3. As User A, approve User B's request.
+
+(b) **Member count on hub**
+1. As User A, reload the group hub (`/groups/:id`) — verify the text "Ver miembros (2)" appears below the pending banner area.
+2. Verify the entry has a users icon and a right arrow.
+
+(c) **Roster page**
+1. Tap "Ver miembros (2)" — verify the roster page loads at `/groups/:id/members` with heading "Miembros del grupo".
+2. Verify both User A and User B are listed by their display names.
+3. Verify the list shows each member on a separate row with no action buttons.
+
+(d) **No pending members**
+1. In a third session, register User C and submit a join request (do not approve).
+2. As User A, open the roster again — verify User C does not appear in the list.
+
+(e) **Approved member sees same roster**
+1. As User B (approved member), open the group hub — verify "Ver miembros (2)" is visible.
+2. Tap it — verify the same roster is shown with User A and User B listed.
+
+(f) **Error handling**
+1. Disconnect the API container briefly and try to load the roster — verify an inline Spanish error with a "Reintentar" button is shown.
+2. Reconnect the API, tap "Reintentar" — verify the list reloads.
+
 ### Web: Pending inbox — approve & decline (Story 2.5)
 
 Prerequisites: two browsers / incognito sessions (User A = creator, User B = pending member).
@@ -226,6 +256,32 @@ Prerequisites: two browsers / incognito sessions (User A = creator, User B = pen
 (f) **Error handling**
 1. Disconnect the API container briefly and try to load the pending list — verify an inline Spanish error with a "Reintentar" button is shown.
 2. Reconnect the API, tap "Reintentar" — verify the list reloads.
+
+### Web: Invite share affordances — QR display (Story 2.7)
+
+Prerequisites: a registered user and an existing group (any approved member can trigger this).
+
+(a) **QR button visible**
+1. Open the group hub (`/groups/:id`) as an approved member.
+2. Verify the bottom action bar contains a "Mostrar QR" button with a QR-code icon.
+
+(b) **QR sheet opens**
+1. Tap "Mostrar QR" — verify a bottom sheet opens titled "Código QR de invitación".
+2. Verify the sheet shows a QR code image after a brief loading state.
+
+(c) **QR payload matches invite URL**
+1. Scan the QR code with a phone camera — verify it opens the same URL pattern as `origin/join/{token}`.
+
+(d) **Lazy fetch before copy**
+1. In a fresh session, open a group hub and tap "Mostrar QR" **before** tapping "Copiar enlace".
+2. Verify the QR still renders correctly (lazy fetch works).
+
+(e) **QR cached on reopen**
+1. Close the QR sheet (tap "Cerrar"), then reopen it.
+2. Verify the QR displays instantly without a network request or regeneration delay.
+
+(f) **Sheet dismiss**
+1. With the QR sheet open, tap "Cerrar" — verify the sheet dismisses cleanly.
 
 ---
 

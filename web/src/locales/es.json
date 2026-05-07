@@ -88,7 +88,13 @@
       "fallbackInstructions": "Copia el enlace manualmente:",
       "retryButton": "Intentar de nuevo",
       "close": "Cerrar",
-      "copyAriaLabel": "Copiar enlace de invitación"
+      "copyAriaLabel": "Copiar enlace de invitación",
+      "qrButton": "Mostrar QR",
+      "qrButtonAriaLabel": "Mostrar código QR de invitación",
+      "qrTitle": "Código QR de invitación",
+      "qrDescription": "Tus amigos pueden escanear este código para unirse al grupo.",
+      "qrLoading": "Generando código QR…",
+      "qrError": "No se pudo generar el código QR."
     }
   },
   "roster": {

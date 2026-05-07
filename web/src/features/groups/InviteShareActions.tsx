@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, Copy } from 'lucide-react'
+import { Link, Copy, QrCode } from 'lucide-react'
 import { useAuth } from '../../app/providers'
 import { Button } from '../../components/ui/Button'
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { postInvite, ApiError } from './api'
+import { InviteQrCode } from './InviteQrCode'
 import es from '../../locales/es.json'
 
 const t = es.groups.invite
@@ -24,8 +25,10 @@ export function InviteShareActions({ groupId }: Props) {
   const copyButtonRef = useRef<HTMLButtonElement>(null)
 
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
+  const [qrUrl, setQrUrl] = useState<string | null>(null)
   const [copying, setCopying] = useState(false)
   const [showFallback, setShowFallback] = useState(false)
+  const [showQrSheet, setShowQrSheet] = useState(false)
   const [fetchError, setFetchError] = useState<string | null>(null)
 
   async function handleCopy() {
@@ -38,6 +41,7 @@ export function InviteShareActions({ groupId }: Props) {
         const data = await postInvite(accessToken!, groupId)
         url = window.location.origin + '/join/' + data.token
         setInviteUrl(url)
+        setQrUrl(url)
       } catch (err) {
         setCopying(false)
         setFetchError(err instanceof ApiError && err.status === 403
@@ -54,6 +58,22 @@ export function InviteShareActions({ groupId }: Props) {
       setShowFallback(true)
     }
     setCopying(false)
+  }
+
+  async function handleShowQr() {
+    if (qrUrl) {
+      setShowQrSheet(true)
+      return
+    }
+    try {
+      const data = await postInvite(accessToken!, groupId)
+      const url = window.location.origin + '/join/' + data.token
+      setInviteUrl(url)
+      setQrUrl(url)
+      setShowQrSheet(true)
+    } catch (err) {
+      setFetchError(err instanceof ApiError && err.status === 403 ? t.error : t.error)
+    }
   }
 
   async function retryClipboard() {
@@ -75,18 +95,30 @@ export function InviteShareActions({ groupId }: Props) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Button
-          ref={copyButtonRef}
-          variant="outline"
-          size="lg"
-          className="w-full gap-2"
-          onClick={handleCopy}
-          disabled={copying}
-          aria-label={t.copyAriaLabel}
-        >
-          <Link className="w-4 h-4 shrink-0" />
-          {copying ? t.loading : t.copy}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            ref={copyButtonRef}
+            variant="outline"
+            size="lg"
+            className="flex-1 gap-2"
+            onClick={handleCopy}
+            disabled={copying}
+            aria-label={t.copyAriaLabel}
+          >
+            <Link className="w-4 h-4 shrink-0" />
+            {copying ? t.loading : t.copy}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="flex-1 gap-2"
+            onClick={handleShowQr}
+            aria-label={t.qrButtonAriaLabel}
+          >
+            <QrCode className="w-4 h-4 shrink-0" />
+            {t.qrButton}
+          </Button>
+        </div>
 
         {fetchError && (
           <p className="text-sm text-destructive" role="alert">{fetchError}</p>
@@ -112,6 +144,26 @@ export function InviteShareActions({ groupId }: Props) {
               {t.close}
             </Button>
           </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={showQrSheet} onOpenChange={(open) => { if (!open) setShowQrSheet(false) }}>
+        <SheetContent>
+          <SheetTitle className="font-bold">{t.qrTitle}</SheetTitle>
+          <SheetDescription className="mt-1">{t.qrDescription}</SheetDescription>
+          {qrUrl && (
+            <div className="mt-4 flex justify-center">
+              <InviteQrCode url={qrUrl} />
+            </div>
+          )}
+          {showQrSheet && !qrUrl && (
+            <div className="mt-4 flex justify-center">
+              <p className="text-sm text-muted-foreground">{t.qrLoading}</p>
+            </div>
+          )}
+          <Button variant="outline" size="lg" className="w-full mt-4 mb-2" onClick={() => setShowQrSheet(false)}>
+            {t.close}
+          </Button>
         </SheetContent>
       </Sheet>
     </>

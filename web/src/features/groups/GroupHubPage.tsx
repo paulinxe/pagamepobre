@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { ChevronLeft, Share2, Plus, QrCode, Users } from 'lucide-react'
+import { ChevronLeft, Share2, Plus, Users } from 'lucide-react'
 import { useAuth } from '../../app/providers'
 import { getGroup, getPendingMembers, getGroupMembers, ApiError, type GroupResponse } from './api'
 import { InviteShareActions } from './InviteShareActions'
@@ -167,6 +167,10 @@ export function GroupHubPage() {
             </Button>
           </div>
 
+          <section aria-label={t.inviteSection}>
+            <InviteShareActions groupId={id!} />
+          </section>
+
           <Button
             variant="outline"
             size="lg"
@@ -179,19 +183,6 @@ export function GroupHubPage() {
             </span>
           </Button>
 
-          <section aria-label={t.inviteSection}>
-            <InviteShareActions groupId={id!} />
-          </section>
-
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full gap-2"
-            onClick={() => showToast(t.comingSoon)}
-          >
-            <QrCode className="w-4 h-4 shrink-0" />
-            {t.verQr}
-          </Button>
 
         </div>
       </div>
