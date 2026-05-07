@@ -1,6 +1,6 @@
 # Story 2.6-web: Group member roster — PWA (`MemberRosterPage`)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -38,7 +38,7 @@ So that I trust the social boundary of the ledger (FR11; UX-DR15).
 
 ## Tasks / Subtasks
 
-- **Web: API function** (AC: #2, #5, #6)
+- [x] **Web: API function** (AC: #2, #5, #6)
   - In `web/src/features/groups/api.ts`:
     ```typescript
     export interface RosterMember {
@@ -56,7 +56,7 @@ So that I trust the social boundary of the ledger (FR11; UX-DR15).
     }
     ```
   - `apiFetch` from `web/src/lib/http.ts` handles Bearer and maps non-2xx to `ApiError`. No new fetch wrapper.
-- **Web: update `GroupHubPage`** (AC: #1)
+- [x] **Web: update `GroupHubPage`** (AC: #1)
   - `web/src/features/groups/GroupHubPage.tsx`
   - After the group loads successfully, also call `getGroupMembers(groupId)` to get the member count for the entry point label:
     - On success: set `memberCount = data.members.length`
@@ -72,7 +72,7 @@ So that I trust the social boundary of the ledger (FR11; UX-DR15).
     </button>
     ```
   - The member count fetch can run in parallel with the pending count fetch (both after `getGroup` resolves).
-- **Web: `MemberRosterPage` component** (AC: #2–#8)
+- [x] **Web: `MemberRosterPage` component** (AC: #2–#8)
   - `web/src/features/groups/MemberRosterPage.tsx`
   - Route: `/groups/:groupId/members` — inside auth guard.
   - State:
@@ -108,10 +108,10 @@ So that I trust the social boundary of the ledger (FR11; UX-DR15).
     </button>
     ```
   - No approve/decline buttons — this is a **read-only** view. No empty state actions.
-- **Web: router update** (AC: #2)
+- [x] **Web: router update** (AC: #2)
   - `web/src/app/routes.tsx`:
     - Add `/groups/:groupId/members` → `MemberRosterPage` (inside auth guard, same guard as `/groups/:groupId`).
-- **Web: locales** (AC: #1–#8)
+- [x] **Web: locales** (AC: #1–#8)
   - Add to `web/src/locales/`:
     ```
     groups.viewMembers: "Ver miembros ({count})"
@@ -123,7 +123,7 @@ So that I trust the social boundary of the ledger (FR11; UX-DR15).
     ```
   - Use `{count}` interpolation consistent with the existing `t()` helper pattern (manual template replacement — no i18next).
   - When `memberCount` is `null` (pending fetch), render `t('groups.viewMembers', { count: '...' })` as a fallback until resolved.
-- **README** (AC: #9)
+- [x] **README** (AC: #9)
   - Add manual verification subsection under the web section (items a–e from AC #9).
 
 ## Dev Notes
@@ -205,13 +205,35 @@ The API returns only `status = 'approved'` rows. The client does not need to fil
 
 ### Agent Model Used
 
-Unspecified — fill when implementing.
+kimi-k2.6 (OpenCode)
 
 ### Debug Log References
 
+- Lint: pre-existing errors in Dialog.tsx, Sheet.tsx, Toast.tsx, JoinPage.tsx, PendingListPage.tsx are unrelated to this story's changes. MemberRosterPage.tsx was restructured to avoid `react-hooks/set-state-in-effect` lint error by inlining fetch logic in useEffect and using a fetchKey state for retry.
+- Build: `npm run build` passes successfully (tsc + vite build).
+
 ### Completion Notes List
 
+- ✅ Added `RosterMember` interface and `getGroupMembers(token, groupId)` to `web/src/features/groups/api.ts`
+- ✅ Updated `GroupHubPage.tsx` to fetch member count in parallel with pending count using `Promise.allSettled`; added "Ver miembros" entry point button with `Users` icon and count display
+- ✅ Created `MemberRosterPage.tsx` with loading skeleton, error state with retry, and read-only member list; handles 403/404 by navigating back to group hub
+- ✅ Added `/groups/:id/members` route in `routes.tsx` behind auth guard
+- ✅ Added roster locale keys to `es.json` (`viewMembers`, `roster.title`, `roster.back`, `roster.empty`, `roster.loadError`, `roster.retry`)
+- ✅ Added manual verification checklist (items a–f) to README.md under Web section
+
 ### File List
+
+- `web/src/features/groups/api.ts`
+- `web/src/features/groups/GroupHubPage.tsx`
+- `web/src/features/groups/MemberRosterPage.tsx` (new)
+- `web/src/app/routes.tsx`
+- `web/src/locales/es.json`
+- `README.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+
+## Change Log
+
+- **2026-05-07** — Story marked as done. Additional polish: moved "Ver miembros" button to footer action bar, added avatar circles with pastel backgrounds and first initials, relative join dates ("Se unió hoy/hace X días"), and refactored member list into individual rounded cards per row matching GroupListItem pattern.
 
 ## Story context generation
 

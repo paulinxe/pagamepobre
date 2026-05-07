@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { ChevronLeft, Share2, Plus, QrCode } from 'lucide-react'
+import { ChevronLeft, Share2, Plus, QrCode, Users } from 'lucide-react'
 import { useAuth } from '../../app/providers'
-import { getGroup, getPendingMembers, ApiError, type GroupResponse } from './api'
+import { getGroup, getPendingMembers, getGroupMembers, ApiError, type GroupResponse } from './api'
 import { InviteShareActions } from './InviteShareActions'
 import { PendingJoinBanner } from './PendingJoinBanner'
 import { Button } from '../../components/ui/Button'
@@ -24,6 +24,7 @@ export function GroupHubPage() {
   const [loading, setLoading] = useState(!stateGroup)
   const [error, setError] = useState<string | null>(null)
   const [pendingCount, setPendingCount] = useState<number | null>(null)
+  const [memberCount, setMemberCount] = useState<number | null>(null)
 
   useEffect(() => {
     if (stateGroup) return
@@ -58,13 +59,24 @@ export function GroupHubPage() {
 
     let cancelled = false
 
-    getPendingMembers(accessToken, id!)
-      .then((data) => {
-        if (!cancelled) setPendingCount(data.members.length)
-      })
-      .catch(() => {
-        if (!cancelled) setPendingCount(0)
-      })
+    Promise.allSettled([
+      getPendingMembers(accessToken, id!),
+      getGroupMembers(accessToken, id!),
+    ]).then(([pendingResult, rosterResult]) => {
+      if (cancelled) return
+
+      if (pendingResult.status === 'fulfilled') {
+        setPendingCount(pendingResult.value.members.length)
+      } else {
+        setPendingCount(0)
+      }
+
+      if (rosterResult.status === 'fulfilled') {
+        setMemberCount(rosterResult.value.members.length)
+      } else {
+        setMemberCount(null)
+      }
+    })
 
     return () => { cancelled = true }
   }, [group, id, accessToken])
@@ -154,6 +166,18 @@ export function GroupHubPage() {
               {t.addExpense}
             </Button>
           </div>
+
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full gap-2 justify-between px-4"
+            onClick={() => navigate(`/groups/${id}/members`)}
+          >
+            <span className="flex items-center gap-2">
+              <Users className="w-4 h-4 shrink-0" />
+              {es.groups.viewMembers.replace('{count}', memberCount !== null ? String(memberCount) : '…')}
+            </span>
+          </Button>
 
           <section aria-label={t.inviteSection}>
             <InviteShareActions groupId={id!} />

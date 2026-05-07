@@ -74,6 +74,7 @@
       "notFound": "Este grupo no existe o no tienes acceso.",
       "errorLoading": "No se pudo cargar el grupo."
     },
+    "viewMembers": "Ver miembros ({count})",
     "pendingBanner": "{count} solicitudes pendientes",
     "pendingBannerSingular": "1 solicitud pendiente",
     "pendingBannerAria": "{count} solicitudes de unión pendientes. Toca para ver.",
@@ -89,6 +90,14 @@
       "close": "Cerrar",
       "copyAriaLabel": "Copiar enlace de invitación"
     }
+  },
+  "roster": {
+    "title": "Miembros del grupo",
+    "back": "Volver al grupo",
+    "empty": "No hay miembros.",
+    "loadError": "No se pudieron cargar los miembros.",
+    "retry": "Reintentar",
+    "membersLabel": "miembros"
   },
   "pending": {
     "title": "Solicitudes pendientes",

@@ -14,6 +14,12 @@ export interface PendingMember {
   requestedAt: string
 }
 
+export interface RosterMember {
+  id: string
+  displayName: string
+  joinedAt: string
+}
+
 export async function createGroup(
   token: string,
   name: string,
@@ -104,5 +110,15 @@ export async function declineMember(
   return request<void>(
     `/api/v1/groups/${groupId}/members/${memberId}`,
     { method: 'DELETE', token },
+  )
+}
+
+export async function getGroupMembers(
+  token: string,
+  groupId: string,
+): Promise<{ members: RosterMember[] }> {
+  return request<{ members: RosterMember[] }>(
+    `/api/v1/groups/${groupId}/members`,
+    { method: 'GET', token },
   )
 }

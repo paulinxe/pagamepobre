@@ -9,6 +9,7 @@ import { GroupHubPage } from '../features/groups/GroupHubPage'
 import { HomePage } from '../features/groups/HomePage'
 import { JoinEntryPage } from '../features/groups/JoinEntryPage'
 import { JoinPage } from '../features/groups/JoinPage'
+import { MemberRosterPage } from '../features/groups/MemberRosterPage'
 import { PendingListPage } from '../features/groups/PendingListPage'
 
 // Back-compat: old flows navigate to /home; redirect to /
@@ -105,6 +106,14 @@ export function AppRoutes() {
         path="/groups/:id/pending"
         element={
           isAuthenticated ? <PendingListPage /> : <Navigate to="/" replace />
+        }
+      />
+
+      {/* Groups — member roster (Story 2.6) */}
+      <Route
+        path="/groups/:id/members"
+        element={
+          isAuthenticated ? <MemberRosterPage /> : <Navigate to="/" replace />
         }
       />
 
