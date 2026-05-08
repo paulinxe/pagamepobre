@@ -24,7 +24,7 @@ public class InviteService {
 
     public String getOrCreateToken(UUID groupId, UUID requesterId) {
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new ForbiddenException("Not a member of this group");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         String token = generateToken();

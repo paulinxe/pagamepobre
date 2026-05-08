@@ -21,7 +21,14 @@ const ERROR_MESSAGES: Record<string, string> = {
   at_least_two_participants_required: 'Se necesitan al menos dos participantes.',
   all_participants_must_be_approved_members: 'Todos los participantes deben ser miembros aprobados del grupo.',
   missing_idempotency_key: 'Falta la clave de idempotencia.',
+
+  // Group / membership slugs (message field)
   caller_not_group_member: 'No eres miembro de este grupo.',
+  group_not_found: 'Este grupo no existe o no tienes acceso.',
+  member_not_found: 'El miembro no se encontró.',
+  invite_token_not_found: 'El enlace de invitación no es válido o ha expirado.',
+  already_member_of_group: 'Ya eres miembro de este grupo.',
+  group_name_invalid_length: 'El nombre del grupo debe tener entre 2 y 50 caracteres.',
 }
 
 /** Maps a stable API error code to a Spanish user-facing string. */

@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { ChevronLeft, Share2, Users } from 'lucide-react'
 import { useAuth } from '../../app/providers'
 import { getGroup, getPendingMembers, getGroupMembers, ApiError, type GroupResponse } from './api'
+import { resolveApiErrorMessage } from '../../lib/errors'
 import { InviteShareActions } from './InviteShareActions'
 import { PendingJoinBanner } from './PendingJoinBanner'
 import { ExpenseFormSheet } from './ExpenseFormSheet'
@@ -43,7 +44,7 @@ export function GroupHubPage() {
             navigate('/', { replace: true, state: { error: t.notFound } })
             return
           }
-          setError(err.message || t.errorLoading)
+          setError(resolveApiErrorMessage(err))
         } else {
           setError(t.errorLoading)
         }

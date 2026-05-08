@@ -25,11 +25,11 @@ public class MembershipService {
 
     public MemberRosterResponse listRoster(UUID groupId, UUID requesterId) {
         if (groupRepository.findById(groupId).isEmpty()) {
-            throw new NotFoundException("Group not found");
+            throw new NotFoundException("group_not_found");
         }
 
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new ForbiddenException("Only group members may view the member roster");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         List<RosterEntry> entries = groupRepository.findApprovedMembers(groupId);
@@ -46,11 +46,11 @@ public class MembershipService {
 
     public PendingMembersResponse listPending(UUID groupId, UUID requesterId) {
         if (groupRepository.findById(groupId).isEmpty()) {
-            throw new NotFoundException("Group not found");
+            throw new NotFoundException("group_not_found");
         }
 
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new ForbiddenException("Only group members may perform this action");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         List<PendingMemberResponse> members = groupRepository.findPendingMembers(groupId).stream()
@@ -66,11 +66,11 @@ public class MembershipService {
 
     public MemberStatusResponse approve(UUID groupId, UUID memberId, UUID requesterId) {
         if (groupRepository.findById(groupId).isEmpty()) {
-            throw new NotFoundException("Group not found");
+            throw new NotFoundException("group_not_found");
         }
 
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new ForbiddenException("Only group members may perform this action");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         int rowsAffected = groupRepository.approveMember(memberId, groupId);
@@ -80,7 +80,7 @@ public class MembershipService {
 
         // rowsAffected == 0: distinguish 404 vs idempotent
         if (groupRepository.findMemberById(memberId, groupId).isEmpty()) {
-            throw new NotFoundException("Member not found");
+            throw new NotFoundException("member_not_found");
         }
 
         // Member exists but is already approved
@@ -89,16 +89,16 @@ public class MembershipService {
 
     public void decline(UUID groupId, UUID memberId, UUID requesterId) {
         if (groupRepository.findById(groupId).isEmpty()) {
-            throw new NotFoundException("Group not found");
+            throw new NotFoundException("group_not_found");
         }
 
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new ForbiddenException("Only group members may perform this action");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         int rowsAffected = groupRepository.declineMember(memberId, groupId);
         if (rowsAffected == 0) {
-            throw new NotFoundException("Member not found");
+            throw new NotFoundException("member_not_found");
         }
     }
 }

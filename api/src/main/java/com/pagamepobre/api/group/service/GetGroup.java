@@ -20,10 +20,10 @@ public class GetGroup {
     // 403-before-404 pattern: non-members always get 403, preventing group-id enumeration.
     public GroupResponse execute(UUID groupId, UUID requesterId) {
         if (!groupRepository.isMember(groupId, requesterId)) {
-            throw new AccessDeniedException("Not a member of this group");
+            throw new AccessDeniedException("caller_not_group_member");
         }
         return groupRepository.findById(groupId)
             .map(g -> new GroupResponse(g.id().toString(), g.name(), g.createdAt().toString()))
-            .orElseThrow(() -> new NotFoundException("Group not found"));
+            .orElseThrow(() -> new NotFoundException("group_not_found"));
     }
 }

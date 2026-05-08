@@ -12,6 +12,7 @@ import {
   type PendingMember,
 } from './api'
 import { formatDate } from '../../lib/date'
+import { resolveApiErrorMessage } from '../../lib/errors'
 import es from '../../locales/es.json'
 
 const t = es.pending
@@ -84,7 +85,7 @@ export function PendingListPage() {
       })
       .catch((err: unknown) => {
         const message =
-          err instanceof ApiError ? err.message : t.actionError
+          err instanceof ApiError ? resolveApiErrorMessage(err) : t.actionError
         setState((prev) => ({
           ...prev,
           rowError: { ...prev.rowError, [memberId]: message },
@@ -111,7 +112,7 @@ export function PendingListPage() {
       })
       .catch((err: unknown) => {
         const message =
-          err instanceof ApiError ? err.message : t.actionError
+          err instanceof ApiError ? resolveApiErrorMessage(err) : t.actionError
         setState((prev) => ({
           ...prev,
           rowError: { ...prev.rowError, [memberId]: message },

@@ -25,7 +25,7 @@ public class CreateGroup {
         String name = request.name().trim();
         // Safety net: catches whitespace-padded names that slip past @Size (e.g. "  a  " → "a")
         if (name.length() < 2 || name.length() > 50) {
-            throw new IllegalArgumentException("Group name must be between 2 and 50 characters after trimming");
+            throw new IllegalArgumentException("group_name_invalid_length");
         }
 
         Instant now = Instant.now();

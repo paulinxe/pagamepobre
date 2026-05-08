@@ -23,12 +23,12 @@ public class InviteJoinService {
 
     public InvitePreview getGroupPreview(String token) {
         return inviteTokenRepository.findGroupByToken(token)
-            .orElseThrow(() -> new NotFoundException("Invite token not found"));
+            .orElseThrow(() -> new NotFoundException("invite_token_not_found"));
     }
 
     public JoinResult requestJoin(String token, UUID userId, String displayName) {
         InvitePreview preview = inviteTokenRepository.findGroupByToken(token)
-            .orElseThrow(() -> new NotFoundException("Invite token not found"));
+            .orElseThrow(() -> new NotFoundException("invite_token_not_found"));
 
         UUID groupId = preview.groupId();
         String trimmedDisplayName = displayName.trim();
@@ -37,7 +37,7 @@ public class InviteJoinService {
 
         if (existingStatus.isPresent()) {
             if ("approved".equals(existingStatus.get())) {
-                throw new AlreadyMemberException("You are already a member of this group");
+                throw new AlreadyMemberException("already_member_of_group");
             }
             // pending — idempotent return
             return new JoinResult("pending", false);
