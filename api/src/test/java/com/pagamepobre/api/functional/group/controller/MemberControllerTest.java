@@ -32,7 +32,7 @@ class MemberControllerTest {
 
     @BeforeEach
     void truncateTables() {
-        jdbcTemplate.execute("TRUNCATE TABLE invite_tokens, group_members, refresh_tokens, groups, users");
+        com.pagamepobre.api.functional.TestDbTruncator.truncateAll(jdbcTemplate);
     }
 
     // --- GET /api/v1/groups/{groupId}/members ---

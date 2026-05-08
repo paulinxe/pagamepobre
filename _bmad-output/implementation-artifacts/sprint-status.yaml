@@ -1,5 +1,5 @@
 # generated: 2026-04-18T16:16:57+02:00
-# last_updated: 2026-05-07T23:00:00+02:00
+# last_updated: 2026-05-08T01:00:00+02:00
 # project: pagamepobre
 # project_key: NOKEY
 # tracking_system: file-system
@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-05-08T00:05:00+02:00"
+last_updated: "2026-05-08T16:55:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -70,8 +70,9 @@ development_status:
   2-7-web-invite-share-affordances-including-optional-qr-display: done
   epic-2-retrospective: optional
 
-  epic-3: backlog
-  3-1-add-expense-with-payer-participants-and-transactional-balance-snapshot: backlog
+  epic-3: in-progress
+  3-1-api-add-expense-with-payer-participants-and-transactional-balance-snapshot: done
+  3-1-web-add-expense-with-payer-participants-and-transactional-balance-snapshot: ready-for-dev
   3-2-paginated-expense-list-for-a-group: backlog
   3-3-edit-expense-per-product-rules: backlog
   3-4-remove-expense-per-product-rules: backlog

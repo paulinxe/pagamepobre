@@ -497,6 +497,78 @@ curl -i -X DELETE http://localhost:8080/api/v1/groups/<group-uuid>/members/<memb
   -H "Authorization: Bearer <access_token>"
 ```
 
+## Expenses — `POST /api/v1/groups/{groupId}/expenses`
+
+Requires a valid Bearer access token on all requests. The authenticated user must be an **approved member** of the group.
+
+The `payerId` in the request body identifies who paid the expense. It may be different from the authenticated user — this supports recording expenses on behalf of other members.
+
+### Request
+
+```
+POST /api/v1/groups/{groupId}/expenses
+Content-Type: application/json
+Idempotency-Key: <client-generated-uuid>
+
+{
+  "payerId": "<uuid of payer — any approved group member>",
+  "amountCents": 10000,
+  "description": "Cena viernes",
+  "participantIds": ["<uuid1>", "<uuid2>", "<uuid3>"]
+}
+```
+
+- `payerId` — UUID of the member who paid. Must be an approved group member.
+- `amountCents` — positive integer. All currency is stored as integer cents (100.00 € = 10000).
+- `description` — 1–200 characters after trimming.
+- `participantIds` — array of UUID strings. Must contain at least 2 unique IDs (the payer plus at least one other person). If the payer is omitted, they are auto-added by the service.
+- `Idempotency-Key` header — **required**. A client-generated UUID that uniquely identifies this expense. Replays with the same key return the original expense (same `201` status and body) without creating a duplicate. Keys are permanently consumed and never expire.
+
+### Equal-split computation model
+
+The expense amount is divided equally among all participants using integer arithmetic:
+
+- `share = amountCents / participantCount` (integer division, floor)
+- `remainder = amountCents - (share * participantCount)`
+- The payer is credited the full `amountCents`
+- Each participant owes `share`, plus 1 extra cent for the first `remainder` participants when sorted by UUID (deterministic ordering)
+
+The balance snapshot is recomputed from **all** existing expenses for the group inside the same transaction.
+
+### Success response — `201 Created`
+
+```json
+{
+  "id": "<uuid>",
+  "groupId": "<uuid>",
+  "amountCents": 10000,
+  "description": "Cena viernes",
+  "payerId": "<uuid>",
+  "participantIds": ["<uuid1>", "<uuid2>", "<uuid3>"],
+  "idempotencyKey": "<uuid>",
+  "createdAt": "<ISO-8601 UTC>"
+}
+```
+
+### Error responses
+
+| HTTP status | `code` | When |
+|-------------|--------|------|
+| `400 Bad Request` | `VALIDATION_ERROR` | `amountCents` missing, zero, or negative; `description` blank or > 200 chars; `payerId` blank or invalid UUID; `participantIds` empty or < 2 unique IDs; any ID not an approved member; missing `Idempotency-Key` header |
+| `401 Unauthorized` | `UNAUTHORIZED` | Missing or invalid Bearer token |
+| `403 Forbidden` | `FORBIDDEN` | Authenticated user is not an approved member (also returned for non-existent groups — prevents enumeration) |
+| `404 Not Found` | `NOT_FOUND` | Requester is a member but the group no longer exists |
+
+Example:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/groups/<group-uuid>/expenses \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"payerId":"<payer-uuid>","amountCents":10000,"description":"Cena viernes","participantIds":["<uuid1>","<uuid2>","<uuid3>"]}'
+```
+
 ## API versioning
 
 All routes are prefixed `/api/v1`. Future breaking changes will use `/api/v2`.

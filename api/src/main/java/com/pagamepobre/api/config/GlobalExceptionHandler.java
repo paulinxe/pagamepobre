@@ -88,12 +88,22 @@ public class GlobalExceptionHandler {
             .body(new ApiErrorResponse(ApiErrorCode.DISPLAY_NAME_TAKEN.name(), ex.getMessage()));
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+            .body(new ApiErrorResponse(ApiErrorCode.VALIDATION_ERROR.name(), ex.getMessage()));
+    }
+
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ApiErrorResponse> handleDuplicateKey(DuplicateKeyException ex) {
         String message = ex.getMessage();
         if (message != null && message.contains("idx_group_members_group_display_name_unique")) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse(ApiErrorCode.DISPLAY_NAME_TAKEN.name(), "This display name is already taken in the group"));
+        }
+        if (message != null && message.contains("expenses_idempotency_key_key")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiErrorResponse(ApiErrorCode.DUPLICATE_IDEMPOTENCY_KEY.name(), "This idempotency key has already been used"));
         }
         // Default: UNIQUE(group_id, user_id) race condition
         return ResponseEntity.status(HttpStatus.CONFLICT)
