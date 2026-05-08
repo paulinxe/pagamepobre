@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { ChevronLeft, Share2, Plus, Users } from 'lucide-react'
+import { ChevronLeft, Share2, Users } from 'lucide-react'
 import { useAuth } from '../../app/providers'
 import { getGroup, getPendingMembers, getGroupMembers, ApiError, type GroupResponse } from './api'
 import { InviteShareActions } from './InviteShareActions'
 import { PendingJoinBanner } from './PendingJoinBanner'
+import { ExpenseFormSheet } from './ExpenseFormSheet'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
@@ -157,14 +158,12 @@ export function GroupHubPage() {
               <Share2 className="w-4 h-4 shrink-0" />
               {t.shareExpenses}
             </Button>
-            <Button
-              size="lg"
-              className="flex-1 gap-2"
-              onClick={() => showToast(t.comingSoon)}
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              {t.addExpense}
-            </Button>
+            <ExpenseFormSheet
+              groupId={id!}
+              onCreated={() => {
+                showToast(es.expense.success)
+              }}
+            />
           </div>
 
           <section aria-label={t.inviteSection}>

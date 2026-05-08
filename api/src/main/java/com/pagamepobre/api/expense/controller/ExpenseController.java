@@ -35,7 +35,7 @@ public class ExpenseController {
         UUID authenticatedUserId = UUID.fromString(auth.getName());
         String idempotencyKey = httpRequest.getHeader("Idempotency-Key");
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            throw new IllegalArgumentException("Missing Idempotency-Key header");
+            throw new IllegalArgumentException("missing_idempotency_key");
         }
         CreateExpenseResponse response = createExpense.execute(groupId, request, authenticatedUserId, idempotencyKey);
         return ResponseEntity.status(201).body(response);

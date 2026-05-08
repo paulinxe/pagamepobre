@@ -35,7 +35,7 @@ public class MembershipService {
         List<RosterEntry> entries = groupRepository.findApprovedMembers(groupId);
         List<RosterMemberResponse> members = entries.stream()
             .map(e -> new RosterMemberResponse(
-                e.id().toString(),
+                e.userId().toString(),
                 e.displayName(),
                 e.joinedAt().toString()
             ))

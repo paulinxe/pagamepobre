@@ -166,5 +166,25 @@
       "rateLimited": "Demasiados intentos seguidos. Espera un momento y prueba otra vez.",
       "rateLimitedFallback": "El servicio pide esperar un momento antes de reintentar."
     }
+  },
+  "expense": {
+    "title": "Añadir gasto",
+    "amountLabel": "Importe",
+    "amountPlaceholder": "0.00",
+    "payerLabel": "Pagado por",
+    "descriptionLabel": "Descripción",
+    "descriptionPlaceholder": "Ej. Cena del viernes",
+    "participantsLabel": "Participantes",
+    "participantsHint": "Selecciona quiénes comparten este gasto",
+    "you": "Tú",
+    "submit": "Añadir gasto",
+    "cancel": "Cancelar",
+    "success": "Gasto añadido",
+    "errorAmountInvalid": "El importe debe ser mayor que 0.",
+    "errorPayerRequired": "Selecciona quién pagó.",
+    "errorNoParticipants": "Selecciona al menos un participante.",
+    "errorDescriptionTooLong": "La descripción no puede superar 200 caracteres.",
+    "errorLoadMembers": "No se pudieron cargar los miembros.",
+    "retry": "Reintentar"
   }
 }

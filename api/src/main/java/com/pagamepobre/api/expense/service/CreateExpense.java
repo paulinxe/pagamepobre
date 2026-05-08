@@ -33,7 +33,7 @@ public class CreateExpense {
     public CreateExpenseResponse execute(UUID groupId, CreateExpenseRequest request, UUID authenticatedUserId, String idempotencyKey) {
         // Authorization: authenticated user must be an approved member
         if (!groupRepository.isMember(groupId, authenticatedUserId)) {
-            throw new ForbiddenException("You are not a member of this group");
+            throw new ForbiddenException("caller_not_group_member");
         }
 
         // Parse payerId
@@ -41,12 +41,12 @@ public class CreateExpense {
         try {
             payerId = UUID.fromString(request.payerId());
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("payerId must be a valid UUID");
+            throw new IllegalArgumentException("payer_id_must_be_valid_uuid");
         }
 
         // Payer validation: must be an approved member
         if (!groupRepository.isMember(groupId, payerId)) {
-            throw new IllegalArgumentException("payerId is not an approved member of the group");
+            throw new IllegalArgumentException("payer_not_group_member");
         }
 
         // Participant validation
@@ -55,7 +55,7 @@ public class CreateExpense {
                 try {
                     return UUID.fromString(pid);
                 } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException("participantIds contains an invalid UUID: " + pid);
+                    throw new IllegalArgumentException("participant_id_must_be_valid_uuid");
                 }
             })
             .distinct()
@@ -68,12 +68,12 @@ public class CreateExpense {
 
         // Minimum 2 unique participants
         if (participantIds.size() < 2) {
-            throw new IllegalArgumentException("participantIds must contain at least 2 unique participants including the payer");
+            throw new IllegalArgumentException("at_least_two_participants_required");
         }
 
         // All participants must be approved members
         if (!expenseRepository.areAllApprovedMembers(groupId, participantIds)) {
-            throw new IllegalArgumentException("All participantIds must be approved members of the group");
+            throw new IllegalArgumentException("all_participants_must_be_approved_members");
         }
 
         // Idempotency check: query first to avoid PostgreSQL aborted-transaction issue on duplicate insert

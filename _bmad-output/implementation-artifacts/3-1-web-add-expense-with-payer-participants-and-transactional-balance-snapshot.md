@@ -1,6 +1,6 @@
 # Story 3.1-web: Add expense with payer, participants, and transactional balance snapshot — PWA (ExpenseFormSheet)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -63,13 +63,13 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
 
 ## Tasks / Subtasks
 
-- [ ] **Web: extend `http.ts` for custom headers** (AC: #7)
-  - [ ] Add optional `headers?: Record<string, string>` to `RequestOptions` type in `web/src/lib/http.ts`
-  - [ ] Merge `headers` into the existing headers object (after Bearer is set, so custom headers can coexist)
-  - [ ] Ensure all existing callers continue to compile — no breaking change
+- [x] **Web: extend `http.ts` for custom headers** (AC: #7)
+  - [x] Add optional `headers?: Record<string, string>` to `RequestOptions` type in `web/src/lib/http.ts`
+  - [x] Merge `headers` into the existing headers object (after Bearer is set, so custom headers can coexist)
+  - [x] Ensure all existing callers continue to compile — no breaking change
 
-- [ ] **Web: API function `createExpense`** (AC: #4)
-  - [ ] Add to `web/src/features/groups/api.ts`:
+- [x] **Web: API function `createExpense`** (AC: #4)
+  - [x] Add to `web/src/features/groups/api.ts`:
     ```typescript
     export interface CreateExpenseResponse {
       id: string;
@@ -96,10 +96,10 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
     }
     ```
 
-- [ ] **Web: `ExpenseFormSheet` component** (AC: #1, #2, #3, #4, #5, #6)
-  - [ ] `web/src/features/groups/ExpenseFormSheet.tsx`
-  - [ ] Uses existing `Sheet`, `SheetTrigger`, `SheetContent`, `SheetTitle` from `web/src/components/ui/Sheet.tsx`
-  - [ ] State management (use `useState` + `useReducer` or multiple `useState`):
+- [x] **Web: `ExpenseFormSheet` component** (AC: #1, #2, #3, #4, #5, #6)
+  - [x] `web/src/features/groups/ExpenseFormSheet.tsx`
+  - [x] Uses existing `Sheet`, `SheetTrigger`, `SheetContent`, `SheetTitle` from `web/src/components/ui/Sheet.tsx`
+  - [x] State management (use `useState` + `useReducer` or multiple `useState`):
     - `payerId: string` — selected payer UUID (initially the authenticated user's userId)
     - `amount: string` — raw user input as string (e.g. "10,50" for Spanish decimal comma)
     - `participantIds: string[]` — selected participant UUIDs (initially includes payerId)
@@ -109,8 +109,8 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
     - `membersError: string | null`
     - `submitting: boolean`
     - `error: string | null` — API or validation error to display
-  - [ ] On mount/open: call `getGroupMembers(token, groupId)`; default `payerId` to `authenticatedUserId`; pre-select payer in `participantIds`.
-  - [ ] **Payer selector UI:**
+  - [x] On mount/open: call `getGroupMembers(token, groupId)`; default `payerId` to `authenticatedUserId`; pre-select payer in `participantIds`.
+  - [x] **Payer selector UI:**
     ```tsx
     <div>
       <Label htmlFor="payer">{t('expense.payerLabel')}</Label>
@@ -135,7 +135,7 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
       </select>
     </div>
     ```
-  - [ ] **Participant selector UI:**
+  - [x] **Participant selector UI:**
     ```tsx
     <fieldset>
       <legend>{t('expense.participantsLabel')}</legend>
@@ -153,8 +153,8 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
     </fieldset>
     ```
     Alternatively, use toggle chips or a simpler list with checkboxes. The payer's entry should be visually distinct (e.g. "Tú" label, grayed out, non-toggleable).
-  - [ ] **Amount input:** numeric keyboard (`inputMode="decimal"`), format display as euros. Convert to `amountCents` for API: `Math.round(parseFloat(amount.replace(',', '.')) * 100)`.
-  - [ ] **Client-side validation** before `onSubmit`:
+  - [x] **Amount input:** numeric keyboard (`inputMode="decimal"`), format display as euros. Convert to `amountCents` for API: `Math.round(parseFloat(amount.replace(',', '.')) * 100)`.
+  - [x] **Client-side validation** before `onSubmit`:
     ```typescript
     const amountEuros = parseFloat(amount.replace(',', '.'));
     if (isNaN(amountEuros) || amountEuros <= 0) → error
@@ -163,7 +163,7 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
     if (trimmedDesc.length > 200) → error
     ```
     Display errors inline using `<p role="alert">` or `aria-describedby`.
-  - [ ] **Submit logic:**
+  - [x] **Submit logic:**
     ```typescript
     const onSubmit = async () => {
       // 1. Client-side validation
@@ -175,7 +175,7 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
       // 6. On success: toast, reset form, close sheet, call onCreated() callback for hub refresh
     }
     ```
-  - [ ] **Sticky footer in the sheet:**
+  - [x] **Sticky footer in the sheet:**
     ```tsx
     <div className="sticky bottom-0 bg-white border-t border-border pt-3 pb-safe px-4">
       <Button
@@ -190,12 +190,12 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
       </p>
     </div>
     ```
-  - [ ] **Member roster loading & error states:** while `loadingMembers` → 3 skeleton rows. On error → `<p>No se pudieron cargar los miembros. <button onClick={retry}>Reintentar</button></p>`.
+  - [x] **Member roster loading & error states:** while `loadingMembers` → 3 skeleton rows. On error → `<p>No se pudieron cargar los miembros. <button onClick={retry}>Reintentar</button></p>`.
 
-- [ ] **Web: update `GroupHubPage`** (AC: #1)
-  - [ ] `web/src/features/groups/GroupHubPage.tsx`:
-    - [ ] Replace the "Añadir gasto" placeholder button (which currently calls `showToast(t.comingSoon)`) with a new button that opens the `ExpenseFormSheet`
-    - [ ] The "Añadir gasto" button becomes the `SheetTrigger`:
+- [x] **Web: update `GroupHubPage`** (AC: #1)
+  - [x] `web/src/features/groups/GroupHubPage.tsx`:
+    - [x] Replace the "Añadir gasto" placeholder button (which currently calls `showToast(t.comingSoon)`) with a new button that opens the `ExpenseFormSheet`
+    - [x] The "Añadir gasto" button becomes the `SheetTrigger`:
       ```tsx
       <ExpenseFormSheet
         groupId={id!}
@@ -205,14 +205,14 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
         }}
       />
       ```
-    - [ ] The "Compartir gastos" button stays as a placeholder (handled in Story 4.2)
-    - [ ] Remove the `showToast(t.comingSoon)` call for the add expense button only
-    - [ ] The `ExpenseFormSheet` accesses `useAuth()` internally for `accessToken` and `userId` — no need to pass them as props
+    - [x] The "Compartir gastos" button stays as a placeholder (handled in Story 4.2)
+    - [x] Remove the `showToast(t.comingSoon)` call for the add expense button only
+    - [x] The `ExpenseFormSheet` accesses `useAuth()` internally for `accessToken` and `userId` — no need to pass them as props
 
   - **NOTE on userId:** `useAuth()` provides `{ userId, accessToken }`. The `ExpenseFormSheet` uses `accessToken` for the Bearer token and `userId` as the **default** payer selection. The user can change the payer to any approved group member via the dropdown.
 
-- [ ] **Web: locales** (AC: #1–#4)
-  - [ ] Add to `web/src/locales/es.json`:
+- [x] **Web: locales** (AC: #1–#4)
+  - [x] Add to `web/src/locales/es.json`:
     ```json
     "expense": {
       "title": "Añadir gasto",
@@ -236,13 +236,13 @@ So that the group ledger stays authoritative and balances stay consistent (FR12;
       "footerNote": "El gasto se divide a partes iguales."
     }
     ```
-  - [ ] The `t('expense.you')` label is appended to the current user's name in both the payer dropdown and participant selector
+  - [x] The `t('expense.you')` label is appended to the current user's name in both the payer dropdown and participant selector
 
-- [ ] **Web: router** (AC: #1)
-  - [ ] No new route needed — the sheet is a modal overlay on the existing `/groups/:id` route
+- [x] **Web: router** (AC: #1)
+  - [x] No new route needed — the sheet is a modal overlay on the existing `/groups/:id` route
 
-- [ ] **README** (AC: #8)
-  - [ ] Add manual verification subsection under the web section (items a–h from AC #8)
+- [x] **README** (AC: #8)
+  - [x] Add manual verification subsection under the web section (items a–h from AC #8)
 
 ## Dev Notes
 
@@ -361,15 +361,49 @@ All UI primitives (Sheet, Button, Input, Label, Toast) already exist in `web/src
 
 ### Agent Model Used
 
-{{agent_model_name_version}}
+kimi-k2.6
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- Extended `web/src/lib/http.ts` with optional `headers?: Record<string, string>` in `RequestOptions`, merged after Bearer authorization. Verified zero breaking changes — all existing callers compile unchanged.
+- Added `createExpense` API function and `CreateExpenseResponse` interface to `web/src/features/groups/api.ts`, sending `Idempotency-Key` header via the new `headers` option.
+- Created `ExpenseFormSheet` component (`web/src/features/groups/ExpenseFormSheet.tsx`) with full form state, client-side validation (amount > 0, payer selected, ≥2 participants, description ≤200 chars), member roster fetching with skeleton/error/retry states, payer selector with automatic participant list update, and sticky submit footer.
+- Updated `GroupHubPage` to replace the placeholder "Añadir gasto" button with `ExpenseFormSheet`, keeping the "Compartir gastos" placeholder.
+- Added all `expense.*` locale keys to `web/src/locales/es.json`.
+- Verified no new route registration is required — the sheet renders as a modal overlay inside `/groups/:id`.
+- Added comprehensive manual verification checklist (items a–h) to `README.md` under the web section.
+- Updated `web/src/lib/errors.ts` to support slug-based translation: added expense-specific slugs to `ERROR_MESSAGES` and updated `resolveApiErrorMessage` to look up `err.message` before falling back to `err.code`. This enables the PWA to show specific Spanish messages for each `VALIDATION_ERROR` instead of a generic one.
+- **Bug fix:** `GroupRepository.findApprovedMembers()` was selecting `group_members.id` (join-table row UUID) instead of `group_members.user_id` (actual user UUID). This caused payer pre-selection to fail and all expense submissions to be rejected. Fixed by selecting `user_id`, renaming `RosterEntry.id` → `userId`, and updating `MembershipService` mapping. All 100 API tests pass.
+- Build passes (`npm run build`) with zero TypeScript errors.
+
 ### File List
 
+- `web/src/lib/http.ts`
+- `web/src/lib/errors.ts`
+- `web/src/features/groups/api.ts`
+- `web/src/features/groups/ExpenseFormSheet.tsx`
+- `web/src/features/groups/GroupHubPage.tsx`
+- `web/src/locales/es.json`
+- `README.md`
+- `api/src/main/java/com/pagamepobre/api/expense/service/CreateExpense.java`
+- `api/src/main/java/com/pagamepobre/api/expense/controller/ExpenseController.java`
+- `api/src/main/java/com/pagamepobre/api/group/model/RosterEntry.java`
+- `api/src/main/java/com/pagamepobre/api/group/repository/GroupRepository.java`
+- `api/src/main/java/com/pagamepobre/api/group/service/MembershipService.java`
+
 ## Change Log
+
+- Extended `http.ts` `request<T>` with optional custom headers (non-breaking)
+- Added `createExpense` API function with `Idempotency-Key` header support
+- Implemented `ExpenseFormSheet` component with payer/participant selectors, validation, and sticky footer
+- Integrated `ExpenseFormSheet` into `GroupHubPage` replacing placeholder button
+- Added Spanish locale strings for expense form
+- Added manual verification checklist to README
+- Updated `errors.ts` with slug-based translation for API validation errors (`err.message` lookup)
+- Retroactively updated `CreateExpense.java` and `ExpenseController.java` to throw slug messages instead of English sentences
+- Fixed `GroupRepository.findApprovedMembers()` bug: selected `user_id` instead of `id` so roster returns actual user UUIDs (not join-table row IDs); updated `RosterEntry` field name and `MembershipService` mapping accordingly. All 100 tests pass.
 
 ## Story context generation
 

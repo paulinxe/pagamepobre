@@ -18,6 +18,7 @@ type RequestOptions = {
   method?: string
   token?: string | null
   body?: unknown
+  headers?: Record<string, string>
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -28,6 +29,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
   if (token) {
     headers['Authorization'] = `Bearer ${token}`
+  }
+  if (options.headers) {
+    Object.assign(headers, options.headers)
   }
 
   let response: Response

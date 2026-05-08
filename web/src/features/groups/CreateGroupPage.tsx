@@ -123,10 +123,6 @@ export function CreateGroupPage() {
             </div>
           </form>
         </div>
-
-        <p className="text-sm text-muted-foreground text-center mt-6 px-2">
-          {t.footerNote}
-        </p>
       </main>
     </AppShell>
   )

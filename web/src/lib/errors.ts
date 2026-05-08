@@ -12,6 +12,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: es.groups.hub.notFound,
   NOT_FOUND: es.groups.hub.notFound,
   UNAUTHORIZED: 'Tu sesión ha expirado. Vuelve a entrar.',
+  DUPLICATE_IDEMPOTENCY_KEY: 'Esta acción ya fue realizada.',
+
+  // Expense validation slugs (message field)
+  payer_id_must_be_valid_uuid: 'El identificador del pagador no es válido.',
+  payer_not_group_member: 'El pagador no es miembro de este grupo.',
+  participant_id_must_be_valid_uuid: 'El identificador de un participante no es válido.',
+  at_least_two_participants_required: 'Se necesitan al menos dos participantes.',
+  all_participants_must_be_approved_members: 'Todos los participantes deben ser miembros aprobados del grupo.',
+  missing_idempotency_key: 'Falta la clave de idempotencia.',
+  caller_not_group_member: 'No eres miembro de este grupo.',
 }
 
 /** Maps a stable API error code to a Spanish user-facing string. */
@@ -21,8 +31,17 @@ export function getSpanishErrorMessage(code: string): string {
 
 /**
  * Resolves copy for a failed API call, including HTTP status semantics (e.g. 429 body optional).
+ *
+ * When the API sends a slug in the `message` field (e.g. VALIDATION_ERROR with
+ * message="payer_not_group_member"), that slug is looked up first so the PWA
+ * shows a specific Spanish string instead of a generic one.
  */
 export function resolveApiErrorMessage(err: ApiError): string {
+  // Slug-based lookup: the API may send a machine-readable slug in `message`
+  // for fine-grained translation without growing the `code` enum.
+  const byMessage = ERROR_MESSAGES[err.message]
+  if (byMessage) return byMessage
+
   if (err.status === 429) {
     const byCode = ERROR_MESSAGES[err.code]
     if (byCode) return byCode

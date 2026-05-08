@@ -285,6 +285,58 @@ Prerequisites: a registered user and an existing group (any approved member can 
 
 ---
 
+### Web: Add expense with payer, participants, and balance snapshot (Story 3.1-web)
+
+Prerequisites: two browsers / incognito sessions with approved members in the same group (User A = creator, User B = approved member). The API backend for Story 3.1-api must be deployed and `POST /api/v1/groups/{groupId}/expenses` must respond with `201 Created`.
+
+(a) **Open sheet and default payer**
+1. As User A, open the group hub (`/groups/:id`).
+2. Tap **"Añadir gasto"** — verify a bottom sheet opens with:
+   - Title "Añadir gasto" and a "Cancelar" button in the header.
+   - "Importe" field with numeric keyboard hint.
+   - "Pagado por" dropdown pre-selected to User A (labeled with "Tú").
+   - "Participantes" list with all approved members; User A is pre-checked and disabled.
+   - "Descripción" field (optional).
+
+(b) **Submit expense as authenticated user**
+1. Enter amount "10,50", ensure User A is payer, select User B as additional participant.
+2. Tap **"Añadir gasto"** — verify the button shows "…" while loading.
+3. On success, verify a toast **"Gasto añadido"** appears, the sheet closes, and the hub remains on `/groups/:id`.
+
+(c) **Submit expense on behalf of another member**
+1. Open the sheet again, change "Pagado por" to User B.
+2. Enter amount "25,00", ensure both User A and User B are selected as participants.
+3. Submit — verify `201` response.
+4. Check the database: `expenses` row has `payer_id` = User B's UUID (not the authenticated user).
+
+(d) **Database consistency**
+1. After submitting at least one expense, verify in the database:
+   ```bash
+   docker exec pagamepobre-db-1 psql -U postgres -d pagamepobre -c "SELECT * FROM expenses;"
+   docker exec pagamepobre-db-1 psql -U postgres -d pagamepobre -c "SELECT * FROM expense_participants;"
+   docker exec pagamepobre-db-1 psql -U postgres -d pagamepobre -c "SELECT * FROM balance_snapshots;"
+   ```
+2. Verify `balance_snapshots` net balances sum to 0 for the group.
+
+(e) **Client-side validation — participants**
+1. Open the sheet, select only the payer (uncheck all others).
+2. Tap **"Añadir gasto"** — verify inline validation error "Selecciona al menos un participante." appears and no API call is made.
+
+(f) **Client-side validation — amount**
+1. Open the sheet, enter amount "0" or leave it empty.
+2. Tap **"Añadir gasto"** — verify inline validation error "El importe debe ser mayor que 0." appears and no API call is made.
+
+(g) **Roster filters pending members**
+1. In a third session, register User C and submit a join request (do not approve).
+2. As User A, open the expense sheet — verify User C does **not** appear in the payer dropdown or participant list.
+
+(h) **Form reset on reopen**
+1. Open the sheet, enter amount "5,00", change payer to User B.
+2. Close the sheet (tap "Cancelar" or dismiss).
+3. Reopen the sheet — verify the amount field is empty and the payer has reset to User A (the current user).
+
+---
+
 ## Container image choices
 
 | Role | Image | Notes |

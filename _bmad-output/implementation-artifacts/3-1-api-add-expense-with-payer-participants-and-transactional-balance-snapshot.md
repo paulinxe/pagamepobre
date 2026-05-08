@@ -395,6 +395,7 @@ Inside @Transactional:
 ## Change Log
 
 - 2026-05-08: Story 3.1-api implementation complete. Added Flyway V5, expense models/DTOs/repository/service/controller, balance recompute algorithm with unit tests, 14 endpoint tests, README documentation. All acceptance criteria satisfied.
+- 2026-05-08 (retroactive): Changed all exception messages in `CreateExpense.java` and `ExpenseController.java` from human-readable English strings to machine-readable slugs (e.g. `payer_id_must_be_valid_uuid`, `at_least_two_participants_required`, `missing_idempotency_key`) so the PWA can translate them via `resolveApiErrorMessage`.
 
 ## Story context generation
 

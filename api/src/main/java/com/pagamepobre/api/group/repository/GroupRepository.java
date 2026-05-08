@@ -169,14 +169,14 @@ public class GroupRepository {
     public List<RosterEntry> findApprovedMembers(UUID groupId) {
         return jdbc.query(
             """
-                SELECT id, display_name, joined_at
+                SELECT user_id, display_name, joined_at
                 FROM group_members
                 WHERE group_id = :groupId AND status = 'approved'
                 ORDER BY joined_at ASC
                 """,
             new MapSqlParameterSource("groupId", groupId),
             (rs, n) -> new RosterEntry(
-                rs.getObject("id", UUID.class),
+                rs.getObject("user_id", UUID.class),
                 rs.getString("display_name"),
                 rs.getTimestamp("joined_at").toInstant()
             ));

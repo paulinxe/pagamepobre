@@ -122,3 +122,27 @@ export async function getGroupMembers(
     { method: 'GET', token },
   )
 }
+
+export interface CreateExpenseResponse {
+  id: string
+  groupId: string
+  amountCents: number
+  description: string
+  payerId: string
+  participantIds: string[]
+  createdAt: string
+}
+
+export async function createExpense(
+  token: string,
+  groupId: string,
+  idempotencyKey: string,
+  body: { payerId: string; amountCents: number; description: string; participantIds: string[] },
+): Promise<CreateExpenseResponse> {
+  return request<CreateExpenseResponse>(`/api/v1/groups/${groupId}/expenses`, {
+    method: 'POST',
+    token,
+    body,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}
