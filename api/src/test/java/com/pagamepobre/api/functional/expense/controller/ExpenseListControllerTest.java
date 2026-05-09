@@ -234,6 +234,43 @@ class ExpenseListControllerTest {
             setup.userIdA.toString(), setup.userIdB.toString(), setup.userIdC.toString());
     }
 
+    @Test
+    void total_amount_cents_is_zero_when_group_has_no_expenses() throws Exception {
+        TestSetup setup = createThreeMemberScenario();
+
+        mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
+                .header("Authorization", "Bearer " + setup.tokenA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalAmountCents").value(0));
+    }
+
+    @Test
+    void total_amount_cents_is_sum_of_all_expenses() throws Exception {
+        TestSetup setup = createThreeMemberScenario();
+        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 2000, "Dinner", List.of(setup.userIdA, setup.userIdB));
+        createExpense(setup.tokenA, setup.groupId, setup.userIdB, 500, "Coffee", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+
+        mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
+                .header("Authorization", "Bearer " + setup.tokenA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalAmountCents").value(3500));
+    }
+
+    @Test
+    void total_amount_cents_covers_all_expenses_across_pages() throws Exception {
+        TestSetup setup = createThreeMemberScenario();
+        for (int i = 0; i < 25; i++) {
+            createExpense(setup.tokenA, setup.groupId, setup.userIdA, 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB));
+        }
+
+        mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
+                .param("pageSize", "3")
+                .header("Authorization", "Bearer " + setup.tokenA))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalAmountCents").value(2500));
+    }
+
     // --- Helpers ---
 
     private String registerAndGetToken() throws Exception {

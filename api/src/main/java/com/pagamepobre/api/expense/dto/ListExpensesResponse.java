@@ -7,6 +7,7 @@ import java.util.List;
 
 public record ListExpensesResponse(
     List<ExpenseListItem> items,
-    @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String nextCursor
+    @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String nextCursor,
+    long totalAmountCents
 ) {
 }

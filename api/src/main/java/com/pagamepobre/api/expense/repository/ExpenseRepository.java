@@ -303,6 +303,14 @@ public class ExpenseRepository {
             new MapSqlParameterSource("expenseId", expenseId));
     }
 
+    public long sumAmountCentsByGroupId(UUID groupId) {
+        Long result = jdbc.queryForObject(
+            "SELECT COALESCE(SUM(amount_cents), 0) FROM expenses WHERE group_id = :groupId",
+            new MapSqlParameterSource("groupId", groupId),
+            Long.class);
+        return result != null ? result : 0L;
+    }
+
     public Optional<Expense> findByIdInGroup(UUID expenseId, UUID groupId) {
         List<Expense> results = jdbc.query(
             """

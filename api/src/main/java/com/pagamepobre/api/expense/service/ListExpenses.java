@@ -67,7 +67,9 @@ public class ListExpenses {
             ))
             .toList();
 
-        return new ListExpensesResponse(items, nextCursor);
+        long totalAmountCents = expenseRepository.sumAmountCentsByGroupId(groupId);
+
+        return new ListExpensesResponse(items, nextCursor, totalAmountCents);
     }
 
     private Instant decodeCursor(@Nullable String cursor) {
