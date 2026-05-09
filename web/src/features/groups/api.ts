@@ -174,6 +174,7 @@ export interface ExpenseListItem {
 export interface ListExpensesResponse {
   items: ExpenseListItem[]
   nextCursor: string | null
+  totalAmountCents: number
 }
 
 export async function getExpenses(

@@ -11,9 +11,10 @@ const t = es.expenseList
 interface ExpenseListProps {
   groupId: string
   refreshKey: number
+  onTotalChange?: (total: number | null) => void
 }
 
-export function ExpenseList({ groupId, refreshKey }: ExpenseListProps) {
+export function ExpenseList({ groupId, refreshKey, onTotalChange }: ExpenseListProps) {
   const { accessToken: token } = useAuth()
 
   const [items, setItems] = useState<ExpenseListItemType[]>([])
@@ -32,10 +33,12 @@ export function ExpenseList({ groupId, refreshKey }: ExpenseListProps) {
     setItems([])
     setNextCursor(null)
     setLoadMoreError(null)
+    onTotalChange?.(null)
     try {
       const res = await getExpenses(token!, groupId)
       setItems(res.items)
       setNextCursor(res.nextCursor)
+      onTotalChange?.(res.totalAmountCents)
     } catch (err) {
       if (err instanceof ApiError) {
         setError(resolveApiErrorMessage(err))

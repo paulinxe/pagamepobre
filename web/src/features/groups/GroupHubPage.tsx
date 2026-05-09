@@ -14,6 +14,10 @@ import es from '../../locales/es.json'
 
 const t = es.groups.hub
 
+function formatAmountCents(cents: number): string {
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
+}
+
 export function GroupHubPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -29,6 +33,7 @@ export function GroupHubPage() {
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
   const [expenseListKey, setExpenseListKey] = useState(0)
+  const [totalAmountCents, setTotalAmountCents] = useState<number | null>(null)
 
   useEffect(() => {
     if (stateGroup) return
@@ -133,9 +138,9 @@ export function GroupHubPage() {
 
         <section aria-label={t.expensesSection} className="py-4 border-b border-border">
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            {t.expensesSection}
+            {t.expensesSection}{totalAmountCents !== null ? ` (${formatAmountCents(totalAmountCents)})` : ''}
           </h2>
-          <ExpenseList groupId={id!} refreshKey={expenseListKey} />
+          <ExpenseList groupId={id!} refreshKey={expenseListKey} onTotalChange={setTotalAmountCents} />
         </section>
 
         <section aria-label={t.whoOwesSection} className="py-4 border-b border-border">
