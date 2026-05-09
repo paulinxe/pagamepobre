@@ -185,7 +185,11 @@
     "errorNoParticipants": "Selecciona al menos un participante.",
     "errorDescriptionTooLong": "La descripción no puede superar 200 caracteres.",
     "errorLoadMembers": "No se pudieron cargar los miembros.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "editTitle": "Editar gasto",
+    "editSubmit": "Guardar cambios",
+    "editSuccess": "Gasto actualizado",
+    "editButton": "Editar gasto"
   },
   "expenseList": {
     "empty": "Aún no hay gastos.",

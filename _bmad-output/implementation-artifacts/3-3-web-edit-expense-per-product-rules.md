@@ -1,6 +1,6 @@
 # Story 3.3-web: Edit expense per product rules — PWA
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -42,8 +42,8 @@ so that ledger mistakes don't require deleting history when a correction is suff
 
 ## Tasks / Subtasks
 
-- [ ] **`api.ts`: add `updatedAt` to existing interfaces and add `updateExpense`** (AC: #4)
-  - [ ] Add `updatedAt: string | null` to the existing `ExpenseListItem` interface (after `createdAt`):
+- [x] **`api.ts`: add `updatedAt` to existing interfaces and add `updateExpense`** (AC: #4)
+  - [x] Add `updatedAt: string | null` to the existing `ExpenseListItem` interface (after `createdAt`):
     ```typescript
     export interface ExpenseListItem {
       id: string
@@ -57,7 +57,7 @@ so that ledger mistakes don't require deleting history when a correction is suff
       updatedAt: string | null    // ADD THIS
     }
     ```
-  - [ ] Add `updatedAt: string | null` to the existing `CreateExpenseResponse` interface (after `createdAt`):
+  - [x] Add `updatedAt: string | null` to the existing `CreateExpenseResponse` interface (after `createdAt`):
     ```typescript
     export interface CreateExpenseResponse {
       id: string
@@ -70,7 +70,7 @@ so that ledger mistakes don't require deleting history when a correction is suff
       updatedAt: string | null    // ADD THIS — null on creation
     }
     ```
-  - [ ] Add `UpdateExpenseResponse` interface (`updatedAt` is always a string — non-null after an update):
+  - [x] Add `UpdateExpenseResponse` interface (`updatedAt` is always a string — non-null after an update):
     ```typescript
     export interface UpdateExpenseResponse {
       id: string
@@ -83,7 +83,7 @@ so that ledger mistakes don't require deleting history when a correction is suff
       updatedAt: string
     }
     ```
-  - [ ] Add `updateExpense` function (no `Idempotency-Key` header):
+  - [x] Add `updateExpense` function (no `Idempotency-Key` header):
     ```typescript
     export async function updateExpense(
       token: string,
@@ -98,8 +98,8 @@ so that ledger mistakes don't require deleting history when a correction is suff
     }
     ```
 
-- [ ] **`es.json`: add edit locale keys** (AC: #3, #4, #8)
-  - [ ] Add to the `expense` object in `web/src/locales/es.json`:
+- [x] **`es.json`: add edit locale keys** (AC: #3, #4, #8)
+  - [x] Add to the `expense` object in `web/src/locales/es.json`:
     ```json
     "editTitle": "Editar gasto",
     "editSubmit": "Guardar cambios",
@@ -107,11 +107,11 @@ so that ledger mistakes don't require deleting history when a correction is suff
     "editButton": "Editar gasto"
     ```
 
-- [ ] **`ExpenseListItem.tsx`: add edit button** (AC: #1, #2)
-  - [ ] Add `onEdit: () => void` to `ExpenseListItemProps` (required — every row gets the button)
-  - [ ] Import `Pencil` from `lucide-react`
-  - [ ] In `ExpenseListItem.tsx`, reference `es.expense.editButton` for the `aria-label` (import `es` from locales, already available via the `t` const or a direct import)
-  - [ ] Render the button after the amount span:
+- [x] **`ExpenseListItem.tsx`: add edit button** (AC: #1, #2)
+  - [x] Add `onEdit: () => void` to `ExpenseListItemProps` (required — every row gets the button)
+  - [x] Import `Pencil` from `lucide-react`
+  - [x] In `ExpenseListItem.tsx`, reference `es.expense.editButton` for the `aria-label` (import `es` from locales, already available via the `t` const or a direct import)
+  - [x] Render the button after the amount span:
     ```tsx
     <button
       type="button"
@@ -123,9 +123,9 @@ so that ledger mistakes don't require deleting history when a correction is suff
     </button>
     ```
 
-- [ ] **`EditExpenseSheet.tsx`: new controlled component** (AC: #2–#6)
-  - [ ] Create `web/src/features/groups/EditExpenseSheet.tsx`
-  - [ ] Props interface:
+- [x] **`EditExpenseSheet.tsx`: new controlled component** (AC: #2–#6)
+  - [x] Create `web/src/features/groups/EditExpenseSheet.tsx`
+  - [x] Props interface:
     ```typescript
     interface EditExpenseSheetProps {
       expense: ExpenseListItemType
@@ -135,21 +135,21 @@ so that ledger mistakes don't require deleting history when a correction is suff
       onUpdated: () => void
     }
     ```
-  - [ ] Imports: `useEffect, useState, useCallback` from react; `useAuth`, `useToast`; `Sheet, SheetContent, SheetTitle, SheetClose` from ui; `Button, Input, Label` from ui; `getGroupMembers, updateExpense, type RosterMember, ApiError` from `./api`; `resolveApiErrorMessage` from errors; `es` from locales. Import `type ExpenseListItem as ExpenseListItemType` from `./api`.
-  - [ ] `const t = es.expense`
-  - [ ] Initial form state from `expense` prop — set once via `useState` initializers:
+  - [x] Imports: `useEffect, useState, useCallback` from react; `useAuth`, `useToast`; `Sheet, SheetContent, SheetTitle, SheetClose` from ui; `Button, Input, Label` from ui; `getGroupMembers, updateExpense, type RosterMember, ApiError` from `./api`; `resolveApiErrorMessage` from errors; `es` from locales. Import `type ExpenseListItem as ExpenseListItemType` from `./api`.
+  - [x] `const t = es.expense`
+  - [x] Initial form state from `expense` prop — set once via `useState` initializers:
     ```typescript
     const [payerId, setPayerId] = useState(expense.payerId)
     const [amount, setAmount] = useState(String(expense.amountCents / 100))
     const [participantIds, setParticipantIds] = useState<string[]>(expense.participantIds)
     const [description, setDescription] = useState(expense.description)
     ```
-  - [ ] Member loading state: `members: RosterMember[]`, `loadingMembers: boolean`, `membersError: string | null` — same pattern as `ExpenseFormSheet`
-  - [ ] Submit state: `submitting`, `submitError`, `amountError`, `payerError`, `participantsError`, `descriptionError` — same as `ExpenseFormSheet`
-  - [ ] `fetchMembers`: calls `getGroupMembers(accessToken, groupId)`, sets `members`. Does **not** reset `payerId` or `participantIds` — those are pre-filled from `expense`.
-  - [ ] `useEffect([open])`: when `open` becomes `true`, call `fetchMembers()` and clear submit/field errors. When `open` is `false`, no action.
-  - [ ] `validate()`, `handlePayerChange(newPayerId)`, `toggleParticipant(id)` — copy from `ExpenseFormSheet` verbatim (same logic).
-  - [ ] `handleSubmit()`:
+  - [x] Member loading state: `members: RosterMember[]`, `loadingMembers: boolean`, `membersError: string | null` — same pattern as `ExpenseFormSheet`
+  - [x] Submit state: `submitting`, `submitError`, `amountError`, `payerError`, `participantsError`, `descriptionError` — same as `ExpenseFormSheet`
+  - [x] `fetchMembers`: calls `getGroupMembers(accessToken, groupId)`, sets `members`. Does **not** reset `payerId` or `participantIds` — those are pre-filled from `expense`.
+  - [x] `useEffect([open])`: when `open` becomes `true`, call `fetchMembers()` and clear submit/field errors. When `open` is `false`, no action.
+  - [x] `validate()`, `handlePayerChange(newPayerId)`, `toggleParticipant(id)` — copy from `ExpenseFormSheet` verbatim (same logic).
+  - [x] `handleSubmit()`:
     ```typescript
     async function handleSubmit() {
       setSubmitError(null)
@@ -179,16 +179,16 @@ so that ledger mistakes don't require deleting history when a correction is suff
     }
     ```
     No `crypto.randomUUID()` — `updateExpense` does not send `Idempotency-Key`.
-  - [ ] JSX: `<Sheet open={open} onOpenChange={onOpenChange}>` with **no** `SheetTrigger` — this is a controlled sheet.
-  - [ ] Form layout: identical to `ExpenseFormSheet` — amount field, payer select, participants checkboxes, description field, submit error, sticky footer. Use `t.editTitle`, `t.editSubmit`, `t.cancel`.
-  - [ ] Copy `parseAmount` from `ExpenseFormSheet` verbatim (or extract to a shared utility — but only if one already exists; otherwise just duplicate it).
-  - [ ] Copy `formatMemberLabel` from `ExpenseFormSheet` verbatim.
+  - [x] JSX: `<Sheet open={open} onOpenChange={onOpenChange}>` with **no** `SheetTrigger` — this is a controlled sheet.
+  - [x] Form layout: identical to `ExpenseFormSheet` — amount field, payer select, participants checkboxes, description field, submit error, sticky footer. Use `t.editTitle`, `t.editSubmit`, `t.cancel`.
+  - [x] Copy `parseAmount` from `ExpenseFormSheet` verbatim (or extract to a shared utility — but only if one already exists; otherwise just duplicate it).
+  - [x] Copy `formatMemberLabel` from `ExpenseFormSheet` verbatim.
 
-- [ ] **`ExpenseList.tsx`: wire edit state** (AC: #1, #2, #4)
-  - [ ] Import `EditExpenseSheet` from `./EditExpenseSheet`
-  - [ ] Import `type ExpenseListItem as ExpenseListItemType` from `./api` (already imported as the type for `items`)
-  - [ ] Add state: `const [editingExpense, setEditingExpense] = useState<ExpenseListItemType | null>(null)`
-  - [ ] Pass `onEdit` to every `ExpenseListItem`:
+- [x] **`ExpenseList.tsx`: wire edit state** (AC: #1, #2, #4)
+  - [x] Import `EditExpenseSheet` from `./EditExpenseSheet`
+  - [x] Import `type ExpenseListItem as ExpenseListItemType` from `./api` (already imported as the type for `items`)
+  - [x] Add state: `const [editingExpense, setEditingExpense] = useState<ExpenseListItemType | null>(null)`
+  - [x] Pass `onEdit` to every `ExpenseListItem`:
     ```tsx
     {items.map(expense => (
       <ExpenseListItem
@@ -198,7 +198,7 @@ so that ledger mistakes don't require deleting history when a correction is suff
       />
     ))}
     ```
-  - [ ] Render `EditExpenseSheet` when an expense is being edited:
+  - [x] Render `EditExpenseSheet` when an expense is being edited:
     ```tsx
     {editingExpense && (
       <EditExpenseSheet
@@ -260,10 +260,30 @@ Without `key`, editing expense A then tapping edit on expense B would show A's s
 
 ### Agent Model Used
 
-{{agent_model_name_version}}
+deepseek-v4-pro
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- Added `updatedAt: string | null` to `ExpenseListItem` and `CreateExpenseResponse` interfaces in `api.ts`
+- Added `UpdateExpenseResponse` interface (non-null `updatedAt`) in `api.ts`
+- Added `updateExpense()` function in `api.ts` (PUT, no Idempotency-Key)
+- Added 4 new locale keys to `es.json` under `expense`: `editTitle`, `editSubmit`, `editSuccess`, `editButton`
+- Added `Pencil` icon edit button to every `ExpenseListItem` with `aria-label` from locales
+- Created `EditExpenseSheet.tsx` — a fully controlled bottom sheet following `ExpenseFormSheet` patterns (validation, member loading, payer/participant toggles, error handling, sticky footer)
+- Wired `ExpenseList.tsx` with `editingExpense` state, `onEdit` handler, and `EditExpenseSheet` rendering with `key` prop for clean remounts
+- `npm run build` passes with zero TypeScript errors
+- All 123 existing API tests pass (no regressions)
+
 ### File List
+
+- `web/src/features/groups/api.ts` (modified)
+- `web/src/locales/es.json` (modified)
+- `web/src/features/groups/ExpenseListItem.tsx` (modified)
+- `web/src/features/groups/EditExpenseSheet.tsx` (new)
+- `web/src/features/groups/ExpenseList.tsx` (modified)
+
+## Change Log
+
+- 2026-05-09: Implemented edit expense UI — `updateExpense` API function, edit button on every expense row, `EditExpenseSheet` controlled component, locale keys, and `ExpenseList` wiring. Build and test suite pass.

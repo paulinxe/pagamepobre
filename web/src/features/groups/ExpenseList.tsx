@@ -3,6 +3,7 @@ import { useAuth } from '../../app/providers'
 import { getExpenses, ApiError, type ExpenseListItem as ExpenseListItemType } from './api'
 import { resolveApiErrorMessage } from '../../lib/errors'
 import { ExpenseListItem } from './ExpenseListItem'
+import { EditExpenseSheet } from './EditExpenseSheet'
 import es from '../../locales/es.json'
 
 const t = es.expenseList
@@ -21,6 +22,7 @@ export function ExpenseList({ groupId, refreshKey }: ExpenseListProps) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  const [editingExpense, setEditingExpense] = useState<ExpenseListItemType | null>(null)
 
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -106,8 +108,25 @@ export function ExpenseList({ groupId, refreshKey }: ExpenseListProps) {
   return (
     <div>
       {items.map(expense => (
-        <ExpenseListItem key={expense.id} expense={expense} />
+        <ExpenseListItem
+          key={expense.id}
+          expense={expense}
+          onEdit={() => setEditingExpense(expense)}
+        />
       ))}
+      {editingExpense && (
+        <EditExpenseSheet
+          key={editingExpense.id}
+          expense={editingExpense}
+          groupId={groupId}
+          open={true}
+          onOpenChange={(open) => { if (!open) setEditingExpense(null) }}
+          onUpdated={() => {
+            setEditingExpense(null)
+            fetchPage1()
+          }}
+        />
+      )}
       {nextCursor && <div ref={sentinelRef} className="h-1" />}
       {loadingMore && <p className="text-xs text-muted-foreground text-center py-2">{t.loadingMore}</p>}
       {loadMoreError && <p className="text-xs text-destructive text-center py-2">{loadMoreError}</p>}

@@ -131,6 +131,18 @@ export interface CreateExpenseResponse {
   payerId: string
   participantIds: string[]
   createdAt: string
+  updatedAt: string | null
+}
+
+export interface UpdateExpenseResponse {
+  id: string
+  groupId: string
+  amountCents: number
+  description: string
+  payerId: string
+  participantIds: string[]
+  createdAt: string
+  updatedAt: string
 }
 
 export async function createExpense(
@@ -156,6 +168,7 @@ export interface ExpenseListItem {
   description: string
   participantIds: string[]
   createdAt: string
+  updatedAt: string | null
 }
 
 export interface ListExpensesResponse {
@@ -177,4 +190,16 @@ export async function getExpenses(
     method: 'GET',
     token,
   })
+}
+
+export async function updateExpense(
+  token: string,
+  groupId: string,
+  expenseId: string,
+  body: { payerId: string; amountCents: number; description: string; participantIds: string[] },
+): Promise<UpdateExpenseResponse> {
+  return request<UpdateExpenseResponse>(
+    `/api/v1/groups/${groupId}/expenses/${expenseId}`,
+    { method: 'PUT', token, body },
+  )
 }

@@ -1,5 +1,6 @@
 import type { ExpenseListItem as ExpenseListItemType } from './api'
 import es from '../../locales/es.json'
+import { ChevronRight } from 'lucide-react'
 
 const t = es.expenseList
 
@@ -15,11 +16,12 @@ function formatDate(iso: string): string {
 
 interface ExpenseListItemProps {
   expense: ExpenseListItemType
+  onEdit: () => void
 }
 
-export function ExpenseListItem({ expense }: ExpenseListItemProps) {
+export function ExpenseListItem({ expense, onEdit }: ExpenseListItemProps) {
   return (
-    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-card border border-border mb-3">
+    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-card border border-border mb-3" onClick={onEdit}>
       <div className="flex-1 min-w-0">
         <p className="text-base font-semibold text-foreground truncate">
           {expense.description || t.noDescription}
@@ -32,6 +34,13 @@ export function ExpenseListItem({ expense }: ExpenseListItemProps) {
       <span className="text-lg font-bold text-foreground shrink-0">
         {formatAmountCents(expense.amountCents)}
       </span>
+      <button
+        type="button"
+        aria-label={es.expense.editButton}
+        className="p-1 text-muted-foreground hover:text-foreground shrink-0"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
     </div>
   )
 }
