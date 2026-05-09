@@ -497,7 +497,7 @@ curl -i -X DELETE http://localhost:8080/api/v1/groups/<group-uuid>/members/<memb
   -H "Authorization: Bearer <access_token>"
 ```
 
-## Expenses — `POST /api/v1/groups/{groupId}/expenses`
+## Expenses — `POST /api/v1/groups/{groupId}/expenses` and `GET /api/v1/groups/{groupId}/expenses`
 
 Requires a valid Bearer access token on all requests. The authenticated user must be an **approved member** of the group.
 
@@ -567,6 +567,64 @@ curl -i -X POST http://localhost:8080/api/v1/groups/<group-uuid>/expenses \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"payerId":"<payer-uuid>","amountCents":10000,"description":"Cena viernes","participantIds":["<uuid1>","<uuid2>","<uuid3>"]}'
+```
+
+### List expenses — `GET /api/v1/groups/{groupId}/expenses`
+
+Returns a cursor-paginated list of expenses for the group, ordered by `created_at DESC` (newest first).
+
+Requires a valid Bearer access token. The authenticated user must be an **approved member** of the group.
+
+#### Query parameters
+
+| Param       | Type    | Default | Description                                                        |
+|-------------|---------|---------|--------------------------------------------------------------------|
+| `pageSize`  | integer | 20      | Number of items per page. Clamped to 1–50. Non-integer defaults to 20. |
+| `cursor`    | string  | —       | Opaque string from a previous `nextCursor`. Omit for the first page. |
+
+#### Success response — `200 OK`
+
+```json
+{
+  "items": [
+    {
+      "id": "<uuid>",
+      "groupId": "<uuid>",
+      "payerId": "<uuid>",
+      "payerDisplayName": "Paulo",
+      "amountCents": 10000,
+      "description": "Cena viernes",
+      "participantIds": ["<uuid1>", "<uuid2>", "<uuid3>"],
+      "createdAt": "<ISO-8601 UTC>"
+    }
+  ],
+  "nextCursor": "<opaque-string-or-null>"
+}
+```
+
+- `payerDisplayName` — the payer's display name from `group_members`. `null` if the payer has no membership row for this group.
+- `participantIds` — UUID strings of all participants for each expense.
+- `nextCursor` — opaque string to fetch the next page. `null` when there are no more items.
+
+#### Error responses
+
+| HTTP status | `code` | When |
+|-------------|--------|------|
+| `401 Unauthorized` | `UNAUTHORIZED` | Missing or invalid Bearer token |
+| `403 Forbidden` | `FORBIDDEN` | Authenticated user is not an approved group member (also returned for non-existent groups to prevent enumeration) |
+
+#### Example — first page
+
+```bash
+curl -i "http://localhost:8080/api/v1/groups/<group-uuid>/expenses?pageSize=10" \
+  -H "Authorization: Bearer <access_token>"
+```
+
+#### Example — next page
+
+```bash
+curl -i "http://localhost:8080/api/v1/groups/<group-uuid>/expenses?cursor=<nextCursor>" \
+  -H "Authorization: Bearer <access_token>"
 ```
 
 ## API versioning

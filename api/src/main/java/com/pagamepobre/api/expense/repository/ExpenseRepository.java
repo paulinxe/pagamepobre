@@ -6,9 +6,12 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import org.jspecify.annotations.Nullable;
+
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -178,6 +181,77 @@ public class ExpenseRepository {
                 .addValue("computedAt", Timestamp.from(computedAt)));
     }
 
+    public List<ExpensePageRow> findExpensesPage(UUID groupId, int limit, @Nullable Instant cursorAt) {
+        if (cursorAt != null) {
+            return jdbc.query(
+                """
+                    SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
+                           gm.display_name AS payer_display_name
+                    FROM expenses e
+                    LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
+                    WHERE e.group_id = :groupId
+                      AND e.created_at < :cursorAt
+                    ORDER BY e.created_at DESC
+                    LIMIT :limit
+                    """,
+                new MapSqlParameterSource()
+                    .addValue("groupId", groupId)
+                    .addValue("cursorAt", Timestamp.from(cursorAt))
+                    .addValue("limit", limit),
+                (rs, rowNum) -> new ExpensePageRow(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("group_id", UUID.class),
+                    rs.getObject("payer_id", UUID.class),
+                    rs.getString("payer_display_name"),
+                    rs.getInt("amount_cents"),
+                    rs.getString("description"),
+                    rs.getTimestamp("created_at").toInstant()
+                ));
+        }
+        return jdbc.query(
+            """
+                SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
+                       gm.display_name AS payer_display_name
+                FROM expenses e
+                LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
+                WHERE e.group_id = :groupId
+                ORDER BY e.created_at DESC
+                LIMIT :limit
+                """,
+            new MapSqlParameterSource()
+                .addValue("groupId", groupId)
+                .addValue("limit", limit),
+            (rs, rowNum) -> new ExpensePageRow(
+                rs.getObject("id", UUID.class),
+                rs.getObject("group_id", UUID.class),
+                rs.getObject("payer_id", UUID.class),
+                rs.getString("payer_display_name"),
+                rs.getInt("amount_cents"),
+                rs.getString("description"),
+                rs.getTimestamp("created_at").toInstant()
+            ));
+    }
+
+    public Map<UUID, List<UUID>> findParticipantsByExpenseIds(List<UUID> expenseIds) {
+        if (expenseIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Object[]> rows = jdbc.query(
+            "SELECT expense_id, user_id FROM expense_participants WHERE expense_id IN (:expenseIds)",
+            new MapSqlParameterSource("expenseIds", expenseIds),
+            (rs, rowNum) -> new Object[]{
+                rs.getObject("expense_id", UUID.class),
+                rs.getObject("user_id", UUID.class)
+            });
+        Map<UUID, List<UUID>> result = new LinkedHashMap<>();
+        for (Object[] row : rows) {
+            UUID expenseId = (UUID) row[0];
+            UUID userId = (UUID) row[1];
+            result.computeIfAbsent(expenseId, k -> new ArrayList<>()).add(userId);
+        }
+        return result;
+    }
+
     public record ExpenseWithAllParticipants(
         UUID expenseId,
         UUID payerId,
@@ -192,5 +266,9 @@ public class ExpenseRepository {
         int amountCents,
         UUID participantUserId
     ) {
+    }
+
+    public record ExpensePageRow(UUID id, UUID groupId, UUID payerId, @Nullable String payerDisplayName,
+                                  int amountCents, String description, Instant createdAt) {
     }
 }

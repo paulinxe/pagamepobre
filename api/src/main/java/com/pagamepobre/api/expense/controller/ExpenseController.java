@@ -2,15 +2,19 @@ package com.pagamepobre.api.expense.controller;
 
 import com.pagamepobre.api.expense.dto.CreateExpenseRequest;
 import com.pagamepobre.api.expense.dto.CreateExpenseResponse;
+import com.pagamepobre.api.expense.dto.ListExpensesResponse;
 import com.pagamepobre.api.expense.service.CreateExpense;
+import com.pagamepobre.api.expense.service.ListExpenses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -20,9 +24,11 @@ import java.util.UUID;
 public class ExpenseController {
 
     private final CreateExpense createExpense;
+    private final ListExpenses listExpenses;
 
-    public ExpenseController(CreateExpense createExpense) {
+    public ExpenseController(CreateExpense createExpense, ListExpenses listExpenses) {
         this.createExpense = createExpense;
+        this.listExpenses = listExpenses;
     }
 
     // TODO(story-6.2): rate limit — write-operation policy
@@ -39,5 +45,17 @@ public class ExpenseController {
         }
         CreateExpenseResponse response = createExpense.execute(groupId, request, authenticatedUserId, idempotencyKey);
         return ResponseEntity.status(201).body(response);
+    }
+
+    // TODO(story-6.2): rate limit — read-operation policy
+    @GetMapping
+    public ResponseEntity<ListExpensesResponse> list(
+            @PathVariable UUID groupId,
+            @RequestParam(defaultValue = "20") int pageSize,
+            @RequestParam(required = false) String cursor,
+            Authentication auth) {
+        int clampedPageSize = Math.max(1, Math.min(50, pageSize));
+        UUID authenticatedUserId = UUID.fromString(auth.getName());
+        return ResponseEntity.ok(listExpenses.execute(groupId, authenticatedUserId, clampedPageSize, cursor));
     }
 }
