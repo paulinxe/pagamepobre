@@ -546,7 +546,8 @@ The balance snapshot is recomputed from **all** existing expenses for the group 
   "payerId": "<uuid>",
   "participantIds": ["<uuid1>", "<uuid2>", "<uuid3>"],
   "idempotencyKey": "<uuid>",
-  "createdAt": "<ISO-8601 UTC>"
+  "createdAt": "<ISO-8601 UTC>",
+  "updatedAt": null
 }
 ```
 
@@ -595,7 +596,8 @@ Requires a valid Bearer access token. The authenticated user must be an **approv
       "amountCents": 10000,
       "description": "Cena viernes",
       "participantIds": ["<uuid1>", "<uuid2>", "<uuid3>"],
-      "createdAt": "<ISO-8601 UTC>"
+      "createdAt": "<ISO-8601 UTC>",
+      "updatedAt": "<ISO-8601 UTC or null>"
     }
   ],
   "nextCursor": "<opaque-string-or-null>"
@@ -604,6 +606,7 @@ Requires a valid Bearer access token. The authenticated user must be an **approv
 
 - `payerDisplayName` — the payer's display name from `group_members`. `null` if the payer has no membership row for this group.
 - `participantIds` — UUID strings of all participants for each expense.
+- `updatedAt` — ISO-8601 UTC timestamp if the expense has been edited, or `null` if never edited.
 - `nextCursor` — opaque string to fetch the next page. `null` when there are no more items.
 
 #### Error responses
@@ -625,6 +628,66 @@ curl -i "http://localhost:8080/api/v1/groups/<group-uuid>/expenses?pageSize=10" 
 ```bash
 curl -i "http://localhost:8080/api/v1/groups/<group-uuid>/expenses?cursor=<nextCursor>" \
   -H "Authorization: Bearer <access_token>"
+```
+
+### Edit expense — `PUT /api/v1/groups/{groupId}/expenses/{expenseId}`
+
+Allows any approved group member to update an existing expense's amount, description, payer, and participants. The balance snapshot is recomputed from all expenses inside the same transaction.
+
+Requires a valid Bearer access token. The authenticated user must be an **approved member** of the group. There is no creator restriction — all approved members have equal rights to edit any expense.
+
+#### Request
+
+```
+PUT /api/v1/groups/{groupId}/expenses/{expenseId}
+Content-Type: application/json
+
+{
+  "payerId": "<uuid of payer — any approved group member>",
+  "amountCents": 5000,
+  "description": "Updated cena",
+  "participantIds": ["<uuid1>", "<uuid2>"]
+}
+```
+
+- `payerId` — UUID of the member who paid. Must be an approved group member.
+- `amountCents` — positive integer.
+- `description` — 1–200 characters after trimming.
+- `participantIds` — array of UUID strings. Must contain at least 2 unique IDs. If the payer is omitted, they are auto-added by the service.
+
+#### Success response — `200 OK`
+
+```json
+{
+  "id": "<uuid>",
+  "groupId": "<uuid>",
+  "amountCents": 5000,
+  "description": "Updated cena",
+  "payerId": "<uuid>",
+  "participantIds": ["<uuid1>", "<uuid2>"],
+  "createdAt": "<ISO-8601 UTC>",
+  "updatedAt": "<ISO-8601 UTC>"
+}
+```
+
+- `updatedAt` — always a non-null ISO-8601 UTC timestamp set to the moment of the latest update.
+
+#### Error responses
+
+| HTTP status | `code` | When |
+|-------------|--------|------|
+| `400 Bad Request` | `VALIDATION_ERROR` | `amountCents` zero or negative; `description` blank or > 200 chars; `payerId` invalid UUID or not an approved member; `participantIds` invalid UUID, < 2 unique IDs, or not all approved members |
+| `401 Unauthorized` | `UNAUTHORIZED` | Missing or invalid Bearer token |
+| `403 Forbidden` | `FORBIDDEN` | Authenticated user is not an approved group member |
+| `404 Not Found` | `NOT_FOUND` | No expense with the given `expenseId` exists in the group (checked after membership) |
+
+#### Example
+
+```bash
+curl -i -X PUT http://localhost:8080/api/v1/groups/<group-uuid>/expenses/<expense-uuid> \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"payerId":"<payer-uuid>","amountCents":5000,"description":"Updated cena","participantIds":["<uuid1>","<uuid2>"]}'
 ```
 
 ## API versioning

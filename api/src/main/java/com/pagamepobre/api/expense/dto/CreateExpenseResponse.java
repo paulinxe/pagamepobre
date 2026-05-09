@@ -1,5 +1,8 @@
 package com.pagamepobre.api.expense.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 public record CreateExpenseResponse(
@@ -10,6 +13,7 @@ public record CreateExpenseResponse(
     String payerId,
     List<String> participantIds,
     String idempotencyKey,
-    String createdAt
+    String createdAt,
+    @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String updatedAt
 ) {
 }

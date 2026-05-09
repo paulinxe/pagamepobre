@@ -62,7 +62,8 @@ public class ListExpenses {
                 row.description(),
                 participantMap.getOrDefault(row.id(), List.of()).stream()
                     .map(UUID::toString).toList(),
-                row.createdAt().toString()
+                row.createdAt().toString(),
+                row.updatedAt() != null ? row.updatedAt().toString() : null
             ))
             .toList();
 

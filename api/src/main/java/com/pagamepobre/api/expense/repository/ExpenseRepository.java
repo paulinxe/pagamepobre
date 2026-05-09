@@ -57,7 +57,8 @@ public class ExpenseRepository {
                 rs.getString("description"),
                 rs.getObject("created_by", UUID.class),
                 rs.getString("idempotency_key"),
-                rs.getTimestamp("created_at").toInstant()
+                rs.getTimestamp("created_at").toInstant(),
+                null
             ));
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
@@ -88,7 +89,8 @@ public class ExpenseRepository {
                 rs.getString("description"),
                 rs.getObject("created_by", UUID.class),
                 rs.getString("idempotency_key"),
-                rs.getTimestamp("created_at").toInstant()
+                rs.getTimestamp("created_at").toInstant(),
+                null
             ));
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
@@ -186,7 +188,7 @@ public class ExpenseRepository {
             return jdbc.query(
                 """
                     SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
-                           gm.display_name AS payer_display_name
+                           gm.display_name AS payer_display_name, e.updated_at
                     FROM expenses e
                     LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
                     WHERE e.group_id = :groupId
@@ -205,13 +207,14 @@ public class ExpenseRepository {
                     rs.getString("payer_display_name"),
                     rs.getInt("amount_cents"),
                     rs.getString("description"),
-                    rs.getTimestamp("created_at").toInstant()
+                    rs.getTimestamp("created_at").toInstant(),
+                    rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toInstant() : null
                 ));
         }
         return jdbc.query(
             """
                 SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
-                       gm.display_name AS payer_display_name
+                       gm.display_name AS payer_display_name, e.updated_at
                 FROM expenses e
                 LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
                 WHERE e.group_id = :groupId
@@ -228,7 +231,8 @@ public class ExpenseRepository {
                 rs.getString("payer_display_name"),
                 rs.getInt("amount_cents"),
                 rs.getString("description"),
-                rs.getTimestamp("created_at").toInstant()
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toInstant() : null
             ));
     }
 
@@ -269,6 +273,50 @@ public class ExpenseRepository {
     }
 
     public record ExpensePageRow(UUID id, UUID groupId, UUID payerId, @Nullable String payerDisplayName,
-                                  int amountCents, String description, Instant createdAt) {
+                                  int amountCents, String description, Instant createdAt, @Nullable Instant updatedAt) {
+    }
+
+    public void updateExpenseFields(UUID expenseId, UUID payerId, int amountCents, String description, Instant updatedAt) {
+        jdbc.update("""
+                UPDATE expenses
+                SET payer_id = :payerId, amount_cents = :amountCents,
+                    description = :description, updated_at = :updatedAt
+                WHERE id = :expenseId
+                """,
+            new MapSqlParameterSource()
+                .addValue("expenseId", expenseId)
+                .addValue("payerId", payerId)
+                .addValue("amountCents", amountCents)
+                .addValue("description", description)
+                .addValue("updatedAt", Timestamp.from(updatedAt)));
+    }
+
+    public void deleteParticipantsForExpense(UUID expenseId) {
+        jdbc.update(
+            "DELETE FROM expense_participants WHERE expense_id = :expenseId",
+            new MapSqlParameterSource("expenseId", expenseId));
+    }
+
+    public Optional<Expense> findByIdInGroup(UUID expenseId, UUID groupId) {
+        List<Expense> results = jdbc.query(
+            """
+                SELECT id, group_id, payer_id, amount_cents, description, created_by, idempotency_key, created_at, updated_at
+                FROM expenses WHERE id = :expenseId AND group_id = :groupId
+                """,
+            new MapSqlParameterSource()
+                .addValue("expenseId", expenseId)
+                .addValue("groupId", groupId),
+            (rs, rowNum) -> new Expense(
+                rs.getObject("id", UUID.class),
+                rs.getObject("group_id", UUID.class),
+                rs.getObject("payer_id", UUID.class),
+                rs.getInt("amount_cents"),
+                rs.getString("description"),
+                rs.getObject("created_by", UUID.class),
+                rs.getString("idempotency_key"),
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toInstant() : null
+            ));
+        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 }

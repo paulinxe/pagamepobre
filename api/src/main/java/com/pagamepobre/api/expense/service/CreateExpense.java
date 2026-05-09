@@ -6,14 +6,12 @@ import com.pagamepobre.api.expense.dto.CreateExpenseResponse;
 import com.pagamepobre.api.expense.model.Expense;
 import com.pagamepobre.api.expense.model.ExpenseParticipant;
 import com.pagamepobre.api.expense.repository.ExpenseRepository;
-import com.pagamepobre.api.expense.repository.ExpenseRepository.ExpenseWithAllParticipants;
 import com.pagamepobre.api.group.repository.GroupRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -23,10 +21,12 @@ public class CreateExpense {
 
     private final ExpenseRepository expenseRepository;
     private final GroupRepository groupRepository;
+    private final BalanceRecomputer balanceRecomputer;
 
-    public CreateExpense(ExpenseRepository expenseRepository, GroupRepository groupRepository) {
+    public CreateExpense(ExpenseRepository expenseRepository, GroupRepository groupRepository, BalanceRecomputer balanceRecomputer) {
         this.expenseRepository = expenseRepository;
         this.groupRepository = groupRepository;
+        this.balanceRecomputer = balanceRecomputer;
     }
 
     @Transactional
@@ -94,7 +94,8 @@ public class CreateExpense {
             request.description().trim(),
             authenticatedUserId,
             idempotencyKey,
-            now
+            now,
+            null
         );
 
         expenseRepository.createExpense(expense);
@@ -107,22 +108,10 @@ public class CreateExpense {
         }
 
         // Recompute balance snapshots
-        recomputeBalances(groupId);
+        balanceRecomputer.recompute(groupId);
 
         List<ExpenseParticipant> participants = expenseRepository.findParticipantsByExpenseId(expenseId);
         return toResponse(expense, participants);
-    }
-
-    private void recomputeBalances(UUID groupId) {
-        List<ExpenseWithAllParticipants> expenses = expenseRepository.findAllExpensesWithParticipants(groupId);
-        Map<UUID, Integer> netBalances = BalanceCalculator.computeNetBalances(expenses);
-
-        expenseRepository.deleteBalanceSnapshotsForGroup(groupId);
-
-        Instant computedAt = Instant.now();
-        for (Map.Entry<UUID, Integer> entry : netBalances.entrySet()) {
-            expenseRepository.insertBalanceSnapshot(groupId, entry.getKey(), entry.getValue(), computedAt);
-        }
     }
 
     private CreateExpenseResponse toResponse(Expense expense, List<ExpenseParticipant> participants) {
@@ -138,7 +127,8 @@ public class CreateExpense {
             expense.payerId().toString(),
             participantIds,
             expense.idempotencyKey(),
-            expense.createdAt().toString()
+            expense.createdAt().toString(),
+            null
         );
     }
 }
