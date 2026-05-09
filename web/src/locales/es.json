@@ -186,5 +186,12 @@
     "errorDescriptionTooLong": "La descripción no puede superar 200 caracteres.",
     "errorLoadMembers": "No se pudieron cargar los miembros.",
     "retry": "Reintentar"
+  },
+  "expenseList": {
+    "empty": "Aún no hay gastos.",
+    "errorLoading": "No se pudieron cargar los gastos.",
+    "retry": "Reintentar",
+    "loadingMore": "Cargando más…",
+    "noDescription": "(sin descripción)"
   }
 }

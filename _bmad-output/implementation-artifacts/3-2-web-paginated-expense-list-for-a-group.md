@@ -1,6 +1,6 @@
 # Story 3.2-web: Paginated expense list for a group — PWA (infinite scroll)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -52,8 +52,8 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
 
 ## Tasks / Subtasks
 
-- [ ] **Web: API function `getExpenses`** (AC: #1, #4)
-  - [ ] Add to `web/src/features/groups/api.ts`:
+- [x] **Web: API function `getExpenses`** (AC: #1, #4)
+  - [x] Add to `web/src/features/groups/api.ts`:
     ```typescript
     export interface ExpenseListItem {
       id: string;
@@ -88,10 +88,10 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
     }
     ```
 
-- [ ] **Web: `ExpenseListItem` component** (AC: #2)
-  - [ ] Create `web/src/features/groups/ExpenseListItem.tsx`
-  - [ ] Props: `{ expense: ExpenseListItem }`
-  - [ ] Renders a single expense row:
+- [x] **Web: `ExpenseListItem` component** (AC: #2)
+  - [x] Create `web/src/features/groups/ExpenseListItem.tsx`
+  - [x] Props: `{ expense: ExpenseListItem }`
+  - [x] Renders a single expense row:
     ```tsx
     export function ExpenseListItem({ expense }: ExpenseListItemProps) {
       return (
@@ -113,7 +113,7 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
       )
     }
     ```
-  - [ ] **Helper functions** (file-private, above the component):
+  - [x] **Helper functions** (file-private, above the component):
     ```typescript
     function formatAmountCents(cents: number): string {
       return (cents / 100).toLocaleString('es', {
@@ -127,20 +127,20 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
     }
     ```
 
-- [ ] **Web: `ExpenseList` component** (AC: #1–#9)
-  - [ ] Create `web/src/features/groups/ExpenseList.tsx`
-  - [ ] Props: `{ groupId: string; refreshKey: number }`
-  - [ ] Access `token` from `useAuth()` internally
-  - [ ] Imports `ExpenseListItem` from `./ExpenseListItem`
-  - [ ] State:
+- [x] **Web: `ExpenseList` component** (AC: #1–#9)
+  - [x] Create `web/src/features/groups/ExpenseList.tsx`
+  - [x] Props: `{ groupId: string; refreshKey: number }`
+  - [x] Access `token` from `useAuth()` internally
+  - [x] Imports `ExpenseListItem` from `./ExpenseListItem`
+  - [x] State:
     - `items: ExpenseListItem[]` — accumulated items across all loaded pages
     - `nextCursor: string | null` — cursor for next page; `null` when end reached
     - `loading: boolean` — true during initial/reset fetch
     - `loadingMore: boolean` — true during subsequent page fetches
     - `error: string | null` — error from initial load
     - `loadMoreError: string | null` — error from a subsequent page fetch
-  - [ ] On mount and whenever `refreshKey` changes: reset all state to initial, fetch page 1 via `getExpenses(token, groupId)`
-  - [ ] **IntersectionObserver sentinel:**
+  - [x] On mount and whenever `refreshKey` changes: reset all state to initial, fetch page 1 via `getExpenses(token, groupId)`
+  - [x] **IntersectionObserver sentinel:**
     ```typescript
     const sentinelRef = useRef<HTMLDivElement>(null)
     useEffect(() => {
@@ -154,7 +154,7 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
     }, [nextCursor, loadingMore])
     ```
     `rootMargin: '100px'` triggers the fetch before the user hits the very bottom.
-  - [ ] **`loadMore` function:**
+  - [x] **`loadMore` function:**
     ```typescript
     const loadMore = async () => {
       if (!nextCursor || loadingMore) return
@@ -171,47 +171,47 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
       }
     }
     ```
-  - [ ] **Skeleton rows** (while `loading`):
+  - [x] **Skeleton rows** (while `loading`):
     ```tsx
     {Array.from({ length: 3 }).map((_, i) => (
       <div key={i} className="h-14 rounded bg-muted animate-pulse mb-2" />
     ))}
     ```
-  - [ ] **Initial error state:**
+  - [x] **Initial error state:**
     ```tsx
     <div className="py-4 text-center">
       <p className="text-sm text-destructive mb-2">{t.errorLoading}</p>
       <button onClick={retry} className="text-sm text-primary underline">{t.retry}</button>
     </div>
     ```
-  - [ ] **Empty state:**
+  - [x] **Empty state:**
     ```tsx
     <p className="text-sm text-muted-foreground py-2">{t.empty}</p>
     ```
-  - [ ] **Expense rows:** delegates to `ExpenseListItem`:
+  - [x] **Expense rows:** delegates to `ExpenseListItem`:
     ```tsx
     {items.map(expense => (
       <ExpenseListItem key={expense.id} expense={expense} />
     ))}
     ```
-  - [ ] **Sentinel + load-more indicator:**
+  - [x] **Sentinel + load-more indicator:**
     ```tsx
     {nextCursor && <div ref={sentinelRef} className="h-1" />}
     {loadingMore && <p className="text-xs text-muted-foreground text-center py-2">{t.loadingMore}</p>}
     {loadMoreError && <p className="text-xs text-destructive text-center py-2">{loadMoreError}</p>}
     ```
 
-- [ ] **Web: update `GroupHubPage`** (AC: #1, #9)
-  - [ ] Add `expenseListKey` state: `const [expenseListKey, setExpenseListKey] = useState(0)`
-  - [ ] Import `ExpenseList` from `./ExpenseList`
-  - [ ] Replace the placeholder in the expenses section (line ~136 of current file):
+- [x] **Web: update `GroupHubPage`** (AC: #1, #9)
+  - [x] Add `expenseListKey` state: `const [expenseListKey, setExpenseListKey] = useState(0)`
+  - [x] Import `ExpenseList` from `./ExpenseList`
+  - [x] Replace the placeholder in the expenses section (line ~136 of current file):
     ```tsx
     // Before:
     <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
     // After:
     <ExpenseList groupId={id!} refreshKey={expenseListKey} />
     ```
-  - [ ] Update `ExpenseFormSheet.onCreated` callback:
+  - [x] Update `ExpenseFormSheet.onCreated` callback:
     ```tsx
     onCreated={() => {
       setExpenseListKey(k => k + 1)
@@ -219,8 +219,8 @@ so that I can review past expenses on mobile without waiting for an unbounded lo
     }}
     ```
 
-- [ ] **Web: locales** (AC: #10)
-  - [ ] Add to `web/src/locales/es.json` (as a top-level sibling of `groups` and `expense`):
+- [x] **Web: locales** (AC: #10)
+  - [x] Add to `web/src/locales/es.json` (as a top-level sibling of `groups` and `expense`):
     ```json
     "expenseList": {
       "empty": "Aún no hay gastos.",
@@ -303,4 +303,21 @@ The sentinel `div` has `h-1` (1px tall). When it enters the viewport (with 100px
 
 ### Completion Notes List
 
+- Implemented `getExpenses` API function with cursor-based pagination in `api.ts`
+- Created `ExpenseListItem` presentational component with `formatAmountCents` (euros with Spanish locale) and `formatDate` (Spanish short format) helpers
+- Created `ExpenseList` container component with infinite scroll via `IntersectionObserver` + sentinel pattern, skeleton loading (3 rows, `animate-pulse bg-muted`), initial error state with retry button, empty state, and load-more error display
+- Updated `GroupHubPage` to integrate `ExpenseList` with `expenseListKey` refresh pattern — incrementing on expense creation resets and reloads from page 1
+- Added `expenseList` locale key to `es.json` with all required Spanish strings
+- Built and tested: zero TypeScript errors, all 111 backend tests pass
+
 ### File List
+
+- `web/src/features/groups/api.ts` — added `ExpenseListItem`, `ListExpensesResponse` types and `getExpenses` function
+- `web/src/features/groups/ExpenseListItem.tsx` — new presentational component for a single expense row
+- `web/src/features/groups/ExpenseList.tsx` — new infinite-scroll list component with skeletons, error/empty states, IntersectionObserver pagination
+- `web/src/features/groups/GroupHubPage.tsx` — imported ExpenseList, added expenseListKey state, replaced comingSoon placeholder, updated onCreated callback
+- `web/src/locales/es.json` — added `expenseList` top-level key with Spanish locale strings
+
+## Change Log
+
+- Initial implementation of web paginated expense list (2026-05-09)

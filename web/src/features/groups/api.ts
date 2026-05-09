@@ -146,3 +146,35 @@ export async function createExpense(
     headers: { 'Idempotency-Key': idempotencyKey },
   })
 }
+
+export interface ExpenseListItem {
+  id: string
+  groupId: string
+  payerId: string
+  payerDisplayName: string | null
+  amountCents: number
+  description: string
+  participantIds: string[]
+  createdAt: string
+}
+
+export interface ListExpensesResponse {
+  items: ExpenseListItem[]
+  nextCursor: string | null
+}
+
+export async function getExpenses(
+  token: string,
+  groupId: string,
+  cursor?: string | null,
+  pageSize?: number,
+): Promise<ListExpensesResponse> {
+  const params = new URLSearchParams()
+  if (cursor) params.set('cursor', cursor)
+  if (pageSize) params.set('pageSize', String(pageSize))
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  return request<ListExpensesResponse>(`/api/v1/groups/${groupId}/expenses${qs}`, {
+    method: 'GET',
+    token,
+  })
+}

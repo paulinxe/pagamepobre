@@ -7,6 +7,7 @@ import { resolveApiErrorMessage } from '../../lib/errors'
 import { InviteShareActions } from './InviteShareActions'
 import { PendingJoinBanner } from './PendingJoinBanner'
 import { ExpenseFormSheet } from './ExpenseFormSheet'
+import { ExpenseList } from './ExpenseList'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
@@ -27,6 +28,7 @@ export function GroupHubPage() {
   const [error, setError] = useState<string | null>(null)
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
+  const [expenseListKey, setExpenseListKey] = useState(0)
 
   useEffect(() => {
     if (stateGroup) return
@@ -133,7 +135,7 @@ export function GroupHubPage() {
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
             {t.expensesSection}
           </h2>
-          <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
+          <ExpenseList groupId={id!} refreshKey={expenseListKey} />
         </section>
 
         <section aria-label={t.whoOwesSection} className="py-4 border-b border-border">
@@ -162,6 +164,7 @@ export function GroupHubPage() {
             <ExpenseFormSheet
               groupId={id!}
               onCreated={() => {
+                setExpenseListKey(k => k + 1)
                 showToast(es.expense.success)
               }}
             />
