@@ -192,6 +192,17 @@ export async function getExpenses(
   })
 }
 
+export async function deleteExpense(
+  token: string,
+  groupId: string,
+  expenseId: string,
+): Promise<void> {
+  return request<void>(
+    `/api/v1/groups/${groupId}/expenses/${expenseId}`,
+    { method: 'DELETE', token },
+  )
+}
+
 export async function updateExpense(
   token: string,
   groupId: string,

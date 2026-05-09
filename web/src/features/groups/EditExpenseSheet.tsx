@@ -13,6 +13,7 @@ import { Label } from '../../components/ui/Label'
 import { getGroupMembers, updateExpense, type RosterMember, ApiError } from './api'
 import type { ExpenseListItem as ExpenseListItemType } from './api'
 import { resolveApiErrorMessage } from '../../lib/errors'
+import { DeleteExpenseDialog } from './DeleteExpenseDialog'
 import es from '../../locales/es.json'
 
 const t = es.expense
@@ -54,6 +55,8 @@ export function EditExpenseSheet({ expense, groupId, open, onOpenChange, onUpdat
 
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
 
   const [amountError, setAmountError] = useState<string | null>(null)
   const [payerError, setPayerError] = useState<string | null>(null)
@@ -339,16 +342,40 @@ export function EditExpenseSheet({ expense, groupId, open, onOpenChange, onUpdat
 
         {/* Sticky footer */}
         <div className="sticky bottom-0 bg-card pt-3 pb-2 -mx-6 px-6 border-t border-border mt-2">
-          <Button
-            type="button"
-            className="w-full"
-            disabled={submitting || loadingMembers || !!membersError}
-            onClick={handleSubmit}
-          >
-            {submitting ? '…' : t.editSubmit}
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1 border-destructive text-destructive hover:bg-destructive/10"
+              disabled={submitting || loadingMembers || !!membersError}
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              {t.deleteConfirm}
+            </Button>
+            <Button
+              type="button"
+              className="flex-1"
+              disabled={submitting || loadingMembers || !!membersError}
+              onClick={handleSubmit}
+            >
+              {submitting ? '…' : t.editSubmit}
+            </Button>
+          </div>
         </div>
       </SheetContent>
+      {showDeleteDialog && (
+        <DeleteExpenseDialog
+          expense={expense}
+          groupId={groupId}
+          open={true}
+          onOpenChange={(open) => { if (!open) setShowDeleteDialog(false) }}
+          onDeleted={() => {
+            setShowDeleteDialog(false)
+            onOpenChange(false)
+            onUpdated()
+          }}
+        />
+      )}
     </Sheet>
   )
 }

@@ -189,7 +189,12 @@
     "editTitle": "Editar gasto",
     "editSubmit": "Guardar cambios",
     "editSuccess": "Gasto actualizado",
-    "editButton": "Editar gasto"
+    "editButton": "Editar gasto",
+    "deleteButton": "Eliminar gasto",
+    "deleteTitle": "Eliminar gasto",
+    "deleteMessage": "Se eliminará del historial y los balances se actualizarán. Esta acción no se puede deshacer.",
+    "deleteConfirm": "Eliminar",
+    "deleteSuccess": "Gasto eliminado"
   },
   "expenseList": {
     "empty": "Aún no hay gastos.",
