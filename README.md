@@ -142,6 +142,20 @@ Members are ordered by `joinedAt` ascending. Pending members are not included.
 - `403 FORBIDDEN` — caller is not an approved member (includes pending users and non-members)
 - `404 NOT_FOUND` — group does not exist
 
+### `DELETE /api/v1/groups/{groupId}/expenses/{expenseId}`
+
+Delete an expense and its participants (via `ON DELETE CASCADE`). Balances are
+recomputed in the same transaction.
+
+**Auth:** Bearer token (any approved group member).  
+**Authorization:** any approved group member — no creator restriction.  
+**Response:** `204 No Content`
+
+**Errors:**
+- `401 UNAUTHORIZED` — missing or invalid Bearer
+- `403 FORBIDDEN` `caller_not_group_member` — caller is not an approved member of the group
+- `404 NOT_FOUND` `expense_not_found` — no expense with that ID exists in the group
+
 ---
 
 ## Group name rules (product decision — do not deviate)

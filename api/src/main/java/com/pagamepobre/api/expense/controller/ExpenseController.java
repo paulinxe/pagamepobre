@@ -6,12 +6,14 @@ import com.pagamepobre.api.expense.dto.ListExpensesResponse;
 import com.pagamepobre.api.expense.dto.UpdateExpenseRequest;
 import com.pagamepobre.api.expense.dto.UpdateExpenseResponse;
 import com.pagamepobre.api.expense.service.CreateExpense;
+import com.pagamepobre.api.expense.service.DeleteExpense;
 import com.pagamepobre.api.expense.service.ListExpenses;
 import com.pagamepobre.api.expense.service.UpdateExpense;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,11 +32,13 @@ public class ExpenseController {
     private final CreateExpense createExpense;
     private final ListExpenses listExpenses;
     private final UpdateExpense updateExpense;
+    private final DeleteExpense deleteExpenseService;
 
-    public ExpenseController(CreateExpense createExpense, ListExpenses listExpenses, UpdateExpense updateExpense) {
+    public ExpenseController(CreateExpense createExpense, ListExpenses listExpenses, UpdateExpense updateExpense, DeleteExpense deleteExpenseService) {
         this.createExpense = createExpense;
         this.listExpenses = listExpenses;
         this.updateExpense = updateExpense;
+        this.deleteExpenseService = deleteExpenseService;
     }
 
     // TODO(story-6.2): rate limit — write-operation policy
@@ -62,6 +66,17 @@ public class ExpenseController {
             Authentication auth) {
         UUID authenticatedUserId = UUID.fromString(auth.getName());
         return ResponseEntity.ok(updateExpense.execute(groupId, expenseId, request, authenticatedUserId));
+    }
+
+    // TODO(story-6.2): rate limit — write-operation policy
+    @DeleteMapping("/{expenseId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable UUID groupId,
+            @PathVariable UUID expenseId,
+            Authentication auth) {
+        UUID authenticatedUserId = UUID.fromString(auth.getName());
+        deleteExpenseService.execute(groupId, expenseId, authenticatedUserId);
+        return ResponseEntity.noContent().build();
     }
 
     // TODO(story-6.2): rate limit — read-operation policy

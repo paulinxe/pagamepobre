@@ -297,6 +297,12 @@ public class ExpenseRepository {
             new MapSqlParameterSource("expenseId", expenseId));
     }
 
+    public void deleteExpense(UUID expenseId) {
+        jdbc.update(
+            "DELETE FROM expenses WHERE id = :expenseId",
+            new MapSqlParameterSource("expenseId", expenseId));
+    }
+
     public Optional<Expense> findByIdInGroup(UUID expenseId, UUID groupId) {
         List<Expense> results = jdbc.query(
             """
