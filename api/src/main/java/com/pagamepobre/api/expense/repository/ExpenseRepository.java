@@ -183,6 +183,23 @@ public class ExpenseRepository {
                 .addValue("computedAt", Timestamp.from(computedAt)));
     }
 
+    public List<BalanceSnapshotEntry> findBalanceSnapshotsWithDisplayNames(UUID groupId) {
+        return jdbc.query(
+            """
+                SELECT bs.user_id, gm.display_name, bs.net_balance_cents
+                FROM balance_snapshots bs
+                JOIN group_members gm ON gm.user_id = bs.user_id AND gm.group_id = bs.group_id
+                WHERE bs.group_id = :groupId
+                ORDER BY bs.net_balance_cents DESC
+                """,
+            new MapSqlParameterSource("groupId", groupId),
+            (rs, rowNum) -> new BalanceSnapshotEntry(
+                rs.getObject("user_id", UUID.class),
+                rs.getString("display_name"),
+                rs.getInt("net_balance_cents")
+            ));
+    }
+
     public List<ExpensePageRow> findExpensesPage(UUID groupId, int limit, @Nullable Instant cursorAt) {
         if (cursorAt != null) {
             return jdbc.query(
@@ -274,6 +291,9 @@ public class ExpenseRepository {
 
     public record ExpensePageRow(UUID id, UUID groupId, UUID payerId, @Nullable String payerDisplayName,
                                   int amountCents, String description, Instant createdAt, @Nullable Instant updatedAt) {
+    }
+
+    public record BalanceSnapshotEntry(UUID userId, String displayName, int netBalanceCents) {
     }
 
     public void updateExpenseFields(UUID expenseId, UUID payerId, int amountCents, String description, Instant updatedAt) {

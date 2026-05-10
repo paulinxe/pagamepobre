@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-05-09T20:00:00+02:00"
+last_updated: "2026-05-10T00:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -83,8 +83,9 @@ development_status:
   3-5-web-group-expense-total: done
   epic-3-retrospective: optional
 
-  epic-4: backlog
-  4-1-who-owes-whom-balance-view: backlog
+  epic-4: in-progress
+  4-1-api-who-owes-whom-balance-view: done
+  4-1-web-who-owes-whom-balance-view: ready-for-dev
   4-2-structured-clipboard-summary-for-chat: backlog
   4-3-any-member-can-mark-the-group-settled: backlog
   epic-4-retrospective: optional
