@@ -10,6 +10,7 @@ import { HomePage } from '../features/groups/HomePage'
 import { JoinEntryPage } from '../features/groups/JoinEntryPage'
 import { JoinPage } from '../features/groups/JoinPage'
 import { MemberRosterPage } from '../features/groups/MemberRosterPage'
+import { BalancesPage } from '../features/groups/BalancesPage'
 import { PendingListPage } from '../features/groups/PendingListPage'
 
 // Back-compat: old flows navigate to /home; redirect to /
@@ -114,6 +115,14 @@ export function AppRoutes() {
         path="/groups/:id/members"
         element={
           isAuthenticated ? <MemberRosterPage /> : <Navigate to="/" replace />
+        }
+      />
+
+      {/* Groups — balances view (Story 4.1) */}
+      <Route
+        path="/groups/:id/balances"
+        element={
+          isAuthenticated ? <BalancesPage /> : <Navigate to="/" replace />
         }
       />
 

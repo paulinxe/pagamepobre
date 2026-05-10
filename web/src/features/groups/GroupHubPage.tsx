@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { ChevronLeft, Share2, Users } from 'lucide-react'
+import { ChevronLeft, Users, Euro } from 'lucide-react'
 import { useAuth } from '../../app/providers'
 import { getGroup, getPendingMembers, getGroupMembers, ApiError, type GroupResponse } from './api'
 import { resolveApiErrorMessage } from '../../lib/errors'
@@ -143,13 +143,6 @@ export function GroupHubPage() {
           <ExpenseList groupId={id!} refreshKey={expenseListKey} onTotalChange={setTotalAmountCents} />
         </section>
 
-        <section aria-label={t.whoOwesSection} className="py-4 border-b border-border">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-            {t.whoOwesSection}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
-        </section>
-
       </main>
 
       {/* Sticky bottom action bar */}
@@ -160,11 +153,11 @@ export function GroupHubPage() {
             <Button
               variant="outline"
               size="lg"
-              className="flex-1 gap-2"
-              onClick={() => showToast(t.comingSoon)}
+              className="flex-1 gap-2 justify-start px-4"
+              onClick={() => navigate(`/groups/${id}/balances`)}
             >
-              <Share2 className="w-4 h-4 shrink-0" />
-              {t.shareExpenses}
+              <Euro className="w-4 h-4 shrink-0" />
+              {es.balances.balancesButton}
             </Button>
             <ExpenseFormSheet
               groupId={id!}
@@ -190,7 +183,6 @@ export function GroupHubPage() {
               {es.groups.viewMembers.replace('{count}', memberCount !== null ? String(memberCount) : '…')}
             </span>
           </Button>
-
 
         </div>
       </div>

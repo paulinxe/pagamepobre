@@ -215,3 +215,23 @@ export async function updateExpense(
     { method: 'PUT', token, body },
   )
 }
+
+export interface BalanceEntry {
+  userId: string
+  displayName: string
+  netBalanceCents: number
+}
+
+export interface GroupBalancesResponse {
+  entries: BalanceEntry[]
+}
+
+export async function getGroupBalances(
+  token: string,
+  groupId: string,
+): Promise<GroupBalancesResponse> {
+  return request<GroupBalancesResponse>(
+    `/api/v1/groups/${groupId}/balances`,
+    { method: 'GET', token },
+  )
+}

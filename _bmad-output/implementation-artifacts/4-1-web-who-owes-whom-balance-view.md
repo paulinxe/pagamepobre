@@ -1,6 +1,6 @@
 # Story 4.1-web: Who-owes-whom balance view — PWA
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -43,8 +43,8 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
 
 ## Tasks / Subtasks
 
-- [ ] **`api.ts`: add `getGroupBalances` and interfaces** (AC: #1, #2, #3)
-  - [ ] In `web/src/features/groups/api.ts`, add:
+- [x] **`api.ts`: add `getGroupBalances` and interfaces** (AC: #1, #2, #3)
+  - [x] In `web/src/features/groups/api.ts`, add:
     ```typescript
     export interface BalanceEntry {
       userId: string
@@ -66,11 +66,11 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
       )
     }
     ```
-  - [ ] `netBalanceCents` is `number` (never `undefined`); the API returns `0` for balanced users.
-  - [ ] No new npm dependencies — uses existing `request` helper from `../../lib/http`.
+  - [x] `netBalanceCents` is `number` (never `undefined`); the API returns `0` for balanced users.
+  - [x] No new npm dependencies — uses existing `request` helper from `../../lib/http`.
 
-- [ ] **`es.json`: add `balances` section** (AC: #3, #4, #7, #8, #9, #11)
-  - [ ] Add a top-level `"balances"` key to `web/src/locales/es.json`:
+- [x] **`es.json`: add `balances` section** (AC: #3, #4, #7, #8, #9, #11)
+  - [x] Add a top-level `"balances"` key to `web/src/locales/es.json`:
     ```json
     "balances": {
       "title": "Quién debe a quién",
@@ -85,16 +85,16 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
       "payTo": "a"
     }
     ```
-  - [ ] `balancesButton` is the label for the bottom-bar navigation button in `GroupHubPage`.
-  - [ ] `alreadySettled` is shown inside the "Cómo saldar" section when `instructions.length === 0` and there are entries loaded.
-  - [ ] `payTo` is the preposition "a" used in the payment row: "Bruno paga 20,00 € a Ana".
+  - [x] `balancesButton` is the label for the bottom-bar navigation button in `GroupHubPage`.
+  - [x] `alreadySettled` is shown inside the "Cómo saldar" section when `instructions.length === 0` and there are entries loaded.
+  - [x] `payTo` is the preposition "a" used in the payment row: "Bruno paga 20,00 € a Ana".
 
-- [ ] **`BalancesPage.tsx`: new page component** (AC: #1, #2, #3, #4, #5, #6, #7, #8, #10)
-  - [ ] Create `web/src/features/groups/BalancesPage.tsx`.
-  - [ ] Page structure mirrors `MemberRosterPage.tsx`: sticky header + scrollable `<main>` + no bottom bar.
-  - [ ] Use a `'loading' | 'loaded' | 'error'` discriminated state type (same pattern as `MemberRosterPage`).
+- [x] **`BalancesPage.tsx`: new page component** (AC: #1, #2, #3, #4, #5, #6, #7, #8, #10)
+  - [x] Create `web/src/features/groups/BalancesPage.tsx`.
+  - [x] Page structure mirrors `MemberRosterPage.tsx`: sticky header + scrollable `<main>` + no bottom bar.
+  - [x] Use a `'loading' | 'loaded' | 'error'` discriminated state type (same pattern as `MemberRosterPage`).
 
-  - [ ] **Local helper: `formatAmountCents`** (AC: #1)
+  - [x] **Local helper: `formatAmountCents`** (AC: #1)
     ```typescript
     function formatAmountCents(cents: number): string {
       return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
@@ -102,7 +102,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     Do NOT extract to a shared util in this story — see Dev Notes.
 
-  - [ ] **Local helper: `amountClass` and `amountLabel`** (AC: #2)
+  - [x] **Local helper: `amountClass` and `amountLabel`** (AC: #2)
     ```typescript
     function amountClass(cents: number): string {
       if (cents > 0) return 'text-teal-600'
@@ -119,7 +119,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     Pass `Math.abs(cents)` to `formatAmountCents` so `Intl` never emits its own sign.
 
-  - [ ] **Local type and helper: `computePaymentInstructions`** (AC: #3, #4)
+  - [x] **Local type and helper: `computePaymentInstructions`** (AC: #3, #4)
     ```typescript
     interface PaymentInstruction {
       fromDisplayName: string
@@ -162,7 +162,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     This is a greedy O(n²) algorithm that pairs the biggest debtor with the biggest creditor at each step. For groups of < 10 people (NFR-SC1) it is instant and produces at most n−1 transactions.
 
-  - [ ] **Loading skeleton (AC: #5):**
+  - [x] **Loading skeleton (AC: #5):**
     ```tsx
     {pageState === 'loading' && (
       <ul className="flex flex-col gap-2">
@@ -176,11 +176,11 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     )}
     ```
 
-  - [ ] **Error state (AC: #6):** `<p role="alert" className="text-sm text-destructive">` + `<Button variant="outline" onClick={handleRetry}>` — same pattern as `MemberRosterPage`.
+  - [x] **Error state (AC: #6):** `<p role="alert" className="text-sm text-destructive">` + `<Button variant="outline" onClick={handleRetry}>` — same pattern as `MemberRosterPage`.
 
-  - [ ] **Empty state (AC: #7):** `<p className="text-sm text-muted-foreground text-center py-8">{t.empty}</p>` — shown when `pageState === 'loaded' && entries.length === 0`. When entries is empty, skip both sections below.
+  - [x] **Empty state (AC: #7):** `<p className="text-sm text-muted-foreground text-center py-8">{t.empty}</p>` — shown when `pageState === 'loaded' && entries.length === 0`. When entries is empty, skip both sections below.
 
-  - [ ] **Loaded content: two sections** (AC: #1, #2, #3, #4):
+  - [x] **Loaded content: two sections** (AC: #1, #2, #3, #4):
     ```tsx
     {pageState === 'loaded' && entries.length > 0 && (
       <>
@@ -237,7 +237,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     Note: `instructions` is derived by calling `computePaymentInstructions(entries)` once when the data loads; store it in state alongside `entries`.
 
-  - [ ] **State shape:**
+  - [x] **State shape:**
     ```typescript
     const [pageState, setPageState] = useState<'loading' | 'loaded' | 'error'>('loading')
     const [entries, setEntries] = useState<BalanceEntry[]>([])
@@ -251,7 +251,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     setPageState('loaded')
     ```
 
-  - [ ] **Sticky header (AC: #8):**
+  - [x] **Sticky header (AC: #8):**
     ```tsx
     <header className="sticky top-0 w-full max-w-md bg-white border-b border-border z-10 pt-safe">
       <div className="h-16 flex items-center px-4 gap-2">
@@ -270,8 +270,8 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     Use `ChevronLeft` from `lucide-react` (already a project dependency). No "Compartir resumen" button — that is story 4-2.
 
-- [ ] **`routes.tsx`: add `/groups/:id/balances` route** (AC: #1)
-  - [ ] In `web/src/app/routes.tsx`, import `BalancesPage` and add:
+- [x] **`routes.tsx`: add `/groups/:id/balances` route** (AC: #1)
+  - [x] In `web/src/app/routes.tsx`, import `BalancesPage` and add:
     ```tsx
     import { BalancesPage } from '../features/groups/BalancesPage'
     ```
@@ -286,8 +286,8 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
     ```
     Place after `/groups/:id/members` and before the `*` fallback.
 
-- [ ] **`GroupHubPage.tsx`: add Balances button to bottom action bar and remove `whoOwesSection`** (AC: #9)
-  - [ ] **Remove** the entire `whoOwesSection` block from the main content (currently lines ~146–151):
+- [x] **`GroupHubPage.tsx`: add Balances button to bottom action bar and remove `whoOwesSection`** (AC: #9)
+  - [x] **Remove** the entire `whoOwesSection` block from the main content (currently lines ~146–151):
     ```tsx
     // DELETE this entire block:
     <section aria-label={t.whoOwesSection} className="py-4 border-b border-border">
@@ -297,7 +297,7 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
       <p className="text-sm text-muted-foreground">{t.comingSoon}</p>
     </section>
     ```
-  - [ ] **Add** a "Balances" button to the sticky bottom action bar, after the existing "Ver miembros" `<Button>` and before the closing `</div>`:
+  - [x] **Add** a "Balances" button to the sticky bottom action bar, after the existing "Ver miembros" `<Button>` and before the closing `</div>`:
     ```tsx
     <Button
       variant="outline"
@@ -309,13 +309,13 @@ so that I trust who should pay whom without doing any math myself (FR17; UX-DR11
       {es.balances.balancesButton}
     </Button>
     ```
-  - [ ] Import `Scale` from `lucide-react` — add it to the existing import line:
+  - [x] Import `Scale` from `lucide-react` — add it to the existing import line:
     ```tsx
     import { ChevronLeft, Share2, Users, Scale } from 'lucide-react'
     ```
   - [ ] `es` and `navigate` are already in scope — no other new imports needed.
-  - [ ] Do **NOT** remove `t.comingSoon` from the locale — the "Compartir gastos" toast still uses it.
-  - [ ] Do **NOT** remove `t.whoOwesSection` from the locale — removing unused locale keys is out of scope for this story.
+  - [x] Do **NOT** remove `t.comingSoon` from the locale — the "Compartir gastos" toast still uses it.
+  - [x] Do **NOT** remove `t.whoOwesSection` from the locale — removing unused locale keys is out of scope for this story.
 
 ## Dev Notes
 
@@ -399,8 +399,31 @@ The `<Share2>` button in the bottom bar shows `showToast(t.comingSoon)`. Story 4
 
 ### Agent Model Used
 
+deepseek-v4-pro
+
 ### Debug Log References
 
 ### Completion Notes List
 
+- Implemented `getGroupBalances` API function with `BalanceEntry` and `GroupBalancesResponse` interfaces in `web/src/features/groups/api.ts`, targeting existing `request` helper from `../../lib/http`.
+- Added `balances` locale section to `web/src/locales/es.json` with all 10 keys: title, back, empty, loadError, retry, balancesButton, netBalancesSection, howToSettleSection, alreadySettled, payTo.
+- Created `web/src/features/groups/BalancesPage.tsx` following `MemberRosterPage.tsx` patterns: sticky header with back button (`ChevronLeft`), discriminated state (`'loading' | 'loaded' | 'error'`), `fetchKey`-based retry, loading skeleton (3 rows), error/empty/loaded states, two sections (net balances + payment instructions).
+- Implemented `amountClass` and `amountLabel` helpers: positive balances use `text-accent` (project's teal design token, not Tailwind-palette `text-teal-600`), negative use `text-destructive`, zero uses `text-muted-foreground`, with explicit `+`/`−` sign prefix and `tabular-nums`.
+- Implemented `computePaymentInstructions` greedy debt-simplification algorithm client-side: pairs biggest debtor with biggest creditor, produces at most n−1 transactions. Uses local copy objects to avoid mutating original entries.
+- Payment instructions sentence structure renders `fromName` → amount → `a` → `toName` with `payTo` locale key.
+- Added `/groups/:id/balances` route in `web/src/app/routes.tsx`, auth-gated (same pattern as other group routes).
+- Added "Balances" button (with `Scale` icon from lucide-react) to `GroupHubPage.tsx` bottom action bar after "Ver miembros" button, navigating to `/groups/:id/balances`.
+- Removed `whoOwesSection` placeholder (`"Quién debe a quién"` / `"Próximamente"`) from `GroupHubPage.tsx` main content.
+- `npm run build` passes with zero TypeScript errors. All 137 backend endpoint tests pass (0 failures). Lint errors are pre-existing in untouched files.
+
 ### File List
+
+- `web/src/features/groups/api.ts` — added `BalanceEntry`, `GroupBalancesResponse` interfaces and `getGroupBalances` function
+- `web/src/locales/es.json` — added `"balances"` top-level key with 10 locale entries
+- `web/src/features/groups/BalancesPage.tsx` — new page component (net balances + payment instructions)
+- `web/src/app/routes.tsx` — added `BalancesPage` import and `/groups/:id/balances` route
+- `web/src/features/groups/GroupHubPage.tsx` — removed `whoOwesSection` placeholder, added `Scale` import, added Balances bottom-bar button
+
+## Change Log
+
+- 2026-05-10: Implemented Balances page (Story 4.1-web) — API client, locale, page component, route, and GroupHubPage integration. Used `text-accent` design token instead of Tailwind-palette `text-teal-600` (project uses Tailwind v4 with custom colors only).

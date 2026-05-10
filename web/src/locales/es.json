@@ -202,5 +202,18 @@
     "retry": "Reintentar",
     "loadingMore": "Cargando más…",
     "noDescription": "(sin descripción)"
+  },
+  "balances": {
+    "title": "Quién debe a quién",
+    "back": "Volver al grupo",
+    "empty": "Aún no hay balances. Añade gastos para ver quién debe a quién.",
+    "loadError": "No se pudieron cargar los balances.",
+    "retry": "Reintentar",
+    "balancesButton": "Ver balances",
+    "netBalancesSection": "Saldos",
+    "howToSettleSection": "Cómo saldar",
+    "alreadySettled": "El grupo está al día. No hay pagos pendientes.",
+    "payFrom": "debe",
+    "payTo": "a"
   }
 }
