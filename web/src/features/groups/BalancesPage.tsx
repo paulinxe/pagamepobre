@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Copy } from 'lucide-react'
 import { useAuth } from '../../app/providers'
+import { useToast } from '../../components/ui/Toast'
 import { getGroupBalances, ApiError, type BalanceEntry } from './api'
 import { Button } from '../../components/ui/Button'
 import es from '../../locales/es.json'
@@ -96,9 +97,45 @@ export function BalancesPage() {
     return () => { cancelled = true }
   }, [groupId, accessToken, fetchKey, navigate])
 
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'error'>('idle')
+  const showToast = useToast()
+
   function handleRetry() {
     setPageState('loading')
     setFetchKey((k) => k + 1)
+  }
+
+  function buildSummaryText(): string {
+    const lines: string[] = []
+    lines.push(`💰 ${t.title}`)
+    lines.push('')
+    lines.push(`${t.netBalancesSection}:`)
+    for (const entry of entries) {
+      lines.push(`${entry.displayName}: ${amountLabel(entry.netBalanceCents)}`)
+    }
+    lines.push('')
+    lines.push(`${t.howToSettleSection}:`)
+    if (instructions.length === 0) {
+      lines.push(t.alreadySettled)
+    } else {
+      for (const inst of instructions) {
+        lines.push(
+          `${inst.fromDisplayName} ${t.payFrom} ${formatAmountCents(inst.amountCents)} ${t.payTo} ${inst.toDisplayName}`
+        )
+      }
+    }
+    return lines.join('\n')
+  }
+
+  async function handleShare() {
+    setCopyState('copying')
+    try {
+      await navigator.clipboard.writeText(buildSummaryText())
+      setCopyState('idle')
+      showToast(t.shareCopied)
+    } catch {
+      setCopyState('error')
+    }
   }
 
   return (
@@ -120,7 +157,7 @@ export function BalancesPage() {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 w-full max-w-md px-4 py-4">
+      <main className={`flex-1 w-full max-w-md px-4 py-4 ${pageState === 'loaded' && entries.length > 0 ? 'pb-28' : ''}`}>
         {pageState === 'loading' && (
           <ul className="flex flex-col gap-2">
             {[1, 2, 3].map((i) => (
@@ -149,6 +186,8 @@ export function BalancesPage() {
 
         {pageState === 'loaded' && entries.length > 0 && (
           <>
+            <p className="text-sm text-muted-foreground text-center mb-4">{t.shareHint}</p>
+
             {/* Section 1: Net balances */}
             <section aria-label={t.netBalancesSection} className="mb-6">
               <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
@@ -200,6 +239,34 @@ export function BalancesPage() {
           </>
         )}
       </main>
+
+      {pageState === 'loaded' && entries.length > 0 && (
+        <div className="fixed bottom-0 inset-x-0 flex justify-center bg-white border-t border-border pb-safe">
+          <div className="w-full max-w-md px-4 py-3 flex flex-col gap-2">
+            {copyState === 'error' && (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm text-destructive">{t.shareError}</p>
+                <button
+                  onClick={handleShare}
+                  className="text-sm font-medium text-primary underline-offset-2 hover:underline shrink-0"
+                >
+                  {t.shareRetry}
+                </button>
+              </div>
+            )}
+            <Button
+              size="lg"
+              className="w-full gap-2"
+              onClick={handleShare}
+              disabled={copyState === 'copying'}
+              aria-label={t.shareAriaLabel}
+            >
+              <Copy className="w-4 h-4 shrink-0" />
+              {t.share}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

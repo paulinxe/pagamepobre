@@ -214,6 +214,12 @@
     "howToSettleSection": "Cómo saldar",
     "alreadySettled": "El grupo está al día. No hay pagos pendientes.",
     "payFrom": "debe",
-    "payTo": "a"
+    "payTo": "a",
+    "share": "Copiar resumen",
+    "shareAriaLabel": "Copiar resumen al portapapeles",
+    "shareCopied": "¡Copiado!",
+    "shareError": "No se pudo copiar. Inténtalo de nuevo.",
+    "shareRetry": "Copiar de nuevo",
+    "shareHint": "Pulsa el botón de abajo para copiar los saldos y compartirlos con tus amigos."
   }
 }
