@@ -1,15 +1,19 @@
 package com.pagamepobre.api.group.controller;
 
+import com.pagamepobre.api.group.dto.AddGhostMemberRequest;
+import com.pagamepobre.api.group.dto.AddedGhostMemberResponse;
 import com.pagamepobre.api.group.dto.MemberRosterResponse;
 import com.pagamepobre.api.group.dto.MemberStatusResponse;
 import com.pagamepobre.api.group.dto.PendingMembersResponse;
 import com.pagamepobre.api.group.service.MembershipService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -54,6 +58,18 @@ public class MemberController {
         UUID requesterId = UUID.fromString(auth.getName());
         MemberStatusResponse response = membershipService.approve(groupId, memberId, requesterId);
         return ResponseEntity.ok(response);
+    }
+
+    // TODO(story-6.2): rate limit — write-operation policy
+    @PostMapping
+    public ResponseEntity<AddedGhostMemberResponse> addGhostMember(
+            @PathVariable UUID groupId,
+            @Valid @RequestBody AddGhostMemberRequest request,
+            Authentication auth) {
+        UUID requesterId = UUID.fromString(auth.getName());
+        AddedGhostMemberResponse response = membershipService.addGhostMember(
+            groupId, requesterId, request.displayName());
+        return ResponseEntity.status(201).body(response);
     }
 
     // TODO(story-6.2): rate limit — write-operation policy

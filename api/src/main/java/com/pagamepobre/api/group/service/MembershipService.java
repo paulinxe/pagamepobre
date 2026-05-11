@@ -2,6 +2,7 @@ package com.pagamepobre.api.group.service;
 
 import com.pagamepobre.api.exception.ForbiddenException;
 import com.pagamepobre.api.exception.NotFoundException;
+import com.pagamepobre.api.group.dto.AddedGhostMemberResponse;
 import com.pagamepobre.api.group.dto.MemberRosterResponse;
 import com.pagamepobre.api.group.dto.MemberStatusResponse;
 import com.pagamepobre.api.group.dto.PendingMemberResponse;
@@ -35,7 +36,8 @@ public class MembershipService {
         List<RosterEntry> entries = groupRepository.findApprovedMembers(groupId);
         List<RosterMemberResponse> members = entries.stream()
             .map(e -> new RosterMemberResponse(
-                e.userId().toString(),
+                e.id().toString(),
+                e.userId() != null ? e.userId().toString() : null,
                 e.displayName(),
                 e.joinedAt().toString()
             ))
@@ -85,6 +87,17 @@ public class MembershipService {
 
         // Member exists but is already approved
         return new MemberStatusResponse("approved");
+    }
+
+    public AddedGhostMemberResponse addGhostMember(UUID groupId, UUID requesterId, String displayName) {
+        if (groupRepository.findById(groupId).isEmpty()) {
+            throw new NotFoundException("group_not_found");
+        }
+        if (!groupRepository.isMember(groupId, requesterId)) {
+            throw new ForbiddenException("caller_not_group_member");
+        }
+        UUID memberId = groupRepository.addGhostMember(groupId, displayName.trim());
+        return new AddedGhostMemberResponse(memberId.toString(), displayName.trim());
     }
 
     public void decline(UUID groupId, UUID memberId, UUID requesterId) {

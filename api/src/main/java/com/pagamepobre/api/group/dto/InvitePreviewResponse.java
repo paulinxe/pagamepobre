@@ -1,3 +1,9 @@
 package com.pagamepobre.api.group.dto;
 
-public record InvitePreviewResponse(String groupId, String groupName) {}
+import java.util.List;
+
+public record InvitePreviewResponse(
+    String groupId,
+    String groupName,
+    List<UnlinkedMemberResponse> unlinkedMembers
+) {}

@@ -18,7 +18,7 @@ public class ListGroups {
 
     public List<GroupResponse> execute(UUID userId) {
         return groupRepository.findAllByUserId(userId).stream()
-            .map(g -> new GroupResponse(g.id().toString(), g.name(), g.createdAt().toString()))
+            .map(g -> new GroupResponse(g.id().toString(), g.name(), g.createdAt().toString(), g.endsAt().toString()))
             .toList();
     }
 }

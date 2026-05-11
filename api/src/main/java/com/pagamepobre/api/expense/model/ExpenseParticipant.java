@@ -5,6 +5,6 @@ import java.util.UUID;
 public record ExpenseParticipant(
     UUID id,
     UUID expenseId,
-    UUID userId
+    UUID memberId
 ) {
 }

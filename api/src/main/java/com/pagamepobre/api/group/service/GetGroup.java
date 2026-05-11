@@ -23,7 +23,7 @@ public class GetGroup {
             throw new AccessDeniedException("caller_not_group_member");
         }
         return groupRepository.findById(groupId)
-            .map(g -> new GroupResponse(g.id().toString(), g.name(), g.createdAt().toString()))
+            .map(g -> new GroupResponse(g.id().toString(), g.name(), g.createdAt().toString(), g.endsAt().toString()))
             .orElseThrow(() -> new NotFoundException("group_not_found"));
     }
 }

@@ -6,7 +6,7 @@ import java.util.UUID;
 public record BalanceSnapshot(
     UUID id,
     UUID groupId,
-    UUID userId,
+    UUID memberId,
     int netBalanceCents,
     Instant computedAt
 ) {

@@ -53,6 +53,7 @@ class GroupControllerTest {
             .andExpect(jsonPath("$.id").isString())
             .andExpect(jsonPath("$.name").value("Viaje a Roma"))
             .andExpect(jsonPath("$.createdAt").isString())
+            .andExpect(jsonPath("$.endsAt").isString())
             .andReturn();
 
         String groupId = jsonPathValue(result, "id");
@@ -82,6 +83,9 @@ class GroupControllerTest {
         assertThat(jdbcTemplate.queryForObject(
             "SELECT display_name FROM group_members WHERE group_id = ?",
             String.class, UUID.fromString(groupId))).isEqualTo("Admin");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT ends_at FROM groups WHERE id = ?", Timestamp.class, UUID.fromString(groupId)))
+            .isNotNull();
     }
 
     // --- Validation errors ---

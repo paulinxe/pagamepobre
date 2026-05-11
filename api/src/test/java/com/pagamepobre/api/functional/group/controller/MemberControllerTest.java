@@ -47,9 +47,11 @@ class MemberControllerTest {
             .andExpect(jsonPath("$.members").isArray())
             .andExpect(jsonPath("$.members.length()").value(2))
             .andExpect(jsonPath("$.members[0].id").isString())
+            .andExpect(jsonPath("$.members[0].userId").isString())
             .andExpect(jsonPath("$.members[0].displayName").isString())
             .andExpect(jsonPath("$.members[0].joinedAt").isString())
             .andExpect(jsonPath("$.members[1].id").isString())
+            .andExpect(jsonPath("$.members[1].userId").isString())
             .andExpect(jsonPath("$.members[1].displayName").isString())
             .andExpect(jsonPath("$.members[1].joinedAt").isString());
     }

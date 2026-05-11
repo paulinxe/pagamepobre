@@ -9,7 +9,9 @@ import com.pagamepobre.api.auth.exception.RegisterUserIdNotAllowedException;
 import com.pagamepobre.api.exception.AlreadyMemberException;
 import com.pagamepobre.api.exception.DisplayNameTakenException;
 import com.pagamepobre.api.exception.ForbiddenException;
+import com.pagamepobre.api.exception.GhostMemberAlreadyClaimedException;
 import com.pagamepobre.api.exception.NotFoundException;
+import com.pagamepobre.api.exception.PendingJoinExistsException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -92,6 +94,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.badRequest()
             .body(new ApiErrorResponse(ApiErrorCode.VALIDATION_ERROR.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(GhostMemberAlreadyClaimedException.class)
+    public ResponseEntity<ApiErrorResponse> handleGhostMemberAlreadyClaimed(GhostMemberAlreadyClaimedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse(ApiErrorCode.GHOST_MEMBER_ALREADY_CLAIMED.name(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(PendingJoinExistsException.class)
+    public ResponseEntity<ApiErrorResponse> handlePendingJoinExists(PendingJoinExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ApiErrorResponse(ApiErrorCode.PENDING_JOIN_EXISTS.name(), ex.getMessage()));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)

@@ -65,13 +65,13 @@ public class ExpenseRepository {
 
     public void addParticipant(ExpenseParticipant participant) {
         jdbc.update("""
-                INSERT INTO expense_participants (id, expense_id, user_id)
-                VALUES (:id, :expenseId, :userId)
+                INSERT INTO expense_participants (id, expense_id, member_id)
+                VALUES (:id, :expenseId, :memberId)
                 """,
             new MapSqlParameterSource()
                 .addValue("id", participant.id())
                 .addValue("expenseId", participant.expenseId())
-                .addValue("userId", participant.userId()));
+                .addValue("memberId", participant.memberId()));
     }
 
     public Optional<Expense> findById(UUID expenseId) {
@@ -98,14 +98,14 @@ public class ExpenseRepository {
     public List<ExpenseParticipant> findParticipantsByExpenseId(UUID expenseId) {
         return jdbc.query(
             """
-                SELECT id, expense_id, user_id
+                SELECT id, expense_id, member_id
                 FROM expense_participants WHERE expense_id = :expenseId
                 """,
             new MapSqlParameterSource("expenseId", expenseId),
             (rs, rowNum) -> new ExpenseParticipant(
                 rs.getObject("id", UUID.class),
                 rs.getObject("expense_id", UUID.class),
-                rs.getObject("user_id", UUID.class)
+                rs.getObject("member_id", UUID.class)
             ));
     }
 
@@ -113,7 +113,7 @@ public class ExpenseRepository {
         List<ExpenseWithParticipants> rows = jdbc.query(
             """
                 SELECT e.id as expense_id, e.payer_id, e.amount_cents,
-                       ep.user_id as participant_user_id
+                       ep.member_id as participant_member_id
                 FROM expenses e
                 LEFT JOIN expense_participants ep ON e.id = ep.expense_id
                 WHERE e.group_id = :groupId
@@ -124,7 +124,7 @@ public class ExpenseRepository {
                 rs.getObject("expense_id", UUID.class),
                 rs.getObject("payer_id", UUID.class),
                 rs.getInt("amount_cents"),
-                rs.getObject("participant_user_id", UUID.class)
+                rs.getObject("participant_member_id", UUID.class)
             ));
 
         Map<UUID, List<ExpenseWithParticipants>> byExpense = new java.util.LinkedHashMap<>();
@@ -137,7 +137,7 @@ public class ExpenseRepository {
             if (expenseRows.isEmpty()) continue;
             ExpenseWithParticipants first = expenseRows.get(0);
             List<UUID> participantIds = expenseRows.stream()
-                .map(ExpenseWithParticipants::participantUserId)
+                .map(ExpenseWithParticipants::participantMemberId)
                 .filter(uid -> uid != null)
                 .sorted()
                 .toList();
@@ -148,20 +148,20 @@ public class ExpenseRepository {
         return expenses;
     }
 
-    public boolean areAllApprovedMembers(UUID groupId, List<UUID> userIds) {
-        if (userIds.isEmpty()) {
+    public boolean areAllApprovedMembers(UUID groupId, List<UUID> memberIds) {
+        if (memberIds.isEmpty()) {
             return true;
         }
         Integer count = jdbc.queryForObject(
             """
-                SELECT COUNT(*) FROM group_members
-                WHERE group_id = :groupId AND user_id IN (:userIds) AND status = 'approved'
+                SELECT COUNT(DISTINCT id) FROM group_members
+                WHERE group_id = :groupId AND id IN (:memberIds) AND status = 'approved'
                 """,
             new MapSqlParameterSource()
                 .addValue("groupId", groupId)
-                .addValue("userIds", userIds),
+                .addValue("memberIds", memberIds),
             Integer.class);
-        return count != null && count == userIds.size();
+        return count != null && count == memberIds.size();
     }
 
     public void deleteBalanceSnapshotsForGroup(UUID groupId) {
@@ -170,15 +170,17 @@ public class ExpenseRepository {
             new MapSqlParameterSource("groupId", groupId));
     }
 
-    public void insertBalanceSnapshot(UUID groupId, UUID userId, int netBalanceCents, Instant computedAt) {
+    public void insertBalanceSnapshot(UUID groupId, UUID memberId, int netBalanceCents, Instant computedAt) {
         jdbc.update("""
-                INSERT INTO balance_snapshots (id, group_id, user_id, net_balance_cents, computed_at)
-                VALUES (:id, :groupId, :userId, :netBalanceCents, :computedAt)
+                INSERT INTO balance_snapshots (id, group_id, member_id, net_balance_cents, computed_at)
+                VALUES (:id, :groupId, :memberId, :netBalanceCents, :computedAt)
+                ON CONFLICT (group_id, member_id) DO UPDATE
+                SET net_balance_cents = :netBalanceCents, computed_at = :computedAt
                 """,
             new MapSqlParameterSource()
                 .addValue("id", UUID.randomUUID())
                 .addValue("groupId", groupId)
-                .addValue("userId", userId)
+                .addValue("memberId", memberId)
                 .addValue("netBalanceCents", netBalanceCents)
                 .addValue("computedAt", Timestamp.from(computedAt)));
     }
@@ -186,15 +188,15 @@ public class ExpenseRepository {
     public List<BalanceSnapshotEntry> findBalanceSnapshotsWithDisplayNames(UUID groupId) {
         return jdbc.query(
             """
-                SELECT bs.user_id, gm.display_name, bs.net_balance_cents
+                SELECT bs.member_id, gm.display_name, bs.net_balance_cents
                 FROM balance_snapshots bs
-                JOIN group_members gm ON gm.user_id = bs.user_id AND gm.group_id = bs.group_id
+                JOIN group_members gm ON gm.id = bs.member_id
                 WHERE bs.group_id = :groupId
                 ORDER BY bs.net_balance_cents DESC
                 """,
             new MapSqlParameterSource("groupId", groupId),
             (rs, rowNum) -> new BalanceSnapshotEntry(
-                rs.getObject("user_id", UUID.class),
+                rs.getObject("member_id", UUID.class),
                 rs.getString("display_name"),
                 rs.getInt("net_balance_cents")
             ));
@@ -207,7 +209,7 @@ public class ExpenseRepository {
                     SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
                            gm.display_name AS payer_display_name, e.updated_at
                     FROM expenses e
-                    LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
+                    LEFT JOIN group_members gm ON gm.id = e.payer_id
                     WHERE e.group_id = :groupId
                       AND e.created_at < :cursorAt
                     ORDER BY e.created_at DESC
@@ -233,7 +235,7 @@ public class ExpenseRepository {
                 SELECT e.id, e.group_id, e.payer_id, e.amount_cents, e.description, e.created_at,
                        gm.display_name AS payer_display_name, e.updated_at
                 FROM expenses e
-                LEFT JOIN group_members gm ON gm.user_id = e.payer_id AND gm.group_id = e.group_id
+                LEFT JOIN group_members gm ON gm.id = e.payer_id
                 WHERE e.group_id = :groupId
                 ORDER BY e.created_at DESC
                 LIMIT :limit
@@ -258,17 +260,17 @@ public class ExpenseRepository {
             return Map.of();
         }
         List<Object[]> rows = jdbc.query(
-            "SELECT expense_id, user_id FROM expense_participants WHERE expense_id IN (:expenseIds)",
+            "SELECT expense_id, member_id FROM expense_participants WHERE expense_id IN (:expenseIds)",
             new MapSqlParameterSource("expenseIds", expenseIds),
             (rs, rowNum) -> new Object[]{
                 rs.getObject("expense_id", UUID.class),
-                rs.getObject("user_id", UUID.class)
+                rs.getObject("member_id", UUID.class)
             });
         Map<UUID, List<UUID>> result = new LinkedHashMap<>();
         for (Object[] row : rows) {
             UUID expenseId = (UUID) row[0];
-            UUID userId = (UUID) row[1];
-            result.computeIfAbsent(expenseId, k -> new ArrayList<>()).add(userId);
+            UUID memberId = (UUID) row[1];
+            result.computeIfAbsent(expenseId, k -> new ArrayList<>()).add(memberId);
         }
         return result;
     }
@@ -285,7 +287,7 @@ public class ExpenseRepository {
         UUID expenseId,
         UUID payerId,
         int amountCents,
-        UUID participantUserId
+        UUID participantMemberId
     ) {
     }
 
@@ -293,7 +295,7 @@ public class ExpenseRepository {
                                   int amountCents, String description, Instant createdAt, @Nullable Instant updatedAt) {
     }
 
-    public record BalanceSnapshotEntry(UUID userId, String displayName, int netBalanceCents) {
+    public record BalanceSnapshotEntry(UUID memberId, String displayName, int netBalanceCents) {
     }
 
     public void updateExpenseFields(UUID expenseId, UUID payerId, int amountCents, String description, Instant updatedAt) {

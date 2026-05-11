@@ -58,7 +58,9 @@ class InviteControllerTest {
                 .header("Authorization", "Bearer " + tokenB))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.groupId").value(groupId))
-            .andExpect(jsonPath("$.groupName").value("Mi Grupo"));
+            .andExpect(jsonPath("$.groupName").value("Mi Grupo"))
+            .andExpect(jsonPath("$.unlinkedMembers").isArray())
+            .andExpect(jsonPath("$.unlinkedMembers.length()").value(0));
     }
 
     @Test

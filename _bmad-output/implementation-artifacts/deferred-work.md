@@ -17,6 +17,17 @@ Feature idea: any approved group member can directly add a guest member by displ
 - `MemberRosterPage` add-member button + bottom sheet form
 - A "claim" or "merge" mechanism for when a ghost joins via invite
 
+## Deferred: 4-3 — any member can mark the group settled
+
+Feature idea: any approved member can trigger a "settled" state on the group after real-world payments are done, presenting closure as a positive milestone and reducing edit prominence.
+
+**Why deferred:** The irreversible nature of the action creates a UX trap — a member who forgets to log an expense before marking settled has no way back. The product journey is already complete through 4-1 (who-owes-whom) and 4-2 (clipboard share to chat): users share the structured summary to WhatsApp, settle outside the app, and the group expires automatically via Epic 5. The settled state adds ceremony without clear incremental value given that constraint.
+
+**What would be needed if revisited:**
+- Rethink as a soft label (visual only, no lockout) — but then the value proposition is weaker
+- Or model as a "record a payment" transaction (Splitwise style) that brings balances to zero without locking the group
+- A rollback mechanism would also address the trap, but undermines the "positive milestone" framing
+
 ## Deferred general
 - Use a static syntax analyzer
 - For observability, check Micrometer and Observation API

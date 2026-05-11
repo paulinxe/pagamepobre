@@ -44,13 +44,13 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\",\"" + users.userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").isString())
             .andExpect(jsonPath("$.groupId").value(users.groupId.toString()))
             .andExpect(jsonPath("$.amountCents").value(10000))
             .andExpect(jsonPath("$.description").value("Cena viernes"))
-            .andExpect(jsonPath("$.payerId").value(users.userIdA.toString()))
+            .andExpect(jsonPath("$.payerId").value(users.memberIdA.toString()))
             .andExpect(jsonPath("$.participantIds").isArray())
             .andExpect(jsonPath("$.participantIds.length()").value(3))
             .andExpect(jsonPath("$.idempotencyKey").value(idempotencyKey))
@@ -62,7 +62,7 @@ class ExpenseControllerTest {
         // Verify expense row
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM expenses WHERE id = ?", Integer.class, UUID.fromString(expenseId))).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT amount_cents FROM expenses WHERE id = ?", Integer.class, UUID.fromString(expenseId))).isEqualTo(10000);
-        assertThat(jdbcTemplate.queryForObject("SELECT payer_id FROM expenses WHERE id = ?", UUID.class, UUID.fromString(expenseId))).isEqualTo(users.userIdA);
+        assertThat(jdbcTemplate.queryForObject("SELECT payer_id FROM expenses WHERE id = ?", UUID.class, UUID.fromString(expenseId))).isEqualTo(users.memberIdA);
 
         // Verify participant rows
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM expense_participants WHERE expense_id = ?", Integer.class, UUID.fromString(expenseId))).isEqualTo(3);
@@ -86,14 +86,14 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdB + "\",\"amountCents\":5000,\"description\":\"Taxi\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdB + "\",\"amountCents\":5000,\"description\":\"Taxi\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.payerId").value(users.userIdB.toString()))
+            .andExpect(jsonPath("$.payerId").value(users.memberIdB.toString()))
             .andReturn();
 
         String expenseId = jsonPathValue(result, "id");
         UUID payerId = jdbcTemplate.queryForObject("SELECT payer_id FROM expenses WHERE id = ?", UUID.class, UUID.fromString(expenseId));
-        assertThat(payerId).isEqualTo(users.userIdB);
+        assertThat(payerId).isEqualTo(users.memberIdB);
     }
 
     @Test
@@ -105,7 +105,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":3000,\"description\":\"Cafe\",\"participantIds\":[\"" + users.userIdB + "\",\"" + users.userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":3000,\"description\":\"Cafe\",\"participantIds\":[\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.participantIds.length()").value(3));
     }
@@ -120,7 +120,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":0,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":0,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -133,7 +133,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":-100,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":-100,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -146,7 +146,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":1000,\"description\":\"\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -159,7 +159,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -172,7 +172,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + UUID.randomUUID() + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + UUID.randomUUID() + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -185,7 +185,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + UUID.randomUUID() + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + UUID.randomUUID() + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -210,7 +210,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + tokenD)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
@@ -240,7 +240,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\",\"" + users.userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
             .andExpect(status().isCreated())
             .andReturn();
 
@@ -250,7 +250,7 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\",\"" + users.userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(expenseId1))
             .andExpect(jsonPath("$.createdAt").isString())
@@ -267,7 +267,7 @@ class ExpenseControllerTest {
         mockMvc.perform(post("/api/v1/groups/" + users.groupId + "/expenses")
                 .header("Authorization", "Bearer " + users.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.userIdA + "\",\"" + users.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + users.memberIdA + "\",\"" + users.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -309,6 +309,11 @@ class ExpenseControllerTest {
             .andReturn();
         UUID groupId = UUID.fromString(jsonPathValue(createResult, "id"));
 
+        // Fetch creator's memberId
+        UUID memberIdA = jdbcTemplate.queryForObject(
+            "SELECT id FROM group_members WHERE group_id = ? AND user_id = ?",
+            UUID.class, groupId, userIdA);
+
         // User B (approved member)
         MvcResult registerResultB = mockMvc.perform(post("/api/v1/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -317,9 +322,10 @@ class ExpenseControllerTest {
             .andReturn();
         String tokenB = jsonPathValue(registerResultB, "accessToken");
         UUID userIdB = UUID.fromString(jsonPathValue(registerResultB, "userId"));
+        UUID memberIdB = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
+            memberIdB, groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
 
         // User C (approved member)
         MvcResult registerResultC = mockMvc.perform(post("/api/v1/register")
@@ -329,11 +335,12 @@ class ExpenseControllerTest {
             .andReturn();
         String tokenC = jsonPathValue(registerResultC, "accessToken");
         UUID userIdC = UUID.fromString(jsonPathValue(registerResultC, "userId"));
+        UUID memberIdC = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
+            memberIdC, groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
 
-        return new TestUsers(groupId, tokenA, tokenB, tokenC, userIdA, userIdB, userIdC);
+        return new TestUsers(groupId, tokenA, tokenB, tokenC, userIdA, userIdB, userIdC, memberIdA, memberIdB, memberIdC);
     }
 
     private record TestUsers(
@@ -343,6 +350,9 @@ class ExpenseControllerTest {
         String tokenC,
         UUID userIdA,
         UUID userIdB,
-        UUID userIdC
+        UUID userIdC,
+        UUID memberIdA,
+        UUID memberIdB,
+        UUID memberIdC
     ) {}
 }

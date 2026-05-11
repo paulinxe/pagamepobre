@@ -16,6 +16,9 @@ app:
     strength: 10                    # BCrypt cost factor. Tune so encode() ≈ 100–250 ms on prod CPU.
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  group:
+    max-lifetime: P30D           # ISO-8601 duration; group lifetime per product decision
+    purge-cron: "0 0 * * * *"    # Hourly purge; maximum technical buffer ≤ 1 hour (NFR-D1)
   cookie:
     secure: ${COOKIE_SECURE:true}   # Set to false in dev profile; true in prod
     # SameSite policy: always Strict (hardcoded in RegistrationController).

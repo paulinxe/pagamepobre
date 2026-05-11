@@ -38,7 +38,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void creator_can_delete_own_expense_returns_204() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId)
                 .header("Authorization", "Bearer " + users.tokenA))
@@ -52,7 +52,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void non_creator_approved_member_can_delete_expense_returns_204() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId)
                 .header("Authorization", "Bearer " + users.tokenB))
@@ -64,7 +64,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void non_member_cannot_delete_returns_403() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
         String tokenOutsider = registerAndGetToken();
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId)
@@ -88,7 +88,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void expense_from_different_group_returns_404() throws Exception {
         TestUsers groupA = createTwoMemberScenario();
-        String expenseIdInGroupA = createExpense(groupA.groupId, groupA.tokenA, groupA.userIdA, groupA.userIdA, groupA.userIdB);
+        String expenseIdInGroupA = createExpense(groupA.groupId, groupA.tokenA, groupA.memberIdA, groupA.memberIdA, groupA.memberIdB);
 
         TestUsers groupB = createTwoMemberScenario();
 
@@ -102,7 +102,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void delete_without_bearer_returns_401() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId))
             .andExpect(status().isUnauthorized());
@@ -111,7 +111,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void deleted_expense_not_in_list() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId)
                 .header("Authorization", "Bearer " + users.tokenA))
@@ -127,7 +127,7 @@ class ExpenseDeleteControllerTest {
     @Test
     void balance_snapshots_empty_after_last_expense_deleted() throws Exception {
         TestUsers users = createTwoMemberScenario();
-        String expenseId = createExpense(users.groupId, users.tokenA, users.userIdA, users.userIdA, users.userIdB);
+        String expenseId = createExpense(users.groupId, users.tokenA, users.memberIdA, users.memberIdA, users.memberIdB);
 
         mockMvc.perform(delete("/api/v1/groups/" + users.groupId + "/expenses/" + expenseId)
                 .header("Authorization", "Bearer " + users.tokenA))
@@ -170,6 +170,10 @@ class ExpenseDeleteControllerTest {
             .andReturn();
         UUID groupId = UUID.fromString(jsonPathValue(createResult, "id"));
 
+        UUID memberIdA = jdbcTemplate.queryForObject(
+            "SELECT id FROM group_members WHERE group_id = ? AND user_id = ?",
+            UUID.class, groupId, userIdA);
+
         MvcResult registerResultB = mockMvc.perform(post("/api/v1/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_PASSWORD_JSON))
@@ -177,11 +181,12 @@ class ExpenseDeleteControllerTest {
             .andReturn();
         String tokenB = jsonPathValue(registerResultB, "accessToken");
         UUID userIdB = UUID.fromString(jsonPathValue(registerResultB, "userId"));
+        UUID memberIdB = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
+            memberIdB, groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
 
-        return new TestUsers(groupId, tokenA, tokenB, userIdA, userIdB);
+        return new TestUsers(groupId, tokenA, tokenB, userIdA, userIdB, memberIdA, memberIdB);
     }
 
     private String createExpense(UUID groupId, String token, UUID payerId, UUID... participantIds) throws Exception {
@@ -206,6 +211,8 @@ class ExpenseDeleteControllerTest {
         String tokenA,
         String tokenB,
         UUID userIdA,
-        UUID userIdB
+        UUID userIdB,
+        UUID memberIdA,
+        UUID memberIdB
     ) {}
 }

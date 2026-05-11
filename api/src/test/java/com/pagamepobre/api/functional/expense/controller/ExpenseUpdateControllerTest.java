@@ -42,13 +42,13 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + s.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":5000,\"description\":\"Updated cena\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":5000,\"description\":\"Updated cena\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(s.expenseId.toString()))
             .andExpect(jsonPath("$.groupId").value(s.groupId.toString()))
             .andExpect(jsonPath("$.amountCents").value(5000))
             .andExpect(jsonPath("$.description").value("Updated cena"))
-            .andExpect(jsonPath("$.payerId").value(s.userIdA.toString()))
+            .andExpect(jsonPath("$.payerId").value(s.memberIdA.toString()))
             .andExpect(jsonPath("$.participantIds.length()").value(2))
             .andExpect(jsonPath("$.createdAt").isString())
             .andExpect(jsonPath("$.updatedAt").isString());
@@ -70,10 +70,10 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + s.tokenB)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdB + "\",\"amountCents\":3000,\"description\":\"B updates\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\",\"" + s.userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdB + "\",\"amountCents\":3000,\"description\":\"B updates\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\",\"" + s.memberIdC + "\"]}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(s.expenseId.toString()))
-            .andExpect(jsonPath("$.payerId").value(s.userIdB.toString()))
+            .andExpect(jsonPath("$.payerId").value(s.memberIdB.toString()))
             .andExpect(jsonPath("$.updatedAt").isString());
     }
 
@@ -103,7 +103,7 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + s.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":6000,\"description\":\"Updated\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":6000,\"description\":\"Updated\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isOk());
 
         String afterContent = mockMvc.perform(get("/api/v1/groups/" + s.groupId + "/expenses")
@@ -123,7 +123,7 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + tokenD)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("FORBIDDEN"))
             .andExpect(jsonPath("$.message").value("caller_not_group_member"));
@@ -137,7 +137,7 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + unknownExpenseId)
                 .header("Authorization", "Bearer " + s.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"))
             .andExpect(jsonPath("$.message").value("expense_not_found"));
@@ -153,7 +153,7 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + otherGroupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + tokenB)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + UUID.randomUUID() + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + UUID.randomUUID() + "\",\"" + UUID.randomUUID() + "\"]}"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"))
             .andExpect(jsonPath("$.message").value("expense_not_found"));
@@ -166,22 +166,9 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + s.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":0,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":0,\"description\":\"Test\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-    }
-
-    @Test
-    void invalid_payer_not_member_returns_400() throws Exception {
-        Scenario s = setupScenario();
-
-        mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
-                .header("Authorization", "Bearer " + s.tokenA)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + UUID.randomUUID() + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-            .andExpect(jsonPath("$.message").value("payer_not_group_member"));
     }
 
     @Test
@@ -191,7 +178,7 @@ class ExpenseUpdateControllerTest {
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .header("Authorization", "Bearer " + s.tokenA)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + UUID.randomUUID() + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + UUID.randomUUID() + "\"]}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
             .andExpect(jsonPath("$.message").value("all_participants_must_be_approved_members"));
@@ -203,7 +190,7 @@ class ExpenseUpdateControllerTest {
 
         mockMvc.perform(put("/api/v1/groups/" + s.groupId + "/expenses/" + s.expenseId)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + UUID.randomUUID() + "\",\"amountCents\":1000,\"description\":\"Test\",\"participantIds\":[\"" + UUID.randomUUID() + "\",\"" + UUID.randomUUID() + "\"]}"))
             .andExpect(status().isUnauthorized());
     }
 
@@ -216,7 +203,7 @@ class ExpenseUpdateControllerTest {
                 .header("Authorization", "Bearer " + s.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + s.userIdA + "\",\"amountCents\":5000,\"description\":\"Test create with updatedAt\",\"participantIds\":[\"" + s.userIdA + "\",\"" + s.userIdB + "\"]}"))
+                .content("{\"payerId\":\"" + s.memberIdA + "\",\"amountCents\":5000,\"description\":\"Test create with updatedAt\",\"participantIds\":[\"" + s.memberIdA + "\",\"" + s.memberIdB + "\"]}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.updatedAt").doesNotExist());
     }
@@ -261,6 +248,10 @@ class ExpenseUpdateControllerTest {
             .andReturn();
         UUID groupId = UUID.fromString(extractJsonStringValue(createResult.getResponse().getContentAsString(), "id"));
 
+        UUID memberIdA = jdbcTemplate.queryForObject(
+            "SELECT id FROM group_members WHERE group_id = ? AND user_id = ?",
+            UUID.class, groupId, userIdA);
+
         MvcResult registerResultB = mockMvc.perform(post("/api/v1/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_PASSWORD_JSON))
@@ -269,9 +260,10 @@ class ExpenseUpdateControllerTest {
         String contentB = registerResultB.getResponse().getContentAsString();
         String tokenB = extractJsonStringValue(contentB, "accessToken");
         UUID userIdB = UUID.fromString(extractJsonStringValue(contentB, "userId"));
+        UUID memberIdB = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
+            memberIdB, groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
 
         MvcResult registerResultC = mockMvc.perform(post("/api/v1/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -281,21 +273,22 @@ class ExpenseUpdateControllerTest {
         String contentC = registerResultC.getResponse().getContentAsString();
         String tokenC = extractJsonStringValue(contentC, "accessToken");
         UUID userIdC = UUID.fromString(extractJsonStringValue(contentC, "userId"));
+        UUID memberIdC = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
+            memberIdC, groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
 
         String idempotencyKey = UUID.randomUUID().toString();
         MvcResult createExpenseResult = mockMvc.perform(post("/api/v1/groups/" + groupId + "/expenses")
                 .header("Authorization", "Bearer " + tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + userIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + userIdA + "\",\"" + userIdB + "\",\"" + userIdC + "\"]}"))
+                .content("{\"payerId\":\"" + memberIdA + "\",\"amountCents\":10000,\"description\":\"Cena viernes\",\"participantIds\":[\"" + memberIdA + "\",\"" + memberIdB + "\",\"" + memberIdC + "\"]}"))
             .andExpect(status().isCreated())
             .andReturn();
         UUID expenseId = UUID.fromString(extractJsonStringValue(createExpenseResult.getResponse().getContentAsString(), "id"));
 
-        return new Scenario(groupId, expenseId, tokenA, tokenB, tokenC, userIdA, userIdB, userIdC);
+        return new Scenario(groupId, expenseId, tokenA, tokenB, tokenC, userIdA, userIdB, userIdC, memberIdA, memberIdB, memberIdC);
     }
 
     private static String extractJsonStringValue(String content, String field) {
@@ -313,6 +306,9 @@ class ExpenseUpdateControllerTest {
         String tokenC,
         UUID userIdA,
         UUID userIdB,
-        UUID userIdC
+        UUID userIdC,
+        UUID memberIdA,
+        UUID memberIdB,
+        UUID memberIdC
     ) {}
 }

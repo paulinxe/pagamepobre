@@ -51,9 +51,9 @@ class ExpenseListControllerTest {
     @Test
     void fewer_than_page_size_returns_all_no_cursor() throws Exception {
         TestSetup setup = createThreeMemberScenario();
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 2000, "Dinner", List.of(setup.userIdA, setup.userIdB));
-        createExpense(setup.tokenA, setup.groupId, setup.userIdB, 500, "Coffee", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 1000, "Lunch", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 2000, "Dinner", List.of(setup.memberIdA, setup.memberIdB));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdB, 500, "Coffee", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
 
         MvcResult result = mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
                 .header("Authorization", "Bearer " + setup.tokenA))
@@ -73,7 +73,7 @@ class ExpenseListControllerTest {
         TestSetup setup = createThreeMemberScenario();
         // Create exactly 20 expenses
         for (int i = 0; i < 20; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, (i + 1) * 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, (i + 1) * 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB));
         }
 
         mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
@@ -88,7 +88,7 @@ class ExpenseListControllerTest {
         TestSetup setup = createThreeMemberScenario();
         // Create 21 expenses
         for (int i = 0; i < 21; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, (i + 1) * 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, (i + 1) * 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB));
         }
 
         mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
@@ -103,7 +103,7 @@ class ExpenseListControllerTest {
         TestSetup setup = createThreeMemberScenario();
         // Create 5 expenses
         for (int i = 0; i < 5; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, (i + 1) * 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, (i + 1) * 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
         }
 
         // pageSize=3 → first page
@@ -132,7 +132,7 @@ class ExpenseListControllerTest {
         TestSetup setup = createThreeMemberScenario();
         // Create 7 expenses
         for (int i = 0; i < 7; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, (i + 1) * 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, (i + 1) * 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
         }
 
         java.util.Set<String> seenIds = new java.util.HashSet<>();
@@ -175,7 +175,7 @@ class ExpenseListControllerTest {
         TestSetup setup = createThreeMemberScenario();
         // Create 55 expenses
         for (int i = 0; i < 55; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, (i + 1) * 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, (i + 1) * 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB));
         }
 
         mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
@@ -206,7 +206,7 @@ class ExpenseListControllerTest {
     @Test
     void payer_display_name_matches_group_members_display_name() throws Exception {
         TestSetup setup = createThreeMemberScenario();
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 1000, "Lunch", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
 
         MvcResult result = mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
                 .header("Authorization", "Bearer " + setup.tokenA))
@@ -221,7 +221,7 @@ class ExpenseListControllerTest {
     @Test
     void participant_ids_match_expense_participants() throws Exception {
         TestSetup setup = createThreeMemberScenario();
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 1000, "Lunch", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
 
         MvcResult result = mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
                 .header("Authorization", "Bearer " + setup.tokenA))
@@ -231,7 +231,7 @@ class ExpenseListControllerTest {
         String content = result.getResponse().getContentAsString();
         List<String> participantIds = JsonPath.read(content, "$.items[0].participantIds");
         assertThat(participantIds).containsExactlyInAnyOrder(
-            setup.userIdA.toString(), setup.userIdB.toString(), setup.userIdC.toString());
+            setup.memberIdA.toString(), setup.memberIdB.toString(), setup.memberIdC.toString());
     }
 
     @Test
@@ -247,9 +247,9 @@ class ExpenseListControllerTest {
     @Test
     void total_amount_cents_is_sum_of_all_expenses() throws Exception {
         TestSetup setup = createThreeMemberScenario();
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 2000, "Dinner", List.of(setup.userIdA, setup.userIdB));
-        createExpense(setup.tokenA, setup.groupId, setup.userIdB, 500, "Coffee", List.of(setup.userIdA, setup.userIdB, setup.userIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 1000, "Lunch", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 2000, "Dinner", List.of(setup.memberIdA, setup.memberIdB));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdB, 500, "Coffee", List.of(setup.memberIdA, setup.memberIdB, setup.memberIdC));
 
         mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
                 .header("Authorization", "Bearer " + setup.tokenA))
@@ -261,7 +261,7 @@ class ExpenseListControllerTest {
     void total_amount_cents_covers_all_expenses_across_pages() throws Exception {
         TestSetup setup = createThreeMemberScenario();
         for (int i = 0; i < 25; i++) {
-            createExpense(setup.tokenA, setup.groupId, setup.userIdA, 100, "Expense " + i, List.of(setup.userIdA, setup.userIdB));
+            createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 100, "Expense " + i, List.of(setup.memberIdA, setup.memberIdB));
         }
 
         mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/expenses")
@@ -326,21 +326,27 @@ class ExpenseListControllerTest {
         UUID groupId = UUID.fromString(JsonPath.read(createResult.getResponse().getContentAsString(), "$.id"));
         String displayNameA = "UserA";
 
+        UUID memberIdA = jdbcTemplate.queryForObject(
+            "SELECT id FROM group_members WHERE group_id = ? AND user_id = ?",
+            UUID.class, groupId, userIdA);
+
         // User B (approved member)
         String[] tokenBHolder = new String[1];
         UUID userIdB = registerUserAndGetId(tokenBHolder);
+        UUID memberIdB = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
+            memberIdB, groupId, userIdB, "approved", "UserB", Timestamp.from(Instant.now()));
 
         // User C (approved member)
         String[] tokenCHolder = new String[1];
         UUID userIdC = registerUserAndGetId(tokenCHolder);
+        UUID memberIdC = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
+            memberIdC, groupId, userIdC, "approved", "UserC", Timestamp.from(Instant.now()));
 
-        return new TestSetup(groupId, tokenA, tokenBHolder[0], tokenCHolder[0], userIdA, userIdB, userIdC, displayNameA);
+        return new TestSetup(groupId, tokenA, tokenBHolder[0], tokenCHolder[0], userIdA, userIdB, userIdC, memberIdA, memberIdB, memberIdC, displayNameA);
     }
 
     private record TestSetup(
@@ -351,6 +357,9 @@ class ExpenseListControllerTest {
         UUID userIdA,
         UUID userIdB,
         UUID userIdC,
+        UUID memberIdA,
+        UUID memberIdB,
+        UUID memberIdC,
         String displayNameA
     ) {}
 }

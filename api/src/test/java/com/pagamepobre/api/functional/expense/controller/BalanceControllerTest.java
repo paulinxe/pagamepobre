@@ -51,7 +51,7 @@ class BalanceControllerTest {
     void returns_balances_sorted_by_net_desc() throws Exception {
         TestSetup setup = createTwoMemberScenario();
 
-        createExpense(setup.tokenA, setup.groupId, setup.userIdA, 1000, "Lunch", List.of(setup.userIdA, setup.userIdB));
+        createExpense(setup.tokenA, setup.groupId, setup.memberIdA, 1000, "Lunch", List.of(setup.memberIdA, setup.memberIdB));
 
         MvcResult result = mockMvc.perform(get("/api/v1/groups/" + setup.groupId + "/balances")
                 .header("Authorization", "Bearer " + setup.tokenA))
@@ -67,8 +67,8 @@ class BalanceControllerTest {
         assertThat((String) JsonPath.read(content, "$.entries[0].displayName")).isEqualTo(setup.displayNameA);
         assertThat((String) JsonPath.read(content, "$.entries[1].displayName")).isEqualTo(setup.displayNameB);
 
-        assertThat((String) JsonPath.read(content, "$.entries[0].userId")).isEqualTo(setup.userIdA.toString());
-        assertThat((String) JsonPath.read(content, "$.entries[1].userId")).isEqualTo(setup.userIdB.toString());
+        assertThat((String) JsonPath.read(content, "$.entries[0].memberId")).isEqualTo(setup.memberIdA.toString());
+        assertThat((String) JsonPath.read(content, "$.entries[1].memberId")).isEqualTo(setup.memberIdB.toString());
     }
 
     @Test
@@ -136,14 +136,19 @@ class BalanceControllerTest {
         UUID groupId = UUID.fromString(JsonPath.read(createResult.getResponse().getContentAsString(), "$.id"));
         String displayNameA = "UserA";
 
+        UUID memberIdA = jdbcTemplate.queryForObject(
+            "SELECT id FROM group_members WHERE group_id = ? AND user_id = ?",
+            UUID.class, groupId, userIdA);
+
         String[] tokenBHolder = new String[1];
         UUID userIdB = registerUserAndGetId(tokenBHolder);
         String displayNameB = "UserB";
+        UUID memberIdB = UUID.randomUUID();
         jdbcTemplate.update(
             "INSERT INTO group_members (id, group_id, user_id, status, display_name, joined_at) VALUES (?, ?, ?, ?, ?, ?)",
-            UUID.randomUUID(), groupId, userIdB, "approved", displayNameB, Timestamp.from(Instant.now()));
+            memberIdB, groupId, userIdB, "approved", displayNameB, Timestamp.from(Instant.now()));
 
-        return new TestSetup(groupId, tokenA, tokenBHolder[0], userIdA, userIdB, displayNameA, displayNameB);
+        return new TestSetup(groupId, tokenA, tokenBHolder[0], userIdA, userIdB, memberIdA, memberIdB, displayNameA, displayNameB);
     }
 
     private record TestSetup(
@@ -152,6 +157,8 @@ class BalanceControllerTest {
         String tokenB,
         UUID userIdA,
         UUID userIdB,
+        UUID memberIdA,
+        UUID memberIdB,
         String displayNameA,
         String displayNameB
     ) {}

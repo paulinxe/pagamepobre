@@ -30,7 +30,7 @@ public class GetGroupBalances {
         List<BalanceSnapshotEntry> entries = expenseRepository.findBalanceSnapshotsWithDisplayNames(groupId);
 
         List<BalanceEntryResponse> dtos = entries.stream()
-            .map(e -> new BalanceEntryResponse(e.userId().toString(), e.displayName(), e.netBalanceCents()))
+            .map(e -> new BalanceEntryResponse(e.memberId().toString(), e.displayName(), e.netBalanceCents()))
             .toList();
 
         return new GroupBalancesResponse(dtos);

@@ -45,7 +45,7 @@ public class CreateExpense {
         }
 
         // Payer validation: must be an approved member
-        if (!groupRepository.isMember(groupId, payerId)) {
+        if (!groupRepository.isMemberById(groupId, payerId)) {
             throw new IllegalArgumentException("payer_not_group_member");
         }
 
@@ -116,7 +116,7 @@ public class CreateExpense {
 
     private CreateExpenseResponse toResponse(Expense expense, List<ExpenseParticipant> participants) {
         List<String> participantIds = participants.stream()
-            .map(p -> p.userId().toString())
+            .map(p -> p.memberId().toString())
             .toList();
 
         return new CreateExpenseResponse(

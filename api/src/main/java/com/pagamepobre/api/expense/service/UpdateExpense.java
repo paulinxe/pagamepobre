@@ -45,7 +45,7 @@ public class UpdateExpense {
             throw new IllegalArgumentException("payer_id_must_be_valid_uuid");
         }
 
-        if (!groupRepository.isMember(groupId, payerId)) {
+        if (!groupRepository.isMemberById(groupId, payerId)) {
             throw new IllegalArgumentException("payer_not_group_member");
         }
 

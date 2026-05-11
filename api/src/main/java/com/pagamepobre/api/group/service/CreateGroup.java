@@ -5,9 +5,11 @@ import com.pagamepobre.api.group.dto.GroupResponse;
 import com.pagamepobre.api.group.model.Group;
 import com.pagamepobre.api.group.model.GroupMember;
 import com.pagamepobre.api.group.repository.GroupRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,9 +17,14 @@ import java.util.UUID;
 public class CreateGroup {
 
     private final GroupRepository groupRepository;
+    private final Duration maxLifetime;
 
-    public CreateGroup(GroupRepository groupRepository) {
+    public CreateGroup(
+        GroupRepository groupRepository,
+        @Value("${app.group.max-lifetime:P30D}") Duration maxLifetime
+    ) {
         this.groupRepository = groupRepository;
+        this.maxLifetime = maxLifetime;
     }
 
     @Transactional
@@ -29,13 +36,14 @@ public class CreateGroup {
         }
 
         Instant now = Instant.now();
+        Instant endsAt = now.plus(maxLifetime);
         UUID groupId = UUID.randomUUID();
 
-        groupRepository.create(new Group(groupId, name, now));
+        groupRepository.create(new Group(groupId, name, now, endsAt));
         groupRepository.addMember(new GroupMember(
             UUID.randomUUID(), groupId, creatorUserId, "approved", request.displayName().trim(), now
         ));
 
-        return new GroupResponse(groupId.toString(), name, now.toString());
+        return new GroupResponse(groupId.toString(), name, now.toString(), endsAt.toString());
     }
 }
