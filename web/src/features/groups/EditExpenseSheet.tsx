@@ -26,7 +26,7 @@ function parseAmount(raw: string): number | null {
 }
 
 function formatMemberLabel(member: RosterMember, currentUserId: string | null): string {
-  if (member.id === currentUserId) {
+  if (member.userId === currentUserId) {
     return `${member.displayName} (${t.you})`
   }
   return member.displayName

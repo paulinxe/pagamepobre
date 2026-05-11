@@ -16,6 +16,7 @@ export interface PendingMember {
 
 export interface RosterMember {
   id: string
+  userId: string | null
   displayName: string
   joinedAt: string
 }
@@ -62,8 +63,16 @@ export async function postInvite(
 export async function getInvitePreview(
   inviteToken: string,
   accessToken: string,
-): Promise<{ groupId: string; groupName: string }> {
-  return request<{ groupId: string; groupName: string }>(
+): Promise<{
+  groupId: string
+  groupName: string
+  unlinkedMembers: Array<{ id: string; displayName: string }>
+}> {
+  return request<{
+    groupId: string
+    groupName: string
+    unlinkedMembers: Array<{ id: string; displayName: string }>
+  }>(
     `/api/v1/invites/${inviteToken}`,
     { method: 'GET', token: accessToken },
   )
@@ -121,6 +130,29 @@ export async function getGroupMembers(
     `/api/v1/groups/${groupId}/members`,
     { method: 'GET', token },
   )
+}
+
+export async function addGhostMember(
+  token: string,
+  groupId: string,
+  displayName: string,
+): Promise<{ id: string; displayName: string }> {
+  return request<{ id: string; displayName: string }>(
+    `/api/v1/groups/${groupId}/members`,
+    { method: 'POST', token, body: { displayName } },
+  )
+}
+
+export async function postClaimGhostMember(
+  inviteToken: string,
+  memberId: string,
+  accessToken: string,
+): Promise<{ status: string }> {
+  return request<{ status: string }>(`/api/v1/invites/${inviteToken}/claim`, {
+    method: 'POST',
+    token: accessToken,
+    body: { memberId },
+  })
 }
 
 export interface CreateExpenseResponse {
@@ -217,7 +249,7 @@ export async function updateExpense(
 }
 
 export interface BalanceEntry {
-  userId: string
+  memberId: string
   displayName: string
   netBalanceCents: number
 }

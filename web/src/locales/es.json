@@ -37,7 +37,13 @@
     "pendingMessage": "Esperando aprobación del creador del grupo.",
     "goHome": "Ir al inicio",
     "alreadyMember": "Ya eres miembro de este grupo.",
-    "goToGroup": "Ir al grupo"
+    "goToGroup": "Ir al grupo",
+    "claimTitle": "¿Eres uno de estos pobres?",
+    "claimHint": "Alguien del grupo te añadió. Selecciona tu nombre para unirte directamente.",
+    "claimButton": "Unirme como {name}",
+    "orSeparator": "o escribe tu nombre",
+    "claimSuccess": "¡Bienvenido al grupo!",
+    "claimError": "No se pudo completar. Intenta de nuevo."
   },
   "groups": {
     "create": {
@@ -99,11 +105,19 @@
   },
   "roster": {
     "title": "Miembros del grupo",
-    "back": "Volver al grupo",
+    "back": "Cancelar",
     "empty": "No hay miembros.",
     "loadError": "No se pudieron cargar los miembros.",
     "retry": "Reintentar",
-    "membersLabel": "miembros"
+    "membersLabel": "miembros",
+    "addMember": "Añadir miembro",
+    "addMemberTitle": "Añadir participante al grupo",
+    "addMemberHint": "Esta persona podrá reclamar su perfil cuando se una por el enlace de invitación.",
+    "addMemberSubmit": "Añadir",
+    "addMemberSuccess": "Miembro añadido",
+    "addMemberError": "No se pudo añadir el miembro. Intenta de nuevo.",
+    "ghostBadge": "Sin cuenta",
+    "ghostMembersCount": "{count} sin cuenta"
   },
   "pending": {
     "title": "Solicitudes pendientes",

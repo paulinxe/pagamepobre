@@ -196,7 +196,7 @@ export function BalancesPage() {
               <ul className="flex flex-col gap-2">
                 {entries.map((entry) => (
                   <li
-                    key={entry.userId}
+                    key={entry.memberId}
                     className="flex items-center justify-between px-4 py-3 bg-card rounded-2xl border border-border"
                   >
                     <span className="text-sm font-medium text-foreground truncate mr-4">

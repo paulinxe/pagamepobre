@@ -10,7 +10,7 @@ export function useToast(): ShowToast {
 }
 
 interface ToastItem {
-  id: number
+  id: string
   message: string
   duration: number
 }
@@ -19,10 +19,10 @@ export function Toaster({ children }: { children?: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
   const showToast: ShowToast = useCallback((message, options) => {
-    setToasts(prev => [...prev, { id: Date.now(), message, duration: options?.duration ?? 2500 }])
+    setToasts(prev => [...prev, { id: crypto.randomUUID(), message, duration: options?.duration ?? 2500 }])
   }, [])
 
-  function dismiss(id: number) {
+  function dismiss(id: string) {
     setToasts(prev => prev.filter(t => t.id !== id))
   }
 

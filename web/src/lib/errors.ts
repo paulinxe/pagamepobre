@@ -22,6 +22,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   all_participants_must_be_approved_members: 'Todos los participantes deben ser miembros aprobados del grupo.',
   missing_idempotency_key: 'Falta la clave de idempotencia.',
 
+  DISPLAY_NAME_TAKEN: 'Ese nombre ya está en uso en este grupo.',
+
   // Group / membership slugs (message field)
   caller_not_group_member: 'No eres miembro de este grupo.',
   group_not_found: 'Este grupo no existe o no tienes acceso.',

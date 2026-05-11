@@ -1,6 +1,6 @@
 # Story 2.8 Web: Ghost members — add offline participant and invite-link claim
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -45,7 +45,7 @@ Story **2-8 API** must be deployed first (V8 and V9 migrations applied, new endp
 
 These changes MUST be applied before or alongside any new feature work. The V9 expense migration (delivered in story 2-8 API) moves `expenses.payer_id` from a `users.id` FK to a `group_members.id` FK. The web must now send `member.id` (= `group_members.id`) rather than `member.userId`. Ghost members appear in all expense forms as valid payers and participants.
 
-- `**api.ts`: update `RosterMember` interface** (AC: #7, #8)
+- [x] `**api.ts`: update `RosterMember` interface** (AC: #7, #8)
   - `web/src/features/groups/api.ts`:
     ```typescript
     export interface RosterMember {
@@ -55,8 +55,8 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
       joinedAt: string
     }
     ```
-- `**api.ts`: update `BalanceEntry` interface** (AC: #7)
-  - `web/src/features/groups/api.ts` — the balance endpoint now returns `memberId` (group_members.id) instead of `userId`:
+- [x] `**api.ts`: update `BalanceEntry` interface** (AC: #7)
+   - `web/src/features/groups/api.ts` — the balance endpoint now returns `memberId` (group_members.id) instead of `userId`:
     ```typescript
     export interface BalanceEntry {
       memberId: string  // was userId — now group_members.id
@@ -64,8 +64,8 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
       netBalanceCents: number
     }
     ```
-- `**ExpenseFormSheet.tsx`: use `member.id` for expenses, allow ghost members** (AC: #7, #8)
-  - `web/src/features/groups/ExpenseFormSheet.tsx` — **three changes**:
+- [x] `**ExpenseFormSheet.tsx`: use `member.id` for expenses, allow ghost members** (AC: #7, #8)
+   - `web/src/features/groups/ExpenseFormSheet.tsx` — **three changes**:
     1. `formatMemberLabel`: change `member.id === currentUserId` → `member.userId === currentUserId` (Tú detection uses userId, not group_members id)
     2. `fetchMembers` default payer logic:
       ```typescript
@@ -85,20 +85,20 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
         onChange={() => toggleParticipant(m.id)}
         ```
     4. `toggleParticipant` and `handlePayerChange` — their `id` parameter is now a `group_members.id` string; no change to logic needed.
-- `**EditExpenseSheet.tsx`: use `member.id` for expenses, allow ghost members** (AC: #7, #8)
-  - `web/src/features/groups/EditExpenseSheet.tsx` — same three-point fix:
+- [x] `**EditExpenseSheet.tsx`: use `member.id` for expenses, allow ghost members** (AC: #7, #8)
+   - `web/src/features/groups/EditExpenseSheet.tsx` — same three-point fix:
     1. `formatMemberLabel`: `member.userId === currentUserId` (Tú detection — `member.id` is not a userId anymore)
     2. Members in payer `<select>`: no ghost filter, use `value={m.id}` and `key={m.id}`
     3. Members in participant checkboxes: no filter, use `m.id` for `isPayer` and `checked` comparisons
   - Note: `payerId` initial value comes from `expense.payerId` — after V9 this is a `group_members.id` UUID (not a user UUID). The select's `value={payerId}` will match `m.id` correctly. ✓
-- `**BalancesPage.tsx`: update `BalanceEntry` key** (AC: #7)
-  - `web/src/features/groups/BalancesPage.tsx` — balance entries now carry `memberId` instead of `userId`:
+- [x] `**BalancesPage.tsx`: update `BalanceEntry` key** (AC: #7)
+   - `web/src/features/groups/BalancesPage.tsx` — balance entries now carry `memberId` instead of `userId`:
     - React list `key`: `key={entry.memberId}` (was `key={entry.userId}`)
     - No other semantic use of `userId` in this component — `displayName` and `netBalanceCents` are unchanged.
 
 ### New locale strings (all ACs)
 
-- `**es.json`: add ghost member strings**
+- [x] `**es.json`: add ghost member strings**
   - `web/src/locales/es.json` — add under `"roster"`:
     ```json
     "addMember": "Añadir miembro",
@@ -122,8 +122,8 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
 
 ### `api.ts`: new functions (AC: #1, #3)
 
-- `**addGhostMember()**`
-  - `web/src/features/groups/api.ts`:
+- [x] `**addGhostMember()**`
+   - `web/src/features/groups/api.ts`:
     ```typescript
     export async function addGhostMember(
       token: string,
@@ -136,7 +136,7 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
       )
     }
     ```
-- `**postClaimGhostMember()**`
+- [x] `**postClaimGhostMember()**`
   - ```typescript
   export async function postClaimGhostMember(
     inviteToken: string,
@@ -150,7 +150,7 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
     })
   }
   ```
-- **Update `getInvitePreview()` return type**
+- [x] **Update `getInvitePreview()` return type**
   - ```typescript
   export async function getInvitePreview(
     inviteToken: string,
@@ -169,8 +169,8 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
 
 ### `MemberRosterPage.tsx`: ghost member UI + add-member sheet (AC: #1, #2)
 
-- `**MemberRosterPage.tsx**`
-  - Add `AddMemberSheet` component (inline or in a new file) that renders as a Radix `Sheet`:
+- [x] `**MemberRosterPage.tsx**`
+   - Add `AddMemberSheet` component (inline or in a new file) that renders as a Radix `Sheet`:
     - Input: display name (2–50 chars, same rules as join)
     - On submit: calls `addGhostMember(accessToken, groupId, displayName)`, shows toast on success, calls `setFetchKey(k => k + 1)` to reload roster
     - Errors: `DISPLAY_NAME_TAKEN` → show field error (reuse `t.roster.displayNameTaken` or map via `resolveApiErrorMessage`)
@@ -185,8 +185,8 @@ These changes MUST be applied before or alongside any new feature work. The V9 e
 
 ### `JoinPage.tsx`: ghost member claim flow (AC: #3, #4, #5, #6)
 
-- `**JoinPage.tsx**`
-  - Update `StateData` to include the unlinked members from preview:
+- [x] `**JoinPage.tsx**`
+   - Update `StateData` to include the unlinked members from preview:
     ```typescript
     interface StateData {
       groupName: string
@@ -298,11 +298,19 @@ Use the same client-side rules as `JoinPage`: 2–50 characters. The `DISPLAY_NA
 
 ### Agent Model Used
 
-(to be filled by dev agent)
+kimi-k2.6 (opencode-go/kimi-k2.6)
 
 ### Completion Notes List
 
-(to be filled by dev agent)
+- Updated `RosterMember` interface in `api.ts` to include `userId: string | null` and changed `BalanceEntry` to use `memberId` instead of `userId`.
+- Fixed critical regression in `ExpenseFormSheet.tsx` and `EditExpenseSheet.tsx`: `formatMemberLabel` now checks `member.userId === currentUserId` for "Tú" detection; default payer selection also uses `m.userId` to find the current user, then selects `m.id` (group_members PK) as the payer value. All expense form value/comparison logic already correctly used `m.id`.
+- Updated `BalancesPage.tsx` React list key from `entry.userId` to `entry.memberId`.
+- Added new locale strings to `es.json` under `roster` (add-member sheet labels, ghost badge) and `join` (claim flow labels).
+- Added `DISPLAY_NAME_TAKEN` mapping to `lib/errors.ts`.
+- Added `addGhostMember()`, `postClaimGhostMember()`, and updated `getInvitePreview()` return type in `api.ts`.
+- Implemented `AddMemberSheet` inline in `MemberRosterPage.tsx` with Radix Sheet, display name validation (2-50 chars), toast on success, and roster refresh. Added ghost member visual distinction (muted avatar + "Sin cuenta" badge).
+- Updated `JoinPage.tsx` with ghost claim flow: `unlinkedMembers` chips with toggle selection, `approved` state render branch, claim vs join submit logic, `GHOST_MEMBER_ALREADY_CLAIMED` error handling with toast and chip deselection.
+- Full TypeScript build (`tsc -b && vite build`) passes successfully.
 
 ### File List
 
@@ -313,4 +321,10 @@ Use the same client-side rules as `JoinPage`: 2–50 characters. The `DISPLAY_NA
 - `web/src/features/groups/MemberRosterPage.tsx` (modified)
 - `web/src/features/groups/JoinPage.tsx` (modified)
 - `web/src/locales/es.json` (modified)
+- `web/src/lib/errors.ts` (modified)
+
+## Change Log
+
+- 2026-05-11: Implemented all tasks for ghost member web features — API interfaces, expense form regression fixes, locale strings, AddMemberSheet, JoinPage claim flow. Build passes successfully.
+- 2026-05-11: Post-implementation polish: fixed duplicate toast keys (`Date.now()` → `crypto.randomUUID()`), moved "Añadir miembro" button from header to sticky footer, aligned AddMemberSheet layout/spacing with ExpenseFormSheet. Story marked done.
 

@@ -25,7 +25,7 @@ function parseAmount(raw: string): number | null {
 }
 
 function formatMemberLabel(member: RosterMember, currentUserId: string | null): string {
-  if (member.id === currentUserId) {
+  if (member.userId === currentUserId) {
     return `${member.displayName} (${t.you})`
   }
   return member.displayName
@@ -83,7 +83,7 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
         const list = res.members
         setMembers(list)
         // Default payer to current user if present in roster, otherwise first member
-        const defaultPayer = list.find((m) => m.id === userId)?.id ?? list[0]?.id ?? ''
+        const defaultPayer = list.find((m) => m.userId === userId)?.id ?? list[0]?.id ?? ''
         setPayerId(defaultPayer)
         setParticipantIds(defaultPayer ? [defaultPayer] : [])
       })

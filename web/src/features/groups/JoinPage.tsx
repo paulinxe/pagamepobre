@@ -7,7 +7,8 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Label } from '../../components/ui/Label'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { getInvitePreview, postJoin, ApiError } from './api'
+import { getInvitePreview, postJoin, postClaimGhostMember, ApiError } from './api'
+import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
 
 const t = es.join
@@ -17,6 +18,7 @@ type JoinState =
   | 'form'
   | 'submitting'
   | 'pending'
+  | 'approved'
   | 'alreadyMember'
   | 'invalidLink'
 
@@ -25,6 +27,8 @@ interface StateData {
   groupId: string
   displayName: string
   fieldError: string | null
+  unlinkedMembers: Array<{ id: string; displayName: string }>
+  selectedGhostId: string | null
 }
 
 function GroupBadge({ name }: { name: string }) {
@@ -49,12 +53,16 @@ export function JoinPage() {
   const { accessToken } = useAuth()
   const displayNameRef = useRef<HTMLInputElement>(null)
 
+  const showToast = useToast()
+
   const [joinState, setJoinState] = useState<JoinState>('loading')
   const [data, setData] = useState<StateData>({
     groupName: '',
     groupId: '',
     displayName: '',
     fieldError: null,
+    unlinkedMembers: [],
+    selectedGhostId: null,
   })
 
   useEffect(() => {
@@ -64,8 +72,8 @@ export function JoinPage() {
     }
 
     getInvitePreview(token, accessToken!)
-      .then(({ groupId, groupName }) => {
-        setData(d => ({ ...d, groupId, groupName }))
+      .then(({ groupId, groupName, unlinkedMembers }) => {
+        setData(d => ({ ...d, groupId, groupName, unlinkedMembers }))
         setJoinState('form')
       })
       .catch(() => {
@@ -75,6 +83,36 @@ export function JoinPage() {
 
   function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault()
+
+    // Claim path: user selected a ghost member chip
+    if (data.selectedGhostId !== null) {
+      setData(d => ({ ...d, fieldError: null }))
+      setJoinState('submitting')
+
+      postClaimGhostMember(token!, data.selectedGhostId, accessToken!)
+        .then(() => {
+          setJoinState('approved')
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError) {
+            if (err.code === 'GHOST_MEMBER_ALREADY_CLAIMED') {
+              showToast(t.claimError)
+              setData(d => ({ ...d, selectedGhostId: null, fieldError: null }))
+              setJoinState('form')
+              return
+            }
+            if (err.status === 404) {
+              setJoinState('invalidLink')
+              return
+            }
+          }
+          setData(d => ({ ...d, fieldError: t.claimError }))
+          setJoinState('form')
+        })
+      return
+    }
+
+    // Standard join path
     const trimmed = data.displayName.trim()
 
     if (trimmed.length < 2 || trimmed.length > 50) {
@@ -198,6 +236,24 @@ export function JoinPage() {
     )
   }
 
+  if (joinState === 'approved') {
+    return (
+      <AppShell bottomSlot={
+        <div className="w-full max-w-md px-4 py-3">
+          <Button className="w-full h-12 rounded-xl" onClick={() => navigate(`/groups/${data.groupId}`)}>
+            {t.goToGroup}
+          </Button>
+        </div>
+      }>
+        <div className="pt-10 flex flex-col items-center gap-6 text-center">
+          <CheckCircle className="w-7 h-7 text-primary" />
+          <p className="text-base font-semibold text-foreground">{t.claimSuccess}</p>
+          {data.groupName && <GroupBadge name={data.groupName} />}
+        </div>
+      </AppShell>
+    )
+  }
+
   const isSubmitting = joinState === 'submitting'
   const joiningTitle = t.joiningTitle.replace('{groupName}', data.groupName)
 
@@ -220,6 +276,30 @@ export function JoinPage() {
           <h2 className="text-xl font-bold text-foreground mb-6">{joiningTitle}</h2>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            {data.unlinkedMembers.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold text-foreground mb-2">{t.claimTitle}</p>
+                <p className="text-xs text-muted-foreground mb-3">{t.claimHint}</p>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {data.unlinkedMembers.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setData(d => ({ ...d, selectedGhostId: d.selectedGhostId === m.id ? null : m.id }))}
+                      className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                        data.selectedGhostId === m.id
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background border-border text-foreground'
+                      }`}
+                    >
+                      {m.displayName}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground mb-4 text-center">{t.orSeparator}</p>
+              </div>
+            )}
+
             <div>
               <Label htmlFor="display-name" className="mb-2">{t.displayNameLabel}</Label>
               <Input
@@ -232,7 +312,7 @@ export function JoinPage() {
                 maxLength={50}
                 aria-invalid={data.fieldError ? true : undefined}
                 aria-describedby={data.fieldError ? 'display-name-error' : undefined}
-                disabled={isSubmitting}
+                disabled={isSubmitting || data.selectedGhostId !== null}
               />
               {data.fieldError && (
                 <p
