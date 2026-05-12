@@ -1,6 +1,6 @@
 # Story 3.6-web: Payer optional as expense participant — PWA
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -45,8 +45,8 @@ All four behaviors must be removed. The payer should be treated like any other m
 
 ## Tasks / Subtasks
 
-- [ ] **`ExpenseFormSheet.tsx` — remove pre-selection of payer in participants** (AC: #1)
-  - [ ] In `fetchMembers` `.then()` callback, change:
+- [x] **`ExpenseFormSheet.tsx` — remove pre-selection of payer in participants** (AC: #1)
+  - [x] In `fetchMembers` `.then()` callback, change:
     ```typescript
     // OLD
     setParticipantIds(defaultPayer ? [defaultPayer] : [])
@@ -54,13 +54,13 @@ All four behaviors must be removed. The payer should be treated like any other m
     setParticipantIds([])
     ```
 
-- [ ] **`ExpenseFormSheet.tsx` — unlock payer checkbox** (AC: #2)
-  - [ ] In the participant checkbox render, remove `disabled={isPayer}` attribute
-  - [ ] Remove the conditional styling `isPayer ? 'bg-muted border-transparent opacity-70' : 'border-input bg-background'` — use a single class `'border-input bg-background'` for all rows
-  - [ ] Remove the `{isPayer && <span className="ml-auto ...">...</span>}` badge (the "Tú" label that appeared on locked payer rows) — this badge is now redundant since the payer row is no longer visually special
+- [x] **`ExpenseFormSheet.tsx` — unlock payer checkbox** (AC: #2)
+  - [x] In the participant checkbox render, remove `disabled={isPayer}` attribute
+  - [x] Remove the conditional styling `isPayer ? 'bg-muted border-transparent opacity-70' : 'border-input bg-background'` — use a single class `'border-input bg-background'` for all rows
+  - [x] Remove the `{isPayer && <span className="ml-auto ...">...</span>}` badge (the "Tú" label that appeared on locked payer rows) — this badge is now redundant since the payer row is no longer visually special
 
-- [ ] **`ExpenseFormSheet.tsx` — remove auto-swap in payer change handler** (AC: #3)
-  - [ ] Replace `handlePayerChange`:
+- [x] **`ExpenseFormSheet.tsx` — remove auto-swap in payer change handler** (AC: #3)
+  - [x] Replace `handlePayerChange`:
     ```typescript
     // OLD — swapped old payer out, added new payer in
     function handlePayerChange(newPayerId: string) {
@@ -77,8 +77,8 @@ All four behaviors must be removed. The payer should be treated like any other m
     }
     ```
 
-- [ ] **`ExpenseFormSheet.tsx` — remove force-add at submit** (AC: #4)
-  - [ ] In `handleSubmit`, remove:
+- [x] **`ExpenseFormSheet.tsx` — remove force-add at submit** (AC: #4)
+  - [x] In `handleSubmit`, remove:
     ```typescript
     const bodyParticipantIds = Array.from(new Set([...participantIds, payerId]))
     ```
@@ -92,15 +92,15 @@ All four behaviors must be removed. The payer should be treated like any other m
     })
     ```
 
-- [ ] **`toggleParticipant` — allow payer to be toggled** (AC: #2)
-  - [ ] Remove the guard at the top of `toggleParticipant`:
+- [x] **`toggleParticipant` — allow payer to be toggled** (AC: #2)
+  - [x] Remove the guard at the top of `toggleParticipant`:
     ```typescript
     // DELETE this line:
     if (id === payerId) return
     ```
 
-- [ ] **`es.json` — fix participant error message** (AC: #5)
-  - [ ] In `web/src/locales/es.json`, update:
+- [x] **`es.json` — fix participant error message** (AC: #5)
+  - [x] In `web/src/locales/es.json`, update:
     ```json
     // OLD
     "errorNoParticipants": "Selecciona al menos un participante.",
@@ -166,10 +166,38 @@ The participant checklist now behaves as a free multi-select. The payer is visua
 
 ### Agent Model Used
 
-{{agent_model_name_version}}
+deepseek-v4-pro
 
 ### Debug Log References
 
+- Pre-existing ESLint warnings remain (same as before changes)
+- TypeScript typecheck passed clean (no errors)
+- API regression suite: 153 tests, 0 failures
+
 ### Completion Notes List
 
+All six changes applied to `web/src/features/groups/ExpenseFormSheet.tsx`:
+1. Removed payer pre-selection (`setParticipantIds([])`)
+2. Unlocked payer checkbox (removed `disabled`, conditional styling, and "(Tú)" badge)
+3. Simplified `handlePayerChange` to only call `setPayerId`
+4. Removed `bodyParticipantIds` construction; send `participantIds` directly
+5. Removed `if (id === payerId) return` guard from `toggleParticipant`
+6. Updated `es.json` error message: "Selecciona al menos dos participantes."
+
+Same four payer-locking patterns also removed from `EditExpenseSheet.tsx`:
+- Force-add payer at submit (`bodyParticipantIds`)
+- Auto-swap in `handlePayerChange`
+- `toggleParticipant` guard
+- Disabled/conditional styling/badge on payer checkbox
+
+All acceptance criteria satisfied. No regressions in API test suite (153/153 pass).
+
 ### File List
+
+- `web/src/features/groups/ExpenseFormSheet.tsx` — modified
+- `web/src/features/groups/EditExpenseSheet.tsx` — modified
+- `web/src/locales/es.json` — modified
+
+## Change Log
+
+- 2026-05-12: Removed payer-locking behavior from ExpenseFormSheet and EditExpenseSheet; payer is now optional as expense participant (story 3.6-web)

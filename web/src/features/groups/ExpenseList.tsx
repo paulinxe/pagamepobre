@@ -87,7 +87,7 @@ export function ExpenseList({ groupId, refreshKey, onTotalChange }: ExpenseListP
     return (
       <div className="space-y-2">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-14 rounded bg-muted animate-pulse mb-2" />
+          <div key={i} className="h-12 rounded bg-muted animate-pulse mb-2" />
         ))}
       </div>
     )

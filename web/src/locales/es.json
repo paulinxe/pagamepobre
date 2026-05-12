@@ -198,7 +198,7 @@
     "success": "Gasto añadido",
     "errorAmountInvalid": "El importe debe ser mayor que 0.",
     "errorPayerRequired": "Selecciona quién pagó.",
-    "errorNoParticipants": "Selecciona al menos un participante.",
+    "errorNoParticipants": "Selecciona al menos dos participantes.",
     "errorDescriptionTooLong": "La descripción no puede superar 200 caracteres.",
     "errorLoadMembers": "No se pudieron cargar los miembros.",
     "retry": "Reintentar",

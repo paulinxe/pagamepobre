@@ -85,7 +85,7 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
         // Default payer to current user if present in roster, otherwise first member
         const defaultPayer = list.find((m) => m.userId === userId)?.id ?? list[0]?.id ?? ''
         setPayerId(defaultPayer)
-        setParticipantIds(defaultPayer ? [defaultPayer] : [])
+        setParticipantIds([])
       })
       .catch(() => {
         setMembersError(t.errorLoadMembers)
@@ -148,14 +148,12 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
     const idempotencyKey = crypto.randomUUID()
     const amountCents = parseAmount(amount)!
     const trimmedDesc = description.trim()
-    const bodyParticipantIds = Array.from(new Set([...participantIds, payerId]))
-
     try {
       await createExpense(accessToken, groupId, idempotencyKey, {
         payerId,
         amountCents,
         description: trimmedDesc,
-        participantIds: bodyParticipantIds,
+        participantIds,
       })
       showToast(t.success)
       setOpen(false)
@@ -172,14 +170,9 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
 
   function handlePayerChange(newPayerId: string) {
     setPayerId(newPayerId)
-    setParticipantIds((prev) => {
-      const filtered = prev.filter((id) => id !== payerId)
-      return [...new Set([...filtered, newPayerId])]
-    })
   }
 
   function toggleParticipant(id: string) {
-    if (id === payerId) return
     setParticipantIds((prev) => {
       if (prev.includes(id)) {
         return prev.filter((pid) => pid !== id)
@@ -312,28 +305,21 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
             ) : (
               <div className="space-y-2">
                 {members.map((member) => {
-                  const isPayer = member.id === payerId
                   const checked = participantIds.includes(member.id)
                   return (
                     <label
                       key={member.id}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-lg border ${isPayer ? 'bg-muted border-transparent opacity-70' : 'border-input bg-background'} `}
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg border border-input bg-background"
                     >
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={isPayer}
                         onChange={() => toggleParticipant(member.id)}
                         className="w-4 h-4 accent-primary"
                       />
                       <span className="text-sm text-foreground">
                         {formatMemberLabel(member, userId)}
                       </span>
-                      {isPayer && (
-                        <span className="ml-auto text-xs text-muted-foreground">
-                          {t.you}
-                        </span>
-                      )}
                     </label>
                   )
                 })}

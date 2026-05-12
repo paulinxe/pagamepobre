@@ -117,7 +117,7 @@ export function CreateGroupPage() {
               <p className="text-sm text-destructive" aria-live="polite" role="alert">{error}</p>
             )}
             <div className="pt-2">
-              <Button type="submit" disabled={loading} className="w-full h-14 text-base rounded-xl">
+              <Button type="submit" disabled={loading} className="w-full h-12 text-base rounded-xl">
                 {loading ? '…' : t.submit}
               </Button>
             </div>

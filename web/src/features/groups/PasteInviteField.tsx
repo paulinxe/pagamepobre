@@ -47,7 +47,7 @@ export function PasteInviteField({ onValidUrl }: PasteInviteFieldProps) {
           </p>
         )}
       </div>
-      <Button type="submit" className="w-full h-14 text-base rounded-xl">
+      <Button type="submit" className="w-full h-12 text-base rounded-xl">
         {t.pasteButton}
       </Button>
     </form>

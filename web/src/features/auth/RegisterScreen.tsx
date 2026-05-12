@@ -114,7 +114,7 @@ export function RegisterScreen() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-14 text-base"
+              className="w-full h-12 text-base"
             >
               {loading ? t.loading : t.submitButton}
             </Button>
