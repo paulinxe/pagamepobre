@@ -29,6 +29,7 @@ interface StateData {
   fieldError: string | null
   unlinkedMembers: Array<{ id: string; displayName: string }>
   selectedGhostId: string | null
+  showManualForm: boolean
 }
 
 function GroupBadge({ name }: { name: string }) {
@@ -63,6 +64,7 @@ export function JoinPage() {
     fieldError: null,
     unlinkedMembers: [],
     selectedGhostId: null,
+    showManualForm: false,
   })
 
   useEffect(() => {
@@ -81,38 +83,34 @@ export function JoinPage() {
       })
   }, [token, accessToken])
 
-  function handleSubmit(e: React.SyntheticEvent) {
-    e.preventDefault()
+  function handleClaim() {
+    if (data.selectedGhostId === null) return
+    setData(d => ({ ...d, fieldError: null }))
+    setJoinState('submitting')
 
-    // Claim path: user selected a ghost member chip
-    if (data.selectedGhostId !== null) {
-      setData(d => ({ ...d, fieldError: null }))
-      setJoinState('submitting')
-
-      postClaimGhostMember(token!, data.selectedGhostId, accessToken!)
-        .then(() => {
-          setJoinState('approved')
-        })
-        .catch((err: unknown) => {
-          if (err instanceof ApiError) {
-            if (err.code === 'GHOST_MEMBER_ALREADY_CLAIMED') {
-              showToast(t.claimError)
-              setData(d => ({ ...d, selectedGhostId: null, fieldError: null }))
-              setJoinState('form')
-              return
-            }
-            if (err.status === 404) {
-              setJoinState('invalidLink')
-              return
-            }
+    postClaimGhostMember(token!, data.selectedGhostId, accessToken!)
+      .then(() => {
+        setJoinState('approved')
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError) {
+          if (err.code === 'GHOST_MEMBER_ALREADY_CLAIMED') {
+            showToast(t.claimError)
+            setData(d => ({ ...d, selectedGhostId: null, fieldError: null }))
+            setJoinState('form')
+            return
           }
-          setData(d => ({ ...d, fieldError: t.claimError }))
-          setJoinState('form')
-        })
-      return
-    }
+          if (err.status === 404) {
+            setJoinState('invalidLink')
+            return
+          }
+        }
+        setData(d => ({ ...d, fieldError: t.claimError }))
+        setJoinState('form')
+      })
+  }
 
-    // Standard join path
+  function handleJoin() {
     const trimmed = data.displayName.trim()
 
     if (trimmed.length < 2 || trimmed.length > 50) {
@@ -275,7 +273,8 @@ export function JoinPage() {
         <div className="bg-card rounded-2xl p-6 shadow-sm border border-border">
           <h2 className="text-xl font-bold text-foreground mb-6">{joiningTitle}</h2>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <div className="space-y-5">
+            {/* Ghost claim section */}
             {data.unlinkedMembers.length > 0 && (
               <div>
                 <p className="text-sm font-semibold text-foreground mb-2">{t.claimTitle}</p>
@@ -285,7 +284,11 @@ export function JoinPage() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setData(d => ({ ...d, selectedGhostId: d.selectedGhostId === m.id ? null : m.id }))}
+                      onClick={() => setData(d => ({
+                        ...d,
+                        selectedGhostId: d.selectedGhostId === m.id ? null : m.id,
+                        showManualForm: false,
+                      }))}
                       className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
                         data.selectedGhostId === m.id
                           ? 'bg-primary text-primary-foreground border-primary'
@@ -296,51 +299,94 @@ export function JoinPage() {
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground mb-4 text-center">{t.orSeparator}</p>
+
+                {/* Claim button */}
+                {data.selectedGhostId !== null && (
+                  <div className="pt-2">
+                    <Button
+                      type="button"
+                      disabled={isSubmitting}
+                      className="w-full h-11 text-base rounded-xl"
+                      onClick={handleClaim}
+                    >
+                      {isSubmitting
+                        ? '…'
+                        : t.claimButton.replace(
+                            '{name}',
+                            data.unlinkedMembers.find((m) => m.id === data.selectedGhostId)?.displayName ?? ''
+                          )}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Toggle manual form */}
+                <button
+                  type="button"
+                  onClick={() => setData(d => ({
+                    ...d,
+                    showManualForm: !d.showManualForm,
+                    selectedGhostId: null,
+                    fieldError: null,
+                  }))}
+                  className="w-full flex items-center gap-3 text-xs text-muted-foreground mt-4"
+                >
+                  <span className="h-px flex-1 bg-border" />
+                  {data.showManualForm ? t.collapse : t.notInList}
+                  <span className="h-px flex-1 bg-border" />
+                </button>
               </div>
             )}
 
-            <div>
-              <Label htmlFor="display-name" className="mb-2">{t.displayNameLabel}</Label>
-              <Input
-                id="display-name"
-                ref={displayNameRef}
-                value={data.displayName}
-                onChange={(e) => setData(d => ({ ...d, displayName: e.target.value, fieldError: null }))}
-                placeholder={t.displayNamePlaceholder}
-                autoComplete="off"
-                maxLength={50}
-                aria-invalid={data.fieldError ? true : undefined}
-                aria-describedby={data.fieldError ? 'display-name-error' : undefined}
-                disabled={isSubmitting || data.selectedGhostId !== null}
-              />
-              {data.fieldError && (
-                <p
-                  id="display-name-error"
-                  className="text-sm text-destructive mt-1"
-                  role="alert"
-                  aria-live="polite"
-                >
-                  {data.fieldError}
-                </p>
-              )}
-            </div>
+            {/* Manual join section */}
+            {(data.unlinkedMembers.length === 0 || data.showManualForm) && (
+              <div className="space-y-5">
+                <div>
+                  <Label htmlFor="display-name" className="mb-2">{t.displayNameLabel}</Label>
+                  <Input
+                    id="display-name"
+                    ref={displayNameRef}
+                    value={data.displayName}
+                    onChange={(e) => setData(d => ({ ...d, displayName: e.target.value, fieldError: null }))}
+                    placeholder={t.displayNamePlaceholder}
+                    autoComplete="off"
+                    maxLength={50}
+                    aria-invalid={data.fieldError ? true : undefined}
+                    aria-describedby={data.fieldError ? 'display-name-error' : undefined}
+                    disabled={isSubmitting}
+                  />
+                  {data.fieldError && (
+                    <p
+                      id="display-name-error"
+                      className="text-sm text-destructive mt-1"
+                      role="alert"
+                      aria-live="polite"
+                    >
+                      {data.fieldError}
+                    </p>
+                  )}
+                </div>
 
-            <div className="pt-2">
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-14 text-base rounded-xl"
-              >
-                {isSubmitting ? '…' : t.submitButton}
-              </Button>
-            </div>
-          </form>
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    disabled={isSubmitting}
+                    className="w-full h-12 text-base rounded-xl"
+                    onClick={handleJoin}
+                  >
+                    {isSubmitting ? '…' : t.submitButton}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        <p className="text-sm text-muted-foreground text-center mt-6 px-2">
-          El creador del grupo deberá aprobar tu solicitud para que puedas acceder.
-        </p>
+        {/* Approval hint — only for manual join */}
+        {(data.unlinkedMembers.length === 0 || data.showManualForm) && (
+          <p className="text-sm text-muted-foreground text-center mt-6 px-2">
+            Alguien del grupo deberá aprobar tu solicitud para que puedas acceder.
+          </p>
+        )}
       </main>
     </AppShell>
   )
