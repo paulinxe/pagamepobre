@@ -17,6 +17,9 @@ web/.vite/
 .DS_Store
 Thumbs.db
 
+# Dev TLS certs (auto-generated, not for production)
+deploy/nginx/certs/
+
 # IDE
 .idea/
 *.iml

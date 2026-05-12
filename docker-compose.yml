@@ -56,6 +56,19 @@ services:
       - node_modules:/workspace/node_modules
     profiles: [dev]
 
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/${NGINX_CONFIG:-api.conf}:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - api
+      - web
+    profiles: [proxy]
+
 volumes:
   db_data:
   maven_cache:

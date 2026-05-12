@@ -31,6 +31,29 @@ Feature: IndexedDB queue for expense mutations while offline or under 429/5xx, w
 
 **Note on current `ExpenseFormSheet` bug:** `crypto.randomUUID()` is called inside `handleSubmit()` (line 148 of `ExpenseFormSheet.tsx`), so each manual retry gets a different key. Fix this when implementing the queue: generate the key when the user opens the form (or when the intent is first created) and keep it stable for the lifetime of that submission attempt.
 
+## Deferred: 6-4 — centralized Spanish mapping for API error codes
+
+User story: short Spanish explanations for failures so the user knows what to do next under stress.
+
+**Why deferred from MVP:** Error-message mapping to Spanish is a localization polish task. The API already returns stable `code` values; the client already handles `ApiError` with English fallback text. The Spanish mapping can be added via a simple `Record<code, message>` lookup table post-MVP without architectural impact.
+
+**What would be needed if revisited:**
+- `web/src/lib/errors.ts` — map documented stable `code` values to one short Spanish sentence + optional recovery CTA for 429, auth, and validation failures used in Epics 1–4 flows
+- Locale strings under `es.errors` for each mapped code
+
+## Deferred: 6-5 — QR join scanner with paste fallback
+
+User story: scan a QR encoding the same invite URL to land in the join flow; paste fallback when camera unavailable.
+
+**Why deferred from MVP:** Joining via shared chat link (WhatsApp, etc.) already works through Epic 2. QR scanning requires camera permission handling, lazy-loaded scanner bundle, and platform-specific quirks (iOS/Android camera APIs). The paste fallback is already partially available through `PasteInviteField` from 2-4. QR adds complexity disproportionate to MVP value.
+
+**What would be needed if revisited:**
+- `web/src/components/QrJoinScanner.tsx` — lazy-loaded component using `navigator.mediaDevices.getUserMedia` or a lightweight library like `@yudiel/react-qr-scanner`; decode URLs and call `openInviteUrl`
+- Camera permission handling with immediate **Pegar enlace** fallback on denial/unsupported
+- Lazy-load the scanner bundle (dynamic `import()`) to keep initial JS small per UX-DR5
+- A/B integration into the join/unirse entry point screen
+- Locale strings under `es.join` for scanner prompts and permission-denied messaging
+
 ## Deferred general
 - Use a static syntax analyzer
 - For observability, check Micrometer and Observation API
