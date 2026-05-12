@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-05-12T17:00:00+02:00"
+last_updated: "2026-05-12T20:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -98,9 +98,9 @@ development_status:
   5-3-client-behavior-when-a-group-vanishes: done
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-2-spring-rate-limiting-on-every-api-route: backlog
-  6-3-edge-reverse-proxy-coarse-limits-nginx-example: backlog
+  epic-6: in-progress
+  6-2-spring-rate-limiting-on-every-api-route: done
+  6-3-edge-reverse-proxy-coarse-limits-nginx-example: ready-for-dev
   6-4-centralized-spanish-mapping-for-api-error-codes: backlog
   6-5-qr-join-scanner-with-paste-fallback: backlog
   6-6-aggregate-operational-visibility-no-behavioral-profiling: backlog

@@ -22,7 +22,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "app.jwt.secret=test-secret-at-least-32-bytes-ok!")
+@SpringBootTest(properties = {
+    "app.jwt.secret=test-secret-at-least-32-bytes-ok!",
+    "app.rate-limit.write.capacity=200",
+    "app.rate-limit.write.refill-per-minute=200"
+})
 @AutoConfigureMockMvc
 class ExpenseListControllerTest {
 

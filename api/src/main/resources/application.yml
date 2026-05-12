@@ -19,6 +19,22 @@ app:
   group:
     max-lifetime: P30D           # ISO-8601 duration; group lifetime per product decision
     purge-cron: "0 0 * * * *"    # Hourly purge; maximum technical buffer ≤ 1 hour (NFR-D1)
+  rate-limit:
+    auth-strict:
+      capacity: 10
+      refill-per-minute: 10
+    join:
+      capacity: 5
+      refill-per-minute: 5
+    write:
+      capacity: 30
+      refill-per-minute: 30
+    read:
+      capacity: 120
+      refill-per-minute: 120
+    health:
+      capacity: 200
+      refill-per-minute: 200
   cookie:
     secure: ${COOKIE_SECURE:true}   # Set to false in dev profile; true in prod
     # SameSite policy: always Strict (hardcoded in RegistrationController).

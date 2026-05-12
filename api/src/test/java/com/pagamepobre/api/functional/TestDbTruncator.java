@@ -1,5 +1,6 @@
 package com.pagamepobre.api.functional;
 
+import com.pagamepobre.api.config.RateLimitFilter;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -24,5 +25,6 @@ public final class TestDbTruncator {
         jdbcTemplate.execute(
             "TRUNCATE TABLE balance_snapshots, expense_participants, expenses, invite_tokens, group_members, refresh_tokens, groups, users"
         );
+        RateLimitFilter.clearBuckets();
     }
 }
