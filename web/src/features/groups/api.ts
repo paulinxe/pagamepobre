@@ -5,6 +5,7 @@ export interface GroupResponse {
   id: string
   name: string
   createdAt: string
+  endsAt?: string
   creatorId?: string
 }
 

@@ -52,7 +52,11 @@ export function PendingListPage() {
           pendingAction: null,
         })
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+          navigate(`/groups/${groupId}`, { replace: true })
+          return
+        }
         setState((prev) => ({
           ...prev,
           pageState: 'error',

@@ -4,19 +4,6 @@
 
 - `SecurityConfig` enables HTTP Basic and disables CSRF for all routes while only `/actuator/health` is public — acceptable bootstrap for 1.1 but should be revisited with cookie-based `/refresh` in 1.2+ per `docs/user-identification.md`. [api/src/main/java/com/pagamepobre/api/config/SecurityConfig.java]
 
-## Deferred post-MVP: member-adds-member (guest/offline participants)
-
-Feature idea: any approved group member can directly add a guest member by display name only (for people who won't use the app, e.g. family members without smartphones).
-
-**Why deferred:** The "claim" collision problem — if a ghost member was added as "María" and that person later decides to join via invite link, they'd hit `DISPLAY_NAME_TAKEN` with no way to link their new account to the existing ghost entry. Resolving this requires a "claim ghost account" flow (match by display name? by invite? manual merge?) that is firmly post-MVP complexity.
-
-**What would be needed:**
-- V6 migration: make `group_members.user_id` nullable
-- Fix `RosterEntry` to use `group_members.id` (not `user_id`) as the roster identifier
-- `POST /api/v1/groups/{groupId}/members` endpoint (approved-member-only, returns 201)
-- `MemberRosterPage` add-member button + bottom sheet form
-- A "claim" or "merge" mechanism for when a ghost joins via invite
-
 ## Deferred: 4-3 — any member can mark the group settled
 
 Feature idea: any approved member can trigger a "settled" state on the group after real-world payments are done, presenting closure as a positive milestone and reducing edit prominence.
@@ -27,6 +14,22 @@ Feature idea: any approved member can trigger a "settled" state on the group aft
 - Rethink as a soft label (visual only, no lockout) — but then the value proposition is weaker
 - Or model as a "record a payment" transaction (Splitwise style) that brings balances to zero without locking the group
 - A rollback mechanism would also address the trap, but undermines the "positive milestone" framing
+
+## Deferred: 6-1 — offline write queue with safe retries
+
+Feature: IndexedDB queue for expense mutations while offline or under 429/5xx, with stable `Idempotency-Key` reuse on retry and sync-status UX (`QueuedExpenseRow`, optional `SyncStatusBar`, "reintentando" copy).
+
+**Why deferred:** Post-MVP. The target use case is ~10 concurrent users on a stable connection; the complexity of an IndexedDB queue + background sync + merged optimistic/server state in the expense list is disproportionate to the offline risk at that scale. The server-side idempotency for expense creation (Idempotency-Key deduplication) is already implemented in 3.1 and will prevent duplicates if a user manually retries after a failure.
+
+**What would be needed if revisited:**
+- `web/src/lib/offlineQueue.ts` — IndexedDB module: enqueue pending creates with a stable key, dequeue on success, expose queue state
+- `web/src/lib/connectivity.ts` — `useOnline()` hook wrapping `navigator.onLine` + online/offline events
+- `ExpenseFormSheet` changes — generate idempotency key at intent-creation time (not at submit time); detect offline and enqueue instead of calling the API; show "guardado localmente" state
+- `QueuedExpenseRow` — visual variant of `ExpenseListItem` for unsynced items (pending indicator, "reintentando" copy on retry)
+- `ExpenseList` changes — merge queued (IndexedDB) items with server items; flush queue when online resumes; do not show stale balances while unsynced items are pending
+- Locale strings under `es.expense` / `es.expenseList`: queued, syncing, retry copy
+
+**Note on current `ExpenseFormSheet` bug:** `crypto.randomUUID()` is called inside `handleSubmit()` (line 148 of `ExpenseFormSheet.tsx`), so each manual retry gets a different key. Fix this when implementing the queue: generate the key when the user opens the form (or when the intent is first created) and keep it stable for the lifetime of that submission attempt.
 
 ## Deferred general
 - Use a static syntax analyzer

@@ -80,7 +80,11 @@
       "verQr": "Ver QR",
       "comingSoon": "Próximamente",
       "notFound": "Este grupo no existe o no tienes acceso.",
-      "errorLoading": "No se pudo cargar el grupo."
+      "errorLoading": "No se pudo cargar el grupo.",
+      "endsAt": "Expira el {date}",
+      "vanishedTitle": "Grupo no disponible",
+      "vanishedMessage": "Este grupo no existe o expiró y fue eliminado. Todos los gastos y balances ya no están disponibles.",
+      "backToHome": "Volver al inicio"
     },
     "viewMembers": "Ver miembros ({count})",
     "pendingBanner": "{count} solicitudes pendientes",

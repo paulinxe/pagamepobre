@@ -8,6 +8,7 @@ import { InviteShareActions } from './InviteShareActions'
 import { PendingJoinBanner } from './PendingJoinBanner'
 import { ExpenseFormSheet } from './ExpenseFormSheet'
 import { ExpenseList } from './ExpenseList'
+import { GroupVanishedScreen } from './GroupVanishedScreen'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import es from '../../locales/es.json'
@@ -16,6 +17,19 @@ const t = es.groups.hub
 
 function formatAmountCents(cents: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
+}
+
+function formatEndsAt(iso: string): string {
+  return new Date(iso).toLocaleDateString('es', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function isExpiringSoon(iso: string): boolean {
+  const msLeft = new Date(iso).getTime() - Date.now()
+  return msLeft > 0 && msLeft < 7 * 24 * 60 * 60 * 1000
 }
 
 export function GroupHubPage() {
@@ -29,6 +43,7 @@ export function GroupHubPage() {
 
   const [group, setGroup] = useState<GroupResponse | null>(stateGroup)
   const [loading, setLoading] = useState(!stateGroup)
+  const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
@@ -48,7 +63,7 @@ export function GroupHubPage() {
         if (cancelled) return
         if (err instanceof ApiError) {
           if (err.status === 403 || err.status === 404) {
-            navigate('/', { replace: true, state: { error: t.notFound } })
+            setNotFound(true)
             return
           }
           setError(resolveApiErrorMessage(err))
@@ -90,6 +105,10 @@ export function GroupHubPage() {
     return () => { cancelled = true }
   }, [group, id, accessToken])
 
+  if (notFound) {
+    return <GroupVanishedScreen />
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -121,9 +140,16 @@ export function GroupHubPage() {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="flex-1 text-center text-base text-lg font-semibold text-foreground pr-6">
-            {group.name}
-          </h1>
+          <div className="flex-1 flex flex-col items-center pr-6">
+            <h1 className="text-base text-lg font-semibold text-foreground">
+              {group.name}
+            </h1>
+            {group.endsAt && (
+              <p className={`text-xs ${isExpiringSoon(group.endsAt) ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                {t.endsAt.replace('{date}', formatEndsAt(group.endsAt))}
+              </p>
+            )}
+          </div>
         </div>
       </header>
 

@@ -145,6 +145,7 @@ export function ExpenseFormSheet({ groupId, onCreated }: ExpenseFormSheetProps) 
     if (!accessToken) return
 
     setSubmitting(true)
+    // BUG(6-1): key must be generated when the form opens and reused on retries; generating here means each retry sends a different key and the server creates duplicate expenses
     const idempotencyKey = crypto.randomUUID()
     const amountCents = parseAmount(amount)!
     const trimmedDesc = description.trim()
