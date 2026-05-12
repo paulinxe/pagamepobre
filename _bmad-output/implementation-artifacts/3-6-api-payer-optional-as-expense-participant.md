@@ -1,6 +1,6 @@
 # Story 3.6-api: Payer optional as expense participant — API
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -39,39 +39,39 @@ The current `CreateExpense` (and `UpdateExpense`) implementation **auto-adds the
 
 ## Tasks / Subtasks
 
-- [ ] **`CreateExpense.java` — remove auto-add payer** (AC: #1, #2, #4)
-  - [ ] Delete the block (currently lines ~64–67):
+- [x] **`CreateExpense.java` — remove auto-add payer** (AC: #1, #2, #4)
+  - [x] Delete the block (currently lines ~64–67):
     ```java
     // Auto-add payer if missing
     if (!participantIds.contains(payerId)) {
         participantIds.add(payerId);
     }
     ```
-  - [ ] Keep the min-2 check immediately after (no other changes to validation order)
-  - [ ] No change to payer validation — payer must still be an approved group member
+  - [x] Keep the min-2 check immediately after (no other changes to validation order)
+  - [x] No change to payer validation — payer must still be an approved group member
 
-- [ ] **`UpdateExpense.java` — remove auto-add payer** (AC: #3, #4)
-  - [ ] Delete the same block (currently lines ~63–65 in `UpdateExpense.java`):
+- [x] **`UpdateExpense.java` — remove auto-add payer** (AC: #3, #4)
+  - [x] Delete the same block (currently lines ~63–65 in `UpdateExpense.java`):
     ```java
     if (!participantIds.contains(payerId)) {
         participantIds.add(payerId);
     }
     ```
-  - [ ] Keep min-2 check and all other validation unchanged
+  - [x] Keep min-2 check and all other validation unchanged
 
-- [ ] **`ExpenseControllerTest.java` — replace obsolete test** (AC: #6)
-  - [ ] **Delete** `post_expense_without_payer_in_participants_auto_adds_payer` (currently asserts `participantIds.length() = 3` after auto-add)
-  - [ ] **Add** `post_expense_payer_not_in_participants_returns_201_with_original_participants`:
+- [x] **`ExpenseControllerTest.java` — replace obsolete test** (AC: #6)
+  - [x] **Delete** `post_expense_without_payer_in_participants_auto_adds_payer` (currently asserts `participantIds.length() = 3` after auto-add)
+  - [x] **Add** `post_expense_payer_not_in_participants_returns_201_with_original_participants`:
     - Payer = A, participants = [B, C]
     - Asserts `201`, `participantIds.length() = 2`, participants are exactly B and C
     - Asserts `payer_id` in DB = A
     - Asserts balance snapshot: A has positive net, B and C have negative net, sum = 0
-  - [ ] **Add** `post_expense_payer_not_in_participants_balance_is_correct`:
+  - [x] **Add** `post_expense_payer_not_in_participants_balance_is_correct`:
     - Payer = A, amount = 1000, participants = [B, C]
     - Verifies: A net = +1000, B net = -500, C net = -500 in `balance_snapshots`
 
-- [ ] **Verify no regression in `ExpenseUpdateControllerTest.java`** (AC: #5)
-  - [ ] Inspect existing update tests — all pass payer as one of the participants explicitly, so no changes should be needed; confirm this is the case
+- [x] **Verify no regression in `ExpenseUpdateControllerTest.java`** (AC: #5)
+  - [x] Inspect existing update tests — all pass payer as one of the participants explicitly, so no changes should be needed; confirm this is the case
 
 ## Dev Notes
 
@@ -134,10 +134,29 @@ All tests must pass including the full existing regression suite.
 
 ### Agent Model Used
 
-{{agent_model_name_version}}
+deepseek-v4-pro (via OpenCode)
 
 ### Debug Log References
 
 ### Completion Notes List
 
+- Removed auto-add payer block from `CreateExpense.java` (lines 64–67)
+- Removed auto-add payer block from `UpdateExpense.java` (lines 63–65)
+- Deleted obsolete test `post_expense_without_payer_in_participants_auto_adds_payer`
+- Added `post_expense_payer_not_in_participants_returns_201_with_original_participants` — verifies 201, participantIds=[B,C] (no payer auto-add), db payer_id=A, snapshot sum=0
+- Added `post_expense_payer_not_in_participants_balance_is_correct` — verifies exact net balances: payer +1000, each participant -500
+- Confirmed no regression: all 153 tests pass (ExpenseUpdateControllerTest: 11/11 pass, all existing tests green)
+- No changes to BalanceCalculator, ExpenseRepository, or any other service
+- Build: SUCCESS
+
 ### File List
+
+- api/src/main/java/com/pagamepobre/api/expense/service/CreateExpense.java (modified — removed auto-add payer block)
+- api/src/main/java/com/pagamepobre/api/expense/service/UpdateExpense.java (modified — removed auto-add payer block)
+- api/src/test/java/com/pagamepobre/api/functional/expense/controller/ExpenseControllerTest.java (modified — replaced 1 test, added 2 tests)
+- _bmad-output/implementation-artifacts/sprint-status.yaml (modified — status updated)
+- _bmad-output/implementation-artifacts/3-6-api-payer-optional-as-expense-participant.md (modified — tasks, status, agent record)
+
+## Change Log
+
+- 2026-05-12: Removed auto-add payer logic from CreateExpense and UpdateExpense; replaced obsolete test with two new tests verifying payer-optional behavior; all 153 tests pass.

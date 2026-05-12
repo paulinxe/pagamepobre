@@ -60,10 +60,6 @@ public class UpdateExpense {
             .distinct()
             .collect(Collectors.toList());
 
-        if (!participantIds.contains(payerId)) {
-            participantIds.add(payerId);
-        }
-
         if (participantIds.size() < 2) {
             throw new IllegalArgumentException("at_least_two_participants_required");
         }

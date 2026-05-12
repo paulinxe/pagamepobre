@@ -97,7 +97,34 @@ class ExpenseControllerTest {
     }
 
     @Test
-    void post_expense_without_payer_in_participants_auto_adds_payer() throws Exception {
+    void post_expense_payer_not_in_participants_returns_201_with_original_participants() throws Exception {
+        TestUsers users = createThreeMemberScenario();
+
+        String idempotencyKey = UUID.randomUUID().toString();
+        MvcResult result = mockMvc.perform(post("/api/v1/groups/" + users.groupId + "/expenses")
+                .header("Authorization", "Bearer " + users.tokenA)
+                .header("Idempotency-Key", idempotencyKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":3000,\"description\":\"Cafe\",\"participantIds\":[\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.participantIds.length()").value(2))
+            .andExpect(jsonPath("$.participantIds[0]").value(users.memberIdB.toString()))
+            .andExpect(jsonPath("$.participantIds[1]").value(users.memberIdC.toString()))
+            .andExpect(jsonPath("$.payerId").value(users.memberIdA.toString()))
+            .andReturn();
+
+        String expenseId = jsonPathValue(result, "id");
+        UUID payerId = jdbcTemplate.queryForObject("SELECT payer_id FROM expenses WHERE id = ?", UUID.class, UUID.fromString(expenseId));
+        assertThat(payerId).isEqualTo(users.memberIdA);
+
+        Integer snapshotSum = jdbcTemplate.queryForObject(
+            "SELECT COALESCE(SUM(net_balance_cents), 0) FROM balance_snapshots WHERE group_id = ?",
+            Integer.class, users.groupId);
+        assertThat(snapshotSum).isEqualTo(0);
+    }
+
+    @Test
+    void post_expense_payer_not_in_participants_balance_is_correct() throws Exception {
         TestUsers users = createThreeMemberScenario();
 
         String idempotencyKey = UUID.randomUUID().toString();
@@ -105,9 +132,22 @@ class ExpenseControllerTest {
                 .header("Authorization", "Bearer " + users.tokenA)
                 .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":3000,\"description\":\"Cafe\",\"participantIds\":[\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.participantIds.length()").value(3));
+                .content("{\"payerId\":\"" + users.memberIdA + "\",\"amountCents\":1000,\"description\":\"Payer not in split\",\"participantIds\":[\"" + users.memberIdB + "\",\"" + users.memberIdC + "\"]}"))
+            .andExpect(status().isCreated());
+
+        Integer aNet = jdbcTemplate.queryForObject(
+            "SELECT net_balance_cents FROM balance_snapshots WHERE group_id = ? AND member_id = ?",
+            Integer.class, users.groupId, users.memberIdA);
+        Integer bNet = jdbcTemplate.queryForObject(
+            "SELECT net_balance_cents FROM balance_snapshots WHERE group_id = ? AND member_id = ?",
+            Integer.class, users.groupId, users.memberIdB);
+        Integer cNet = jdbcTemplate.queryForObject(
+            "SELECT net_balance_cents FROM balance_snapshots WHERE group_id = ? AND member_id = ?",
+            Integer.class, users.groupId, users.memberIdC);
+
+        assertThat(aNet).isEqualTo(1000);
+        assertThat(bNet).isEqualTo(-500);
+        assertThat(cNet).isEqualTo(-500);
     }
 
     // --- Validation errors ---

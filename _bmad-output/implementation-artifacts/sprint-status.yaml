@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: "2026-04-18T16:16:57+02:00"
-last_updated: "2026-05-11T12:00:00+02:00"
+last_updated: "2026-05-12T16:00:00+02:00"
 project: pagamepobre
 project_key: NOKEY
 tracking_system: file-system
@@ -83,7 +83,7 @@ development_status:
   3-4-web-remove-expense-per-product-rules: done
   3-5-api-group-expense-total: done
   3-5-web-group-expense-total: done
-  3-6-api-payer-optional-as-expense-participant: ready-for-dev
+  3-6-api-payer-optional-as-expense-participant: done
   3-6-web-payer-optional-as-expense-participant: ready-for-dev
   epic-3-retrospective: optional
 

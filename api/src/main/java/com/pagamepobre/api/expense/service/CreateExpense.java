@@ -61,11 +61,6 @@ public class CreateExpense {
             .distinct()
             .collect(Collectors.toList());
 
-        // Auto-add payer if missing
-        if (!participantIds.contains(payerId)) {
-            participantIds.add(payerId);
-        }
-
         // Minimum 2 unique participants
         if (participantIds.size() < 2) {
             throw new IllegalArgumentException("at_least_two_participants_required");
