@@ -11,5 +11,7 @@ app:
     secure: false   # No HTTPS in local dev; override prod default
 
 logging:
+  file:
+    name: ""
   level:
     root: INFO

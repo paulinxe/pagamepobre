@@ -44,6 +44,8 @@ RUN groupadd -g ${BUILD_GID} app && \
     useradd -u ${BUILD_UID} -g app -s /bin/sh -m app
 WORKDIR /app
 COPY --from=builder --chown=${BUILD_UID}:${BUILD_GID} /build/target/*.jar app.jar
+RUN mkdir -p /var/log/pagamepobre && \
+    chown app:app /var/log/pagamepobre
 EXPOSE 8080
 USER app
 ENTRYPOINT ["java", "-jar", "app.jar"]

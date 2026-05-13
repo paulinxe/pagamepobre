@@ -7,10 +7,11 @@ set -eu
 # Maven output lives under /var/maven-target (named volume), not ./api/target under
 # the bind mount, so UID mismatches on the host tree cannot block creating classes/.
 if [ "$(id -u)" = 0 ]; then
-	mkdir -p /home/app/.m2 /var/maven-target
+	mkdir -p /home/app/.m2 /var/maven-target /var/log/pagamepobre
 	chown -R app:app /home/app/.m2
 	chown -R app:app /var/maven-target
 	chmod -R u+rwX /var/maven-target
+	chown -R app:app /var/log/pagamepobre
 	exec runuser -u app -g app -- /usr/local/bin/mvn-entrypoint.sh "$@"
 fi
 exec /usr/local/bin/mvn-entrypoint.sh "$@"

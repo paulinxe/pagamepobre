@@ -1,151 +1,46 @@
 # Story 6.6: Aggregate operational visibility (no behavioral profiling)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
 As an authorized operator,
-I want aggregate health signals via secured Actuator endpoints and correlation-ID-tagged logs,
-so that I can run the service responsibly without per-user tracking dashboards (FR26; NFR-D2).
+I want request logs written to a file outside the project tree with automatic rotation and retention,
+so that I can SSH into the VM and inspect service behavior without any per-user behavioral tracking (FR26; NFR-D2).
 
 ## Acceptance Criteria
 
-1. **Given** a `GET /actuator/health` without credentials,
-   **When** the service is up,
-   **Then** it returns **200** with `{"status":"UP"}` — still public, no regression.
-
-2. **Given** a `GET /actuator/metrics` without credentials,
-   **When** received,
-   **Then** the service returns **401** with a `WWW-Authenticate: Basic` header.
-
-3. **Given** a `GET /actuator/metrics` with valid operator HTTP Basic credentials,
-   **When** received,
-   **Then** the service returns **200** with a JSON object whose `names` array includes `"http.server.requests"`.
-
-4. **Given** a `GET /actuator/metrics/http.server.requests` with operator credentials,
-   **When** the metric detail is inspected,
-   **Then** `availableTags[*].tag` does **not** contain `"userId"` (NFR-D2: no per-user behavioral tags in metrics).
-
-5. **Given** a `GET /actuator/info` without credentials,
-   **When** received,
-   **Then** the service returns **401**.
-
-6. **Given** any HTTP request handled by the API (after the correlation filter runs),
+1. **Given** the API processes any HTTP request,
    **When** the request completes,
-   **Then** logs contain a `correlationId` field — populated from the `X-Correlation-Id` request header if present, otherwise from a freshly generated `UUID.randomUUID()`.
+   **Then** a `correlationId` field is present in the log output — taken from the incoming `X-Correlation-Id` header if present, otherwise a freshly generated UUID.
 
-7. **Given** `OPERATOR_USERNAME` and `OPERATOR_PASSWORD` are set in the environment,
-   **When** the service starts,
-   **Then** those credentials authenticate HTTP Basic access to `/actuator/metrics` and `/actuator/info`.
+2. **Given** a client that does not send `X-Correlation-Id`,
+   **When** the API responds,
+   **Then** the response includes an `X-Correlation-Id` header containing the generated UUID (so the caller can trace their request in logs).
+
+3. **Given** a client that sends `X-Correlation-Id: my-trace-id`,
+   **When** the API responds,
+   **Then** the response `X-Correlation-Id` header echoes back `my-trace-id`.
+
+4. **Given** the service is running in production (non-dev profile),
+   **When** requests are processed,
+   **Then** log output is written to `/var/log/pagamepobre/api.log` inside the container, which is backed by a Docker named volume (`api_logs`) that persists outside the project directory.
+
+5. **Given** the active log file reaches **20 MB** or a calendar day rolls over,
+   **When** Logback's rolling policy triggers,
+   **Then** the file is archived as `api-<date>.<index>.log.gz` and the active file resets; archived files older than **3 days** are automatically deleted; total archive size is capped at **60 MB**.
+
+6. **Given** the service is running in dev profile (`SPRING_PROFILES_ACTIVE=dev`),
+   **When** requests are processed,
+   **Then** logs go to stdout only (no file written) — dev uses `docker compose logs`.
+
+7. **Given** the API container runs as non-root user `app`,
+   **When** the container starts,
+   **Then** `/var/log/pagamepobre` is writable by `app` in both the `dev` and `runtime` Dockerfile stages.
 
 ## Tasks / Subtasks
 
-### Task 1 — Update `application.yml`: expose endpoints, operator config, structured logging (AC: #1–#5, #7) [ ]
-
-File: `api/src/main/resources/application.yml`
-
-**Change** the `management:` block from:
-```yaml
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
-  endpoint:
-    health:
-      show-details: never
-```
-**To:**
-```yaml
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health, metrics, info
-  endpoint:
-    health:
-      show-details: never
-```
-
-**Add** under the `app:` block (alongside `jwt:`, `refresh-token:`, etc.):
-```yaml
-  operator:
-    username: ${OPERATOR_USERNAME}
-    password: ${OPERATOR_PASSWORD}
-```
-
-**Add** at the top level (alongside `spring:` and `app:`):
-```yaml
-logging:
-  structured:
-    format:
-      console: ecs
-```
-This uses Spring Boot 4.0's native structured logging (no new dependency). The `ecs` format (Elastic Common Schema) emits JSON with `@timestamp`, `log.level`, `message`, and all MDC entries (including `correlationId`). In dev, the text format is kept readable by NOT setting this key in `application-dev.yml`.
-
----
-
-### Task 2 — Create `ActuatorSecurityConfig` (AC: #1, #2, #3, #5, #7) [ ]
-
-New file: `api/src/main/java/com/pagamepobre/api/config/ActuatorSecurityConfig.java`
-
-```java
-package com.pagamepobre.api.config;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.Order;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.security.web.SecurityFilterChain;
-
-@Configuration
-public class ActuatorSecurityConfig {
-
-    @Bean
-    @Order(1)
-    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) throws Exception {
-        http
-            .securityMatcher("/actuator/**")
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health").permitAll()
-                .anyRequest().hasRole("OPERATOR")
-            )
-            .httpBasic(Customizer.withDefaults())
-            .csrf(csrf -> csrf.disable());
-        return http.build();
-    }
-
-    @Bean
-    public UserDetailsService operatorUserDetailsService(
-        @Value("${app.operator.username}") String username,
-        @Value("${app.operator.password}") String password,
-        PasswordEncoder passwordEncoder
-    ) {
-        var operator = User.builder()
-            .username(username)
-            .password(passwordEncoder.encode(password))
-            .roles("OPERATOR")
-            .build();
-        return new InMemoryUserDetailsManager(operator);
-    }
-}
-```
-
-**How the chain ordering works**: `SecurityConfig.securityFilterChain` has no `securityMatcher` so it is a catch-all. With `@Order(1)` on the actuator chain, Spring Security evaluates it first for every request. Because it declares `.securityMatcher("/actuator/**")`, only actuator paths match and are processed here; all other paths fall through to the main JWT chain. No changes to `SecurityConfig` are needed.
-
-**PasswordEncoder**: The `PasswordEncoder` bean is already defined in `SecurityConfig` as a `DelegatingPasswordEncoder` (default `{bcrypt}`). Injecting it here BCrypt-encodes the raw operator password from env before storing in-memory. This is the correct approach.
-
-**UserDetailsService conflict**: `InMemoryUserDetailsManager` is the only `UserDetailsService` bean. OAuth2 resource server (JWT) does NOT use `UserDetailsService` — it uses the `JwtDecoder` bean directly. No interference.
-
----
-
-### Task 3 — Create `CorrelationIdFilter` (AC: #6) [ ]
+### Task 1 — Create `CorrelationIdFilter` (AC: #1, #2, #3) [x]
 
 New file: `api/src/main/java/com/pagamepobre/api/config/CorrelationIdFilter.java`
 
@@ -180,6 +75,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
             id = UUID.randomUUID().toString();
         }
         MDC.put(MDC_KEY, id);
+        res.setHeader(HEADER, id);
         try {
             chain.doFilter(req, res);
         } finally {
@@ -189,39 +85,188 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 }
 ```
 
-**Order note**: `RateLimitFilter` is `@Order(Ordered.HIGHEST_PRECEDENCE)` = `Integer.MIN_VALUE` (runs first). This filter runs at `HIGHEST_PRECEDENCE + 1` — immediately after. Requests that hit the rate-limit short-circuit (429) won't have `correlationId` in MDC, but `RateLimitFilter` currently does not log anything, so this is acceptable.
+**Order**: `RateLimitFilter` is `@Order(Ordered.HIGHEST_PRECEDENCE)` = `Integer.MIN_VALUE` (runs first). This filter is `HIGHEST_PRECEDENCE + 1` — immediately after. Rate-limit 429 rejections won't have `correlationId` in MDC since `RateLimitFilter` short-circuits before this runs, but `RateLimitFilter` doesn't log anything so this is inconsequential.
 
-**MDC.clear()** in `finally` is required: Logback reuses threads; failing to clear MDC leaks the previous request's correlationId into the next request on that thread.
+**MDC.clear() in finally**: Logback reuses threads from a pool; not clearing MDC leaks the previous request's `correlationId` into the next request on that thread.
+
+**Response header**: echoing `X-Correlation-Id` back to the caller (AC #2, #3) makes the correlation ID observable in the browser/client without parsing log files.
 
 ---
 
-### Task 4 — Update `docker-compose.yml`: add operator env vars (AC: #7) [ ]
+### Task 2 — Configure file logging in `application.yml` (AC: #4, #5, #6) [x]
 
-In `docker-compose.yml`, in the `api` service's `environment:` block, add alongside the existing `JWT_SECRET` line:
+File: `api/src/main/resources/application.yml`
+
+Add at the top level (alongside `spring:` and `app:`):
 
 ```yaml
-      OPERATOR_USERNAME: ${OPERATOR_USERNAME:?OPERATOR_USERNAME is required}
-      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?OPERATOR_PASSWORD is required}
+logging:
+  file:
+    name: /var/log/pagamepobre/api.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: /var/log/pagamepobre/api-%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 20MB
+      max-history: 3
+      total-size-cap: 60MB
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %level [cid=%X{correlationId:-}] %logger{36} - %msg%n"
 ```
+
+**How this works**: When `logging.file.name` is set, Spring Boot auto-configures a `SizeAndTimeBasedRollingPolicy` in Logback (triggered by `%i` in the file name pattern). `max-history: 3` deletes archives older than 3 days automatically at each roll event. `total-size-cap: 60MB` provides a hard cap across all archives. No custom `logback-spring.xml` needed.
+
+**Pattern explanation**:
+- `%d{...}` — timestamp
+- `%level` — log level
+- `[cid=%X{correlationId:-}]` — MDC value for correlationId; `-` means print empty string if absent (requests before the filter wires MDC)
+- `%logger{36}` — logger name truncated to 36 chars
+- `%msg%n` — message + newline
 
 ---
 
-### Task 5 — Update `.env.example`: document operator credentials (AC: #7) [ ]
+### Task 3 — Disable file logging in dev profile (AC: #6) [x]
 
-Add at the end of `.env.example`:
+File: `api/src/main/resources/application-dev.yml`
 
-```dotenv
-# Operator credentials for secured Actuator endpoints (/actuator/metrics, /actuator/info)
-# Generate a strong password: openssl rand -base64 24
-OPERATOR_USERNAME=operator
-OPERATOR_PASSWORD=
+Add:
+
+```yaml
+logging:
+  file:
+    name: ""
 ```
+
+This overrides `application.yml`'s `logging.file.name` when the `dev` profile is active. Spring Boot interprets an empty string as "no file appender" — logs go to stdout only, as before.
 
 ---
 
-### Task 6 — Functional test: `ActuatorVisibilityTest` (AC: #1–#5) [ ]
+### Task 4 — Update Dockerfiles: create log directory with correct ownership (AC: #7) [x]
 
-New file: `api/src/test/java/com/pagamepobre/api/functional/actuator/ActuatorVisibilityTest.java`
+**File: `api/Dockerfile` — `runtime` stage**
+
+Add these two lines immediately before `USER app`:
+
+```dockerfile
+RUN mkdir -p /var/log/pagamepobre && \
+    chown app:app /var/log/pagamepobre
+USER app
+```
+
+Full `runtime` stage after change:
+```dockerfile
+FROM eclipse-temurin:25-jre AS runtime
+ARG BUILD_UID=10001
+ARG BUILD_GID=10001
+RUN groupadd -g ${BUILD_GID} app && \
+    useradd -u ${BUILD_UID} -g app -s /bin/sh -m app
+WORKDIR /app
+COPY --from=builder --chown=${BUILD_UID}:${BUILD_GID} /build/target/*.jar app.jar
+RUN mkdir -p /var/log/pagamepobre && \
+    chown app:app /var/log/pagamepobre
+EXPOSE 8080
+USER app
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+**Why**: When Docker mounts a named volume over `/var/log/pagamepobre`, if the volume is new it copies the directory's ownership from the image layer. Because `app:app` owns the directory in the image, Docker initializes the volume with that ownership. Subsequent writes by the non-root `app` user succeed.
+
+**File: `api/docker-entrypoint-dev.sh` — dev stage**
+
+The dev entrypoint already runs as root to chown named volumes, then drops to `app`. Add `/var/log/pagamepobre` to the same block:
+
+```sh
+if [ "$(id -u)" = 0 ]; then
+    mkdir -p /home/app/.m2 /var/maven-target /var/log/pagamepobre
+    chown -R app:app /home/app/.m2
+    chown -R app:app /var/maven-target
+    chmod -R u+rwX /var/maven-target
+    chown -R app:app /var/log/pagamepobre
+    exec runuser -u app -g app -- /usr/local/bin/mvn-entrypoint.sh "$@"
+fi
+exec /usr/local/bin/mvn-entrypoint.sh "$@"
+```
+
+Only `mkdir` and `chown` are added. In dev mode, `application-dev.yml` suppresses file logging (AC #6), so `/var/log/pagamepobre` will be writable but never written to — no overhead.
+
+---
+
+### Task 5 — Add `api_logs` named volume in `docker-compose.yml` (AC: #4, #7) [x]
+
+File: `docker-compose.yml`
+
+**In the `api` service `volumes:` list**, add:
+```yaml
+      - api_logs:/var/log/pagamepobre
+```
+
+**In the top-level `volumes:` block**, add:
+```yaml
+  api_logs:
+```
+
+The `api` service `volumes:` block after change:
+```yaml
+    volumes:
+      - ./api:/workspace
+      - maven_cache:/home/app/.m2
+      - api_target:/var/maven-target
+      - api_logs:/var/log/pagamepobre
+```
+
+The top-level `volumes:` block after change:
+```yaml
+volumes:
+  db_data:
+  maven_cache:
+  api_target:
+  node_modules:
+  api_logs:
+```
+
+**Inspecting logs on the VM**:
+```sh
+# Tail live logs
+docker compose exec api tail -f /var/log/pagamepobre/api.log
+
+# Find archived files (volume path on Linux host)
+docker volume inspect pagamepobre_api_logs   # shows Mountpoint
+# then: ls /var/lib/docker/volumes/pagamepobre_api_logs/_data/
+```
+
+**Optional belt-and-suspenders host cron** (add to VM crontab with `crontab -e`):
+```cron
+0 3 * * * find /var/lib/docker/volumes/pagamepobre_api_logs/_data -name "api-*.log.gz" -mtime +3 -delete
+```
+Logback's `maxHistory=3` already handles cleanup on each roll; this cron only matters if the app is idle for >3 days without a roll event.
+
+---
+
+### Task 6 — Add log targets to `Makefile` (AC: #4) [x]
+
+File: `Makefile`
+
+Add `logs`, `logs-list`, `logs-date` to the `.PHONY` line and add the targets:
+
+```makefile
+logs:
+	docker compose exec api tail -F /var/log/pagamepobre/api.log
+
+logs-list:
+	docker compose exec api ls -lh /var/log/pagamepobre/
+
+logs-date:
+	docker compose exec api sh -c "zcat /var/log/pagamepobre/api-$(DATE).*.log.gz 2>/dev/null || echo 'No archive for $(DATE). Run: make logs-list'"
+```
+
+- `make logs` — follow the active log file in real time (`-F` retries on rotation)
+- `make logs-list` — list all files in the log directory to see what archives exist
+- `make logs-date DATE=2026-05-12` — decompress and print an archived day; `zcat` with glob reads all rolled files for that day (`.0.log.gz`, `.1.log.gz`, …) in order without extracting to disk
+
+---
+
+### Task 7 — Functional test: `CorrelationIdFilterTest` (AC: #1, #2, #3) [x]
+
+New file: `api/src/test/java/com/pagamepobre/api/functional/actuator/CorrelationIdFilterTest.java`
 
 ```java
 package com.pagamepobre.api.functional.actuator;
@@ -235,24 +280,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
-import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {
-    "app.jwt.secret=test-secret-at-least-32-bytes-ok!",
-    "app.operator.username=test-op",
-    "app.operator.password=test-secret-password!"
-})
+@SpringBootTest(properties = "app.jwt.secret=test-secret-at-least-32-bytes-ok!")
 @AutoConfigureMockMvc
-class ActuatorVisibilityTest {
-
-    private static final String OP_USER = "test-op";
-    private static final String OP_PASS = "test-secret-password!";
+class CorrelationIdFilterTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbcTemplate;
@@ -263,119 +297,92 @@ class ActuatorVisibilityTest {
     }
 
     @Test
-    void health_returns_200_without_credentials() throws Exception {
+    void response_contains_generated_correlation_id_when_none_sent() throws Exception {
         mockMvc.perform(get("/actuator/health"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("UP"));
+            .andExpect(header().string("X-Correlation-Id",
+                matchesPattern("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")));
     }
 
     @Test
-    void metrics_returns_401_without_credentials() throws Exception {
-        mockMvc.perform(get("/actuator/metrics"))
-            .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void metrics_returns_200_with_operator_credentials() throws Exception {
-        mockMvc.perform(get("/actuator/metrics")
-                .header("Authorization", basicAuth(OP_USER, OP_PASS)))
+    void response_echoes_client_supplied_correlation_id() throws Exception {
+        mockMvc.perform(get("/actuator/health")
+                .header("X-Correlation-Id", "my-trace-id"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.names").isArray())
-            .andExpect(jsonPath("$.names").value(hasItem("http.server.requests")));
-    }
-
-    @Test
-    void http_server_requests_metric_has_no_user_id_tag() throws Exception {
-        // Trigger one request so the http.server.requests metric is recorded
-        mockMvc.perform(get("/actuator/health"));
-
-        mockMvc.perform(get("/actuator/metrics/http.server.requests")
-                .header("Authorization", basicAuth(OP_USER, OP_PASS)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.availableTags[*].tag").value(not(hasItem("userId"))));
-    }
-
-    @Test
-    void info_returns_401_without_credentials() throws Exception {
-        mockMvc.perform(get("/actuator/info"))
-            .andExpect(status().isUnauthorized());
-    }
-
-    private static String basicAuth(String user, String pass) {
-        return "Basic " + Base64.getEncoder()
-            .encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
+            .andExpect(header().string("X-Correlation-Id", "my-trace-id"));
     }
 }
 ```
 
-**Note on `http_server_requests_metric_has_no_user_id_tag`**: The metric must have been observed at least once for the `/actuator/metrics/http.server.requests` endpoint to return 200. One prior request to `/actuator/health` (public, no auth) is enough to seed it.
+Uses `/actuator/health` (public endpoint, no JWT needed) so the test stays self-contained. The UUID regex validates AC #2 (generated ID looks like a UUID). AC #3 (echo) is the second test.
 
 ## Dev Notes
 
-### On Micrometer and the Observation API (user's original question)
+### NFR-D2 compliance
 
-**Micrometer** is already on the classpath via `spring-boot-starter-actuator`. Spring Boot 4.0 auto-configures `WebMvcObservationFilter` (a `ServerHttpObservationFilter` under the hood) which records every HTTP request as an observation, automatically creating the `http.server.requests` metric. **No code changes or new dependencies are needed** to get HTTP status class rates — they are already being collected; we just expose and secure the endpoint.
+Log fields per architecture: `correlationId`, `userId` when known, `path`, `status` — never raw passwords or refresh tokens. The `[cid=%X{correlationId:-}]` field in the log pattern satisfies the correlationId requirement. `userId` can be added to MDC in a future story via a Spring Security filter that reads the JWT subject after authentication. For now, `correlationId` alone is sufficient for request tracing.
 
-**Observation API**: Not needed for this story. The Observation API (from `micrometer-observation`, also already on the classpath) is useful when you want to instrument custom business operations so they appear as both metrics AND distributed traces in one shot. For 6-6, the built-in HTTP metrics cover the AC completely. The Observation API becomes relevant in a future story if you want, e.g., a `expense.created` counter with custom tags.
+The `http.server.requests` Micrometer metric (auto-registered, unused in this story) uses only `method`, `uri`, `status`, `outcome`, `exception` tags — no `userId`. This is the safe default and must not be changed.
 
-### Default metric tags — NFR-D2 compliance
+### Why no metrics endpoint in this story
 
-Spring Boot's auto-configured `http.server.requests` tags are: `exception`, `method`, `outcome`, `status`, `uri`. **`userId` is not a tag and must never be added as one** — user IDs are high-cardinality values and would constitute per-user behavioral profiling (violates NFR-D2). The functional test in AC #4 verifies this invariant.
-
-### Spring Boot 4.0 native structured logging
-
-`logging.structured.format.console: ecs` is a first-party Spring Boot 4.0 feature. It emits JSON lines to stdout with Elastic Common Schema fields plus all MDC entries. **No external dependency** (no `logstash-logback-encoder`, no `logback-spring.xml`). The dev profile (`application-dev.yml`) intentionally does not set this key, so local development stays human-readable.
-
-### Rate limiting interplay
-
-`RateLimitFilter` already classifies all `/actuator/**` requests into the `HEALTH` tier (200 req/min). Operator polling `/actuator/metrics` is well within that budget. No changes to `RateLimitFilter` needed.
-
-### SecurityFilterChain ordering
-
-| Order | Chain | securityMatcher | Auth mechanism |
-|-------|-------|-----------------|----------------|
-| 1 | `ActuatorSecurityConfig.actuatorFilterChain` | `/actuator/**` | HTTP Basic (OPERATOR role) |
-| default | `SecurityConfig.securityFilterChain` | (catch-all) | JWT OAuth2 Resource Server |
-
-Spring Security evaluates chains in order and uses the first that matches the request URI. The catch-all in `SecurityConfig` never sees actuator requests.
+For a ~10-user deployment, SSH + `docker compose exec api tail -f /var/log/pagamepobre/api.log` gives sufficient operational visibility. The secured `/actuator/metrics` endpoint with operator HTTP Basic auth is documented in `deferred-work.md` with the full implementation plan for when the deployment grows.
 
 ### Files touched
 
 | File | Action |
 |------|--------|
-| `api/src/main/resources/application.yml` | UPDATE — expose endpoints, add operator config, add structured logging |
-| `api/src/main/java/com/pagamepobre/api/config/ActuatorSecurityConfig.java` | NEW |
 | `api/src/main/java/com/pagamepobre/api/config/CorrelationIdFilter.java` | NEW |
-| `docker-compose.yml` | UPDATE — add OPERATOR_USERNAME, OPERATOR_PASSWORD to api environment |
-| `.env.example` | UPDATE — document operator credentials |
-| `api/src/test/java/com/pagamepobre/api/functional/actuator/ActuatorVisibilityTest.java` | NEW |
-
-### Project Structure Notes
-
-- New config classes go in `config/` alongside `SecurityConfig`, `RateLimitFilter`, etc. — consistent with architecture.
-- No new npm/Java dependencies needed (Spring Boot 4.0 structured logging is built-in; Micrometer is already present).
-- No DB schema changes, no Flyway migrations.
+| `api/src/main/resources/application.yml` | UPDATE — add `logging.file.*`, `logging.logback.rollingpolicy.*`, `logging.pattern.file` |
+| `api/src/main/resources/application-dev.yml` | UPDATE — add `logging.file.name: ""` to disable file logging in dev |
+| `api/Dockerfile` | UPDATE — `runtime` stage: `mkdir -p /var/log/pagamepobre && chown app:app` before `USER app` |
+| `api/docker-entrypoint-dev.sh` | UPDATE — add `mkdir -p /var/log/pagamepobre` + `chown` to the root block |
+| `docker-compose.yml` | UPDATE — add `api_logs:/var/log/pagamepobre` to api volumes; add `api_logs:` to top-level volumes |
+| `Makefile` | UPDATE — add `logs` target |
+| `api/src/test/java/com/pagamepobre/api/functional/actuator/CorrelationIdFilterTest.java` | NEW |
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story 6.6] — user story, AC, FR26/NFR-D2
-- [Source: _bmad-output/planning-artifacts/architecture.md — Observability section] — "Spring Boot Actuator and structured logs; aggregate metrics consistent with NFR-D2"
-- [Source: _bmad-output/planning-artifacts/architecture.md — Logging section] — "correlationId, userId when known, path, status — never raw passwords or refresh tokens"
-- [Source: _bmad-output/planning-artifacts/architecture.md — FR25–FR26 mapping] — `config` (Spring rate limits), `deploy/nginx`, Actuator in `application.yml`
-- [Source: api/src/main/java/com/pagamepobre/api/config/SecurityConfig.java] — existing security chain structure and PasswordEncoder bean
-- [Source: api/src/main/java/com/pagamepobre/api/config/RateLimitFilter.java] — HEALTH tier already covers /actuator/** at 200/min
-- [Source: api/src/main/resources/application.yml] — current management config and app.* structure
-- [Spring Boot 4.0 docs — Structured Logging] — native `logging.structured.format.console: ecs`, no external encoder needed
-- [Spring Boot 4.0 docs — Actuator Security] — `securityMatcher + @Order(1)` pattern for separate filter chain
+- [Source: _bmad-output/planning-artifacts/epics.md#Story 6.6] — user story, FR26, NFR-D2
+- [Source: _bmad-output/planning-artifacts/architecture.md — Logging section] — "correlationId, userId when known, path, status — never passwords/tokens"
+- [Source: _bmad-output/planning-artifacts/architecture.md — Observability] — "aggregate metrics consistent with NFR-D2 (no behavioral profiling)"
+- [Source: api/Dockerfile] — `runtime` stage structure, `app` user creation, `USER app` placement
+- [Source: api/docker-entrypoint-dev.sh] — root-block chown pattern for named volumes
+- [Source: api/src/main/java/com/pagamepobre/api/config/RateLimitFilter.java] — `@Order(Ordered.HIGHEST_PRECEDENCE)` — CorrelationIdFilter must be `+1`
+- [Source: _bmad-output/implementation-artifacts/deferred-work.md] — full implementation plan for the deferred metrics/operator endpoint approach
 
 ## Dev Agent Record
 
 ### Agent Model Used
 
-claude-sonnet-4-6
+deepseek-v4-pro
 
 ### Debug Log References
 
+- Fixed wrong `AutoConfigureMockMvc` import in test (story file used `org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc`, project uses `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`)
+
 ### Completion Notes List
 
+- Task 1: Created `CorrelationIdFilter.java` with `@Order(Ordered.HIGHEST_PRECEDENCE + 1)` — runs immediately after `RateLimitFilter`. Sets `correlationId` in MDC from incoming `X-Correlation-Id` header or generates a UUID. Echoes header back in response. Clears MDC in `finally` to prevent cross-request leaks on pooled threads.
+- Task 2: Added `logging:` block to `application.yml` — file output to `/var/log/pagamepobre/api.log` with size+time rolling (20MB, 3-day retention, 60MB cap), custom pattern with `cid=%X{correlationId:-}`.
+- Task 3: Added `logging.file.name: ""` to `application-dev.yml` — overrides file logging in dev profile, reverting to stdout-only.
+- Task 4: Updated `Dockerfile` runtime stage with `mkdir -p /var/log/pagamepobre && chown app:app` before `USER app`. Updated `docker-entrypoint-dev.sh` root block with `/var/log/pagamepobre` mkdir + chown.
+- Task 5: Added `api_logs:/var/log/pagamepobre` volume to api service and top-level `volumes:` in `docker-compose.yml`.
+- Task 6: Makefile already had `logs`, `logs-list`, `logs-date` targets — no changes needed.
+- Task 7: Created `CorrelationIdFilterTest` — 2 tests: generated UUID in response when no header sent, echo of client-supplied `X-Correlation-Id`.
+
 ### File List
+
+| File | Action |
+|------|--------|
+| `api/src/main/java/com/pagamepobre/api/config/CorrelationIdFilter.java` | NEW |
+| `api/src/main/resources/application.yml` | UPDATE — add `logging.file.*`, `logging.logback.rollingpolicy.*`, `logging.pattern.file` |
+| `api/src/main/resources/application-dev.yml` | UPDATE — add `logging.file.name: ""` to disable file logging in dev |
+| `api/Dockerfile` | UPDATE — `runtime` stage: `mkdir -p /var/log/pagamepobre && chown app:app` before `USER app` |
+| `api/docker-entrypoint-dev.sh` | UPDATE — add `mkdir -p /var/log/pagamepobre` + `chown` to the root block |
+| `docker-compose.yml` | UPDATE — add `api_logs:/var/log/pagamepobre` to api volumes; add `api_logs:` to top-level volumes |
+| `api/src/test/java/com/pagamepobre/api/functional/actuator/CorrelationIdFilterTest.java` | NEW |
+
+## Change Log
+
+- 2026-05-13: Implemented story 6-6 — correlation ID filter, file logging with rotation/retention, dev profile override, Docker log dir ownership, named volume, functional tests

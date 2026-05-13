@@ -43,6 +43,18 @@ app:
 
 # Configures Spring Boot Actuator
 # it enables a minimal /actuator/health endpoint that returns a simple up/down status, without leaking any internal system information
+logging:
+  file:
+    name: /var/log/pagamepobre/api.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: /var/log/pagamepobre/api-%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 20MB
+      max-history: 3
+      total-size-cap: 60MB
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %level [cid=%X{correlationId:-}] %logger{36} - %msg%n"
+
 management:
   endpoints:
     web:

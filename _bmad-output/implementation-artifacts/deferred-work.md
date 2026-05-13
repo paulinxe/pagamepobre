@@ -54,6 +54,36 @@ User story: scan a QR encoding the same invite URL to land in the join flow; pas
 - A/B integration into the join/unirse entry point screen
 - Locale strings under `es.join` for scanner prompts and permission-denied messaging
 
+## Deferred: 6-6 (post-MVP) — secured Actuator metrics endpoint for operators
+
+**What was deferred:** The original 6-6 plan included a secured `/actuator/metrics` endpoint with HTTP Basic auth for an operator role, so aggregate HTTP status class rates could be inspected without connecting to the VM. Implementation would have required:
+
+- **`ActuatorSecurityConfig.java`** — `@Order(1)` `SecurityFilterChain` with `securityMatcher("/actuator/**")` requiring `OPERATOR` role via HTTP Basic for `/actuator/metrics` and `/actuator/info`, while keeping `/actuator/health` public.
+- **`UserDetailsService` bean** — `InMemoryUserDetailsManager` with a single operator user; credentials from env vars `OPERATOR_USERNAME` / `OPERATOR_PASSWORD`; password BCrypt-encoded via the existing `PasswordEncoder` bean from `SecurityConfig`.
+- **`application.yml`** — `management.endpoints.web.exposure.include: health, metrics, info`; `app.operator.username/password` config keys wired to `${OPERATOR_USERNAME}` / `${OPERATOR_PASSWORD}`.
+- **`docker-compose.yml` + `.env.example`** — expose `OPERATOR_USERNAME` / `OPERATOR_PASSWORD` env vars.
+- **`ActuatorVisibilityTest`** — functional test covering: health is public, metrics returns 401 without credentials, 200 with credentials, `http.server.requests` metric names present, no `userId` tag in available tags (NFR-D2 invariant).
+- **Structured logging** — `logging.structured.format.console: ecs` (Spring Boot 4.0 native, no new dependency) for machine-readable log lines.
+
+**Why deferred from MVP:** ~10-user deployment — SSH + `docker compose logs` or `tail -f` on the log file is sufficient. The metrics endpoint adds an auth surface and operator credential management overhead that isn't justified at this scale. Micrometer is already on the classpath via `spring-boot-starter-actuator` and auto-registers `http.server.requests` with no code; the endpoint just needs to be exposed and secured when the time comes.
+
+**Micrometer / Observation API notes (answered, not deferred):**
+- **Micrometer**: already included, auto-registers HTTP metrics. No code needed to collect data — only to expose it.
+- **Observation API**: not needed unless custom business-level instrumentation (e.g. `expense.created` counter with custom tags) is added in a future story.
+
+---
+
+## Deferred: 6-7 — accessibility baseline automation for core routes
+
+User story: automated axe/Lighthouse CI checks against 5 core routes (auth, empty home, group hub, expense sheet, balances) that fail the build on WCAG AA violations above an agreed severity threshold; plus a manual checklist for 130% font scaling spot-check on Android + iOS (NFR-A1, NFR-A2).
+
+**Why deferred from MVP:** ~10-user deployment on stable connections — mechanical a11y regressions are unlikely to compound before a public launch. NFR-A2 explicitly provides the fallback: "any known gaps are listed in a pre-launch accessibility note rather than silently shipped." The CI gate adds pipeline complexity (frontend must be navigable in CI) disproportionate to the risk at this scale.
+
+**What would be needed if revisited:**
+- Add `@axe-core/playwright` (or Lighthouse CI) to the frontend dev dependencies
+- CI step that navigates each of the 5 routes and asserts zero critical/serious violations
+- `playwright/a11y.spec.ts` (or equivalent) with the route list and severity threshold config
+- Short manual checklist doc for 130% font scaling spot-check on Android + iOS
+
 ## Deferred general
 - Use a static syntax analyzer
-- For observability, check Micrometer and Observation API

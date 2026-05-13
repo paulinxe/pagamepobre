@@ -37,6 +37,7 @@ services:
       # Build output outside the bind mount — avoids "cannot create target/classes"
       # when ./api on the host is not writable by the container UID.
       - api_target:/var/maven-target
+      - api_logs:/var/log/pagamepobre
     depends_on:
       db:
         condition: service_healthy
@@ -74,3 +75,4 @@ volumes:
   maven_cache:
   api_target:
   node_modules:
+  api_logs:
