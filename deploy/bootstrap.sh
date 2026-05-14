@@ -97,20 +97,39 @@ echo "Starting prod stack..."
 make prod
 echo "✓ Prod stack started"
 
+# Give containers a moment to begin their startup sequence
+sleep 5
+
+# Verify api-prod container is actually running before we start pinging it
+if ! docker compose ps api-prod | grep -q "running"; then
+  echo "ERROR: api-prod container is not running. Check the logs:" >&2
+  docker compose --profile prod logs api-prod --tail 50
+  exit 1
+fi
+
 # ── 10. Health check ──────────────────────────────────────────────────────────
-echo "Waiting for API to be ready..."
-MAX_WAIT=60
+# First boot on a 4 GB VM can take 60–120s (JVM cold start + Flyway migrations).
+echo -n "Waiting for API to be ready"
+MAX_WAIT=180
 WAITED=0
 until curl -sf --insecure https://localhost/api/actuator/health \
     | grep -q '"status":"UP"'; do
   if [ $WAITED -ge $MAX_WAIT ]; then
+    echo ""
     echo "ERROR: API did not become healthy after ${MAX_WAIT}s" >&2
+    echo ""
+    echo "  Container status:"
+    docker compose --profile prod ps
+    echo ""
+    echo "  Last 50 api-prod log lines:"
     docker compose --profile prod logs api-prod --tail 50
     exit 1
   fi
   sleep 3
   WAITED=$((WAITED + 3))
+  echo -n "."
 done
+echo ""
 echo "✓ API healthy"
 
 echo ""
