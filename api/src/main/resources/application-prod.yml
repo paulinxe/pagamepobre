@@ -1,6 +1,12 @@
 # Loaded when SPRING_PROFILES_ACTIVE=prod (set in docker-compose.yml prod services).
 # Flyway auto-migrate on startup: safe for this deployment scale (~10 users).
 # Migrations are idempotent (Flyway checksums) so restarts after deploy are safe.
+server:
+  # Trust X-Forwarded-Proto/Host headers set by nginx. Without this, Spring sees
+  # the request as plain http:// even though TLS is terminated at nginx, which causes
+  # the Origin header (https://…) to appear cross-origin and breaks CORS checks.
+  forward-headers-strategy: native
+
 spring:
   flyway:
     enabled: true
