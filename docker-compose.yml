@@ -80,9 +80,6 @@ services:
     build:
       context: ./api
       target: runtime
-      args:
-        BUILD_UID: ${HOST_UID:-10001}
-        BUILD_GID: ${HOST_GID:-10001}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-pagamepobre}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pagamepobre}
