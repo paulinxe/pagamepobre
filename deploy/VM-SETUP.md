@@ -3,6 +3,20 @@
 One-time setup for a fresh VM before running `./deploy/bootstrap.sh`.
 Tested on Ubuntu 22.04 / 24.04.
 
+## 0. Create a non-root user (do everything as this user from now on)
+
+If your cloud provider created a default user (e.g. `ubuntu` on Oracle/AWS/Azure), skip to step 1 and replace every `$USER` below with that username.
+
+If you are logged in as `root`, create a dedicated deploy user, give it sudo, and switch to it:
+
+    useradd -m -s /bin/bash -G sudo deploy
+    passwd deploy          # set a strong password
+    su - deploy
+
+From now on **run every command as this user** (or reconnect via `ssh deploy@<vm-ip>`).
+
+> ⚠️ **Do not clone the repo or run Docker as root.** File ownership in bind mounts will be wrong, and secrets in `.env` will be readable by root-only processes.
+
 ## 1. Install Docker
 
     curl -fsSL https://get.docker.com | sh
@@ -51,8 +65,13 @@ A cloud firewall (Option B) is the safest layer for blocking unexpected Docker e
 
 ## 3. Clone the repo
 
+Run this from your home directory (e.g. `/home/deploy` or `/home/ubuntu`). All paths in this guide and in `deploy/RUNBOOK.md` are relative to the repo root.
+
+    cd ~
     git clone <your-repo-url> pagamepobre
     cd pagamepobre
+
+> 💡 The cron jobs in `deploy/BACKUP.md` and the certbot renewal hook in `deploy/TLS.md` both assume the repo lives at `~/pagamepobre`. If you clone elsewhere, update those paths.
 
 ## 4. Continue with bootstrap
 

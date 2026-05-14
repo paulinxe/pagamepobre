@@ -10,7 +10,10 @@ prod: deploy/nginx/certs/privkey.pem
 	NGINX_CONFIG=api.prod.conf docker compose --profile prod up -d
 
 web-build:
-	docker build --target builder -t pagamepobre-web-builder ./web
+	docker build \
+	  --target builder \
+	  --build-arg VITE_API_BASE=$${VITE_API_BASE:-} \
+	  -t pagamepobre-web-builder ./web
 	mkdir -p web-dist
 	docker run --rm \
 	  -v $(shell pwd)/web-dist:/output \
