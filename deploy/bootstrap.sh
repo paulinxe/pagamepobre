@@ -112,7 +112,7 @@ fi
 echo -n "Waiting for API to be ready"
 MAX_WAIT=180
 WAITED=0
-until curl -sf --insecure https://localhost/api/actuator/health \
+until curl -sf --insecure https://localhost/actuator/health \
     | grep -q '"status":"UP"'; do
   if [ $WAITED -ge $MAX_WAIT ]; then
     echo ""
