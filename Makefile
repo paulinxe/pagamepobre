@@ -26,6 +26,9 @@ migrate:
 	docker run --rm \
 	  --network pagamepobre_default \
 	  --env-file .env \
+	  -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/$${POSTGRES_DB:-pagamepobre} \
+	  -e SPRING_DATASOURCE_USERNAME=$${POSTGRES_USER:-pagamepobre} \
+	  -e SPRING_DATASOURCE_PASSWORD=$${POSTGRES_PASSWORD} \
 	  pagamepobre-migrator \
 	  mvn -f /build/pom.xml flyway:migrate
 
