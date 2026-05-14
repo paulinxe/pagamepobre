@@ -239,13 +239,13 @@ server {
     add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
 
     # ── API ──────────────────────────────────────────
+    # The Spring Boot controllers live at `/api/v1/**`, so `/api/` must be
+    # preserved in the forwarded path. No trailing slash on proxy_pass.
     location /api/ {
         limit_req zone=api_req_per_ip burst=30 nodelay;
         limit_conn api_conn_per_ip 20;
 
-        # Trailing slash is REQUIRED: it strips the `/api/` prefix so the
-        # backend receives `/actuator/health` instead of `/api/actuator/health`.
-        proxy_pass         http://api_backend/;
+        proxy_pass         http://api_backend;
         proxy_http_version 1.1;
         proxy_set_header   Connection "";
 
@@ -257,6 +257,17 @@ server {
         proxy_connect_timeout 10s;
         proxy_send_timeout    60s;
         proxy_read_timeout    60s;
+    }
+
+    # ── Actuator health check (not under /api/) ──
+    location /actuator/health {
+        proxy_pass         http://api_backend;
+        proxy_http_version 1.1;
+        proxy_set_header   Connection "";
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $remote_addr;
+        proxy_set_header   X-Forwarded-Proto $scheme;
     }
 
     # ── Service worker — must never be cached aggressively ──
@@ -288,7 +299,8 @@ server {
 
 **Key changes from the original:**
 - `server api-prod:8080` — fixes the broken upstream (was `api:8080`, a hostname that does not exist in the prod Docker network)
-- `proxy_pass http://api_backend/;` — trailing slash strips `/api/` prefix so the backend receives `/actuator/health` instead of `/api/actuator/health`
+- `proxy_pass http://api_backend;` (no trailing slash) — preserves `/api/` prefix so `/api/v1/register` reaches the backend as `/api/v1/register` (matching Spring's `@RequestMapping("/api/v1")`)
+- `location /actuator/health { proxy_pass http://api_backend; }` — dedicated location for health checks so `/actuator/health` reaches the backend correctly
 - `ssl_protocols TLSv1.2 TLSv1.3` — disables TLS 1.0 and 1.1 explicitly
 - Security headers block — HSTS, nosniff, DENY framing, referrer policy
 - `location = /sw.js` — exact-match overrides the regex `*.js` rule for the service worker; `no-cache` ensures the browser always validates before using a cached copy
@@ -615,7 +627,7 @@ fi
 echo -n "Waiting for API to be ready"
 MAX_WAIT=180
 WAITED=0
-until curl -sf --insecure https://localhost/api/actuator/health \
+until curl -sf --insecure https://localhost/actuator/health \
     | grep -q '"status":"UP"'; do
   if [ $WAITED -ge $MAX_WAIT ]; then
     echo ""
@@ -935,7 +947,7 @@ New file: `deploy/RUNBOOK.md`
   - Edit: `nano .env`
 - [ ] *(Optional — skip for initial smoke test)* Obtain a real TLS cert and place it in `deploy/nginx/certs/` — see `deploy/TLS.md`
 - [ ] Run the bootstrap script: `./deploy/bootstrap.sh`
-- [ ] Verify: `curl -k https://localhost/api/actuator/health` → `{"status":"UP"}`
+- [ ] Verify: `curl -k https://localhost/actuator/health` → `{"status":"UP"}`
 - [ ] Verify the SPA loads: open `https://<VM-IP>` in a browser
 - [ ] Set up the daily backup cron — see `deploy/BACKUP.md`
 - [ ] *(When you have a real domain)* Update `CORS_ALLOWED_ORIGINS` in `.env`, get a real cert (`deploy/TLS.md`), update `server_name` in `deploy/nginx/api.prod.conf`, restart nginx: `docker compose --profile prod restart nginx-prod`
@@ -992,7 +1004,7 @@ docker compose --profile prod down && make prod
 1. Populate `.env` with real or test values; ensure `COMPOSE_PROJECT_NAME=pagamepobre`
 2. Run `./deploy/bootstrap.sh` — should complete without errors
 3. `docker compose --profile prod ps` → shows `db`, `api-prod`, `nginx-prod` all running/healthy
-4. `curl -k https://localhost/api/actuator/health` → `{"status":"UP"}`
+4. `curl -k https://localhost/actuator/health` → `{"status":"UP"}`
 5. `curl -k https://localhost/` → returns HTML (the SPA `index.html`)
 6. Navigate to a deep client-side route (e.g., `https://localhost/groups`) → still returns `index.html` (SPA routing works via `try_files`)
 7. Verify service worker cache header: `curl -skI https://localhost/sw.js | grep -i cache-control` → must show `no-cache`, not `max-age=31536000`
@@ -1121,17 +1133,18 @@ opencode-go/kimi-k2.6
 - Removed `args: BUILD_UID/BUILD_GID` from `api-prod` in `docker-compose.yml` to avoid "UID 1000 is not unique" on VMs where the deploy user already occupies UID 1000. The runtime stage uses its default UID 10001.
 - Fixed `make migrate` to derive `SPRING_DATASOURCE_*` connection variables from `POSTGRES_*` values in `.env` and pass them via `-e` flags to the migrator container. This avoids requiring duplicated secrets in `.env`.
 - Fixed bootstrap health-check race condition: `make prod` returns immediately in detached mode, but the API container needs 5–10s just to start the JVM. Added `sleep 5` + container running pre-check before the health check loop. Increased timeout from 60s to 180s with progress dots for 4 GB VM cold starts.
-- Fixed nginx `proxy_pass http://api_backend` → `proxy_pass http://api_backend/` (trailing slash). Without it, `/api/actuator/health` was forwarded as `/api/actuator/health` to the backend instead of `/actuator/health`, causing 404s.
+- Fixed nginx `proxy_pass`: removed trailing slash from `/api/` location so `/api/v1/register` is forwarded as `/api/v1/register` (matching Spring's `@RequestMapping("/api/v1")`). Added separate `location /actuator/health` block for health checks. The trailing slash had stripped `/api/`, causing all API calls to arrive as `/v1/**` which Spring rejected with 401.
 - Fixed SPA build: `VITE_API_BASE` was not set during `make web-build`, causing API calls to be prefixed with `undefined` (e.g. `undefined/api/v1/register`). Added `ARG VITE_API_BASE=""` to `web/Dockerfile` and `--build-arg` to `Makefile` so the production build defaults to same-origin API calls.
+- Fixed `make logs`/`logs-list`/`logs-date` to auto-detect whether `api-prod` (prod) or `api` (dev) is running, instead of hardcoding `api` which fails when only the prod stack is up.
 
 ### File List
 
 | File | Action |
 |------|--------|
 | `docker-compose.yml` | Modified — restricted db port to `127.0.0.1:5432:5432`; added `api-prod` (without HOST_UID args) and `nginx-prod` services with `[prod]` profile; added `deploy.resources` memory limits to `db`, `api-prod`, `nginx-prod`; added `JAVA_TOOL_OPTIONS` to `api-prod` |
-| `deploy/nginx/api.prod.conf` | Modified — fixed upstream to `api-prod:8080`; fixed `proxy_pass` trailing slash to strip `/api/` prefix; added `ssl_protocols TLSv1.2 TLSv1.3`; added security headers (HSTS, nosniff, DENY, Referrer-Policy); added `location = /sw.js` no-cache block |
+| `deploy/nginx/api.prod.conf` | Modified — fixed upstream to `api-prod:8080`; fixed `proxy_pass` to preserve `/api/` prefix for API calls; added separate `/actuator/health` location; added `ssl_protocols TLSv1.2 TLSv1.3`; added security headers (HSTS, nosniff, DENY, Referrer-Policy); added `location = /sw.js` no-cache block |
 | `web/Dockerfile` | Modified — added `ARG VITE_API_BASE=""` to builder stage so production SPA defaults to same-origin API calls |
-| `Makefile` | Modified — added `web-build`, `prod-build`, `migrate`, `db-backup` targets; `web-build` passes `--build-arg VITE_API_BASE`; updated `prod` to `up -d`; updated `.PHONY` |
+| `Makefile` | Modified — added `web-build`, `prod-build`, `migrate`, `db-backup` targets; `web-build` passes `--build-arg VITE_API_BASE`; updated `logs`/`logs-list`/`logs-date` to auto-detect `api-prod` vs `api`; updated `prod` to `up -d`; updated `.PHONY` |
 | `api/src/main/resources/application-prod.yml` | New — enables Flyway, sets `cookie.secure: true` |
 | `api/Dockerfile` | Modified — added `MAVEN_OPTS` with `--add-exports`/`--add-opens` for ErrorProne compatibility with JDK 25 in `builder` and `dev` stages |
 | `api/src/main/resources/application-dev.yml` | Modified — added `spring.flyway.enabled: false` |
@@ -1145,4 +1158,4 @@ opencode-go/kimi-k2.6
 
 ### Change Log
 
-- 2026-05-13 — Story 7.1 implemented: production deployment VM bootstrap and go-live runbook. All ACs addressed. ErrorProne/Java 25 incompatibility fixed by adding `MAVEN_OPTS` with module exports to `api/Dockerfile`. Memory model adapted for 4 GB VM. Added non-root user and home-directory clone guidance to `deploy/VM-SETUP.md` and `deploy/RUNBOOK.md`. Removed `HOST_UID`/`HOST_GID` args from `api-prod` build to avoid UID conflicts on the VM. Fixed `make migrate` to derive Flyway connection variables from Postgres `.env` variables. Fixed bootstrap health-check race condition with `sleep 5` + container pre-check + 180s timeout for 4 GB VM cold starts. Fixed nginx `proxy_pass` trailing slash to correctly strip `/api/` prefix. Fixed SPA build to set `VITE_API_BASE` so API calls use same-origin instead of `undefined` prefix.
+- 2026-05-13 — Story 7.1 implemented: production deployment VM bootstrap and go-live runbook. All ACs addressed. ErrorProne/Java 25 incompatibility fixed by adding `MAVEN_OPTS` with module exports to `api/Dockerfile`. Memory model adapted for 4 GB VM. Added non-root user and home-directory clone guidance to `deploy/VM-SETUP.md` and `deploy/RUNBOOK.md`. Removed `HOST_UID`/`HOST_GID` args from `api-prod` build to avoid UID conflicts on the VM. Fixed `make migrate` to derive Flyway connection variables from Postgres `.env` variables. Fixed bootstrap health-check race condition with `sleep 5` + container pre-check + 180s timeout for 4 GB VM cold starts. Fixed nginx `proxy_pass` to preserve `/api/` prefix for API calls and added separate `/actuator/health` location. Fixed SPA build to set `VITE_API_BASE` so API calls use same-origin instead of `undefined` prefix. Fixed `make logs` to auto-detect `api-prod` vs `api` service.
