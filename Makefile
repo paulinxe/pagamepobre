@@ -36,13 +36,19 @@ migrate:
 	  mvn -f /build/pom.xml flyway:migrate
 
 logs:
-	docker compose exec api tail -F /var/log/pagamepobre/api.log
+	@docker compose ps api-prod | grep -q "running" && \
+	  docker compose exec api-prod tail -F /var/log/pagamepobre/api.log || \
+	  docker compose exec api tail -F /var/log/pagamepobre/api.log
 
 logs-list:
-	docker compose exec api ls -lh /var/log/pagamepobre/
+	@docker compose ps api-prod | grep -q "running" && \
+	  docker compose exec api-prod ls -lh /var/log/pagamepobre/ || \
+	  docker compose exec api ls -lh /var/log/pagamepobre/
 
 logs-date:
-	docker compose exec api sh -c "zcat /var/log/pagamepobre/api-$(DATE).*.log.gz 2>/dev/null || echo 'No archive for $(DATE). Run: make logs-list'"
+	@docker compose ps api-prod | grep -q "running" && \
+	  docker compose exec api-prod sh -c "zcat /var/log/pagamepobre/api-$$(DATE).*.log.gz 2>/dev/null || echo 'No archive for $$(DATE). Run: make logs-list'" || \
+	  docker compose exec api sh -c "zcat /var/log/pagamepobre/api-$$(DATE).*.log.gz 2>/dev/null || echo 'No archive for $$(DATE). Run: make logs-list'"
 
 db-backup:
 	mkdir -p backups
