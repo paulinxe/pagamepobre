@@ -1,6 +1,8 @@
 # ─── Stage: builder ────────────────────────────────────────────────────────────
 # Runs npm ci + vite build. Output in /build/dist consumed by the runtime stage.
 FROM node:22-bookworm AS builder
+ARG VITE_API_BASE=""
+ENV VITE_API_BASE=${VITE_API_BASE}
 WORKDIR /build
 COPY package*.json .npmrc ./
 RUN npm ci
