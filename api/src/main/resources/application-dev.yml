@@ -1,6 +1,8 @@
-# Loaded when `dev` is in SPRING_PROFILES_ACTIVE (see docker-compose).
-# Datasource and secrets always come from the environment — never commit `.env`.
+# Loaded when SPRING_PROFILES_ACTIVE=dev (see docker-compose.yml dev service).
+# Dev uses explicit `docker exec pagamepobre-api-1 mvn flyway:migrate` — see CLAUDE.md.
 spring:
+  flyway:
+    enabled: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pagamepobre}
     username: ${SPRING_DATASOURCE_USERNAME:pagamepobre}

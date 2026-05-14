@@ -2,6 +2,23 @@
 # Compiles the Spring Boot fat JAR. Used by the runtime stage and CI.
 FROM maven:3-eclipse-temurin-25 AS builder
 WORKDIR /build
+
+# TODO: Remove the MAVEN_OPTS below once ErrorProne supports Java 25 natively.
+# ErrorProne 2.36.0 hooks into internal javac APIs that are module-protected in JDK 25+.
+# These flags export/open the required packages so compilation can succeed.
+# Track: https://github.com/google/error-prone/issues — look for "Java 25" or "JDK 25".
+ENV MAVEN_OPTS="\
+--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED \
+--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED \
+--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"
+
 COPY pom.xml .
 RUN mvn -q dependency:go-offline
 COPY src ./src
@@ -19,6 +36,23 @@ RUN mvn -q package -DskipTests
 # so we override HOME/MAVEN_CONFIG and use a tiny root entrypoint to chown named
 # volumes (.m2, target) on start, then exec the upstream mvn-entrypoint as `app`.
 FROM maven:3-eclipse-temurin-25 AS dev
+
+# TODO: Remove the MAVEN_OPTS below once ErrorProne supports Java 25 natively.
+# ErrorProne 2.36.0 hooks into internal javac APIs that are module-protected in JDK 25+.
+# These flags export/open the required packages so compilation can succeed.
+# Track: https://github.com/google/error-prone/issues — look for "Java 25" or "JDK 25".
+ENV MAVEN_OPTS="\
+--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED \
+--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED \
+--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED \
+--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"
+
 ARG BUILD_UID=10001
 ARG BUILD_GID=10001
 RUN groupadd -g ${BUILD_GID} app && \

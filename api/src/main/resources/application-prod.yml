@@ -1,0 +1,14 @@
+# Loaded when SPRING_PROFILES_ACTIVE=prod (set in docker-compose.yml prod services).
+# Flyway auto-migrate on startup: safe for this deployment scale (~10 users).
+# Migrations are idempotent (Flyway checksums) so restarts after deploy are safe.
+spring:
+  flyway:
+    enabled: true
+
+app:
+  cookie:
+    secure: true   # Belt-and-suspenders: also set via COOKIE_SECURE env var in Compose.
+
+logging:
+  level:
+    root: INFO

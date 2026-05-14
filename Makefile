@@ -1,4 +1,4 @@
-.PHONY: dev dev-proxy dev-cert prod logs logs-list logs-date
+.PHONY: dev dev-nginx dev-cert prod prod-build web-build migrate logs logs-list logs-date db-backup
 
 dev:
 	docker compose --profile dev up
@@ -7,7 +7,27 @@ dev-nginx: deploy/nginx/certs/privkey.pem
 	NGINX_CONFIG=api.conf docker compose --profile dev --profile proxy up
 
 prod: deploy/nginx/certs/privkey.pem
-	NGINX_CONFIG=api.prod.conf docker compose --profile prod up
+	NGINX_CONFIG=api.prod.conf docker compose --profile prod up -d
+
+web-build:
+	docker build --target builder -t pagamepobre-web-builder ./web
+	mkdir -p web-dist
+	docker run --rm \
+	  -v $(shell pwd)/web-dist:/output \
+	  pagamepobre-web-builder \
+	  sh -c "cp -r /build/dist/. /output/"
+
+prod-build:
+	docker compose --profile prod build api-prod
+
+migrate:
+	docker compose up -d db
+	docker build --target builder -t pagamepobre-migrator ./api
+	docker run --rm \
+	  --network pagamepobre_default \
+	  --env-file .env \
+	  pagamepobre-migrator \
+	  mvn -f /build/pom.xml flyway:migrate
 
 logs:
 	docker compose exec api tail -F /var/log/pagamepobre/api.log
@@ -17,6 +37,13 @@ logs-list:
 
 logs-date:
 	docker compose exec api sh -c "zcat /var/log/pagamepobre/api-$(DATE).*.log.gz 2>/dev/null || echo 'No archive for $(DATE). Run: make logs-list'"
+
+db-backup:
+	mkdir -p backups
+	docker compose exec -T db pg_dump -U $${POSTGRES_USER:-pagamepobre} $${POSTGRES_DB:-pagamepobre} \
+	  > backups/db-$$(date +%Y-%m-%dT%H-%M-%S).sql
+	@echo "Backup written to backups/"
+	@find backups -name "db-*.sql" -mtime +7 -delete && echo "Old backups pruned"
 
 deploy/nginx/certs/privkey.pem:
 	./deploy/nginx/generate-cert.sh
