@@ -2,6 +2,14 @@
 
 Spanish-language PWA for splitting group expenses.
 
+## Screenshots
+
+| Sign up | Your groups | Group expenses |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/register.png" width="240" alt="Sign-up screen: password only, no email or name"> | <img src="docs/screenshots/groups.png" width="240" alt="Home screen listing the user's groups"> | <img src="docs/screenshots/group-expenses.png" width="240" alt="Group hub with the list of expenses and total"> |
+| **Who owes whom** | **Members** | **Invite by QR** |
+| <img src="docs/screenshots/balances.png" width="240" alt="Balances and the payments needed to settle up"> | <img src="docs/screenshots/members.png" width="240" alt="Group member roster"> | <img src="docs/screenshots/invite-qr.png" width="240" alt="QR code friends can scan to join the group"> |
+
 **Host prerequisite: Docker only.** No JDK or Node on the host machine — every build
 and dev tool runs inside containers.
 
